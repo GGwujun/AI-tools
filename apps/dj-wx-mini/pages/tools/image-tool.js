@@ -2,6 +2,7 @@
 // 流程：选图 → 逐张 wx.uploadFile 暂存到服务器 → JSON 提交统一处理
 const api = require('../../config/api');
 const storage = require('../../utils/safe-storage');
+const auth = require('../../utils/auth');
 const { track } = require('../../utils/track');
 
 const TWELVE_HOURS = 12 * 60 * 60 * 1000;
@@ -457,6 +458,7 @@ Page({
         filePath: images[index],
         name: 'f',
         timeout: 120000,
+        header: auth.getAuthHeader(),   // 内容安全检测凭据（mediaCheckAsync 需 openid）
         success: (res) => {
           try {
             const payload = JSON.parse(res.data);
@@ -484,7 +486,8 @@ Page({
         url: api.toolsImageProcessApi,
         method: 'POST',
         timeout: 600000,
-        header: { 'Content-Type': 'application/json' },
+        // 内容安全检测凭据（水印文字过 msgSecCheck、等待图片检测结果）
+        header: Object.assign({ 'Content-Type': 'application/json' }, auth.getAuthHeader()),
         data: {
           tool: this.data.tool,
           params,
@@ -500,6 +503,7 @@ Page({
             resolve(result);
           } else {
             const detail = payload.detail || payload.message || `处理失败（${res.statusCode}）`;
+            if (String(detail).indexOf('违规') >= 0) track('sec_blocked', { tool: this.data.tool, ok: false });
             reject(new Error(typeof detail === 'string' ? detail : JSON.stringify(detail)));
           }
         },

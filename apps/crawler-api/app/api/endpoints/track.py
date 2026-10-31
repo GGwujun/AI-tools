@@ -25,8 +25,9 @@ TZ8 = timezone(timedelta(hours=8))
 ALLOWED_EVENTS = {
     'parse_ok', 'parse_fail',          # 视频解析成功/失败（home/batch/video 共用 parse-runner）
     'tool_use', 'tool_fail',           # ffmpeg 视频小工具（video-tool/image-tool）
-    'draft_done',                      # 一键出稿完成
-    'ai_tool_use',                     # AI 文案工具族生成成功
+    'draft_done',                      # 一键出稿完成（AI 已下架，事件保留）
+    'ai_tool_use',                     # AI 文案工具族生成成功（AI 已下架，事件保留）
+    'sec_blocked',                     # 内容安全检测拦截（msgSecCheck/mediaCheckAsync）
     'js_error',                        # 前端全局错误（onError/onUnhandledRejection/页面404）
 }
 MAX_STRING_LEN = 64

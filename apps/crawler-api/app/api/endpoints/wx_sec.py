@@ -1,0 +1,471 @@
+# 微信内容安全（小程序审核要求）：msgSecCheck 文本检测 + mediaCheckAsync 图片异步检测
+#   POST /wx/login   {code} -> code2session 换 openid，签发 HMAC 凭据 token（前端后续带 X-Auth-Token）
+#   GET  /wx/push    消息推送握手：sha1(token,timestamp,nonce) 验签通过回 echostr
+#   POST /wx/push    明文模式 JSON 事件推送：wxa_media_check 回调，risky 时删源图 + 衍生产物
+# 供 tools.py 在既有端点内强制调用（防前端绕过）：
+#   ensure_text_ok(request, text)         文本检测，risky -> 400 统一话术
+#   register_media_check(request, names)  图片上传后登记 mediaCheckAsync
+#   wait_media_ok(names)                  处理前等待检测结果（默认 8s 超时放行）
+#   register_outputs(names, data)         登记衍生产物，违规回调时随源图一起删
+# 设计约束：
+#   - 微信接口故障一律 fail-open（放行 + warning 日志），不因检测通道抖动瘫痪工具
+#   - WX_SEC_STRICT=0（灰度默认）：无凭据请求放行不检测，兼容线上旧版本；
+#     新版过审且覆盖率高后切 1：无凭据直接 401，防剥 header 绕过
+#   - 违规提示只说「内容含违规信息」，绝不透出微信返回的 detail/label（审核要求）
+#   - 线上单进程 uvicorn，进程内缓存/登记表足够；重启丢失 = 全部按无检测结果放行
+import asyncio
+import base64
+import hashlib
+import json
+import hmac
+import logging
+import os
+import re
+import threading
+import time
+from collections import defaultdict, deque
+
+import httpx
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import PlainTextResponse
+from pydantic import BaseModel, Field
+
+logger = logging.getLogger('wx_sec')
+router = APIRouter()
+
+# 微信服务端接口
+STABLE_TOKEN_URL = 'https://api.weixin.qq.com/cgi-bin/stable_token'
+CODE2SESSION_URL = 'https://api.weixin.qq.com/sns/jscode2session'
+MSG_SEC_URL = 'https://api.weixin.qq.com/wxa/msg_sec_check'
+MEDIA_CHECK_URL = 'https://api.weixin.qq.com/wxa/media_check_async'
+
+TOKEN_TTL = 7 * 24 * 3600        # 签名凭据有效期（与前端 session 一致）
+STABLE_TOKEN_TTL = 7000          # access_token 缓存上限（官方 7200s，留余量）
+MSG_CHUNK = 2000                 # msgSecCheck 单次约 2500 字上限，字幕最长 2400 字需分片
+TEXT_CACHE_TTL = 600             # 相同文本 10 分钟内复用结论，省调用配额
+SCENE = 1                        # 1=资料场景
+MEDIA_TTL = 2 * 60 * 60 + 600    # 图片登记记录与产物 TTL（2 小时）对齐
+LOGIN_RATE = 20                  # 登录限频：次 / 分钟 / IP
+LOGIN_WINDOW = 60
+
+# 违规统一话术：审核明确要求「仅提示用户所发布内容含违规信息」，不得说明原因
+VIOLATION_MSG = '内容含违规信息，请修改后重试'
+NO_AUTH_MSG = '登录已过期，请重启小程序后再试'
+
+# 与 tools.py 的 TOOLS_DIR 一致（避免循环 import 各自定义一份）
+TOOLS_DIR = os.path.join('download', 'tools')
+
+
+class WxApiError(Exception):
+    """微信接口调用失败（网络/errcode 非 0），调用方按 fail-open 处理。"""
+
+
+# ---------------------------------------------------------------------------
+# 签名凭据：密钥从 WX_APPSECRET 派生（不新增机密），客户端只持签名串
+# ---------------------------------------------------------------------------
+
+def _hmac_key() -> bytes:
+    secret = os.getenv('WX_APPSECRET', '')
+    return hashlib.sha256((secret + '|jiu9-sec-v1').encode()).digest()
+
+
+def issue_token(openid: str) -> str:
+    ts = str(int(time.time()))
+    sig = hmac.new(_hmac_key(), f'{openid}\n{ts}'.encode(), hashlib.sha256).hexdigest()[:32]
+    openid_b64 = base64.urlsafe_b64encode(openid.encode()).decode()
+    return f'v1.{openid_b64}.{ts}.{sig}'
+
+
+def parse_token(token: str):
+    """校验凭据，通过返回 openid，任何不合法返回 None。"""
+    if not token:
+        return None
+    parts = token.split('.')
+    if len(parts) != 4 or parts[0] != 'v1':
+        return None
+    _, openid_b64, ts, sig = parts
+    try:
+        openid = base64.urlsafe_b64decode(openid_b64.encode()).decode('utf-8')
+        issued = int(ts)
+    except (ValueError, UnicodeDecodeError):
+        return None
+    if not openid or abs(time.time() - issued) > TOKEN_TTL:
+        return None
+    expect = hmac.new(_hmac_key(), f'{openid}\n{ts}'.encode(), hashlib.sha256).hexdigest()[:32]
+    if not hmac.compare_digest(expect, sig):
+        return None
+    return openid
+
+
+def get_openid(request: Request):
+    """从 X-Auth-Token 头解析 openid（小程序每次启动静默登录换取）。"""
+    return parse_token(request.headers.get('x-auth-token', ''))
+
+
+# ---------------------------------------------------------------------------
+# 微信 API 封装
+# ---------------------------------------------------------------------------
+
+_token_lock = asyncio.Lock()
+_access_token = {'value': '', 'expires': 0.0}
+
+
+def _configured() -> bool:
+    return bool(os.getenv('WX_APPID', '') and os.getenv('WX_APPSECRET', ''))
+
+
+def _strict() -> bool:
+    return os.getenv('WX_SEC_STRICT', '0') == '1'
+
+
+async def _get_access_token() -> str:
+    if not _configured():
+        raise WxApiError('WX_APPID/WX_APPSECRET 未配置')
+    now = time.time()
+    if _access_token['value'] and now < _access_token['expires']:
+        return _access_token['value']
+    async with _token_lock:
+        if _access_token['value'] and time.time() < _access_token['expires']:
+            return _access_token['value']
+        try:
+            async with httpx.AsyncClient(timeout=10) as client:
+                resp = await client.post(STABLE_TOKEN_URL, json={
+                    'grant_type': 'client_credential',
+                    'appid': os.getenv('WX_APPID', ''),
+                    'secret': os.getenv('WX_APPSECRET', ''),
+                })
+                data = resp.json()
+        except (httpx.HTTPError, ValueError) as e:
+            raise WxApiError(f'stable_token 请求失败: {e}')
+        token = data.get('access_token', '')
+        if not token:
+            # 40001 密钥错误等：不缓存失败结果，下次重试
+            raise WxApiError(f"stable_token errcode={data.get('errcode')}")
+        _access_token['value'] = token
+        _access_token['expires'] = time.time() + min(int(data.get('expires_in', 7200)) - 300, STABLE_TOKEN_TTL)
+        return token
+
+
+async def _code2session(code: str) -> dict:
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            resp = await client.get(CODE2SESSION_URL, params={
+                'appid': os.getenv('WX_APPID', ''),
+                'secret': os.getenv('WX_APPSECRET', ''),
+                'js_code': code,
+                'grant_type': 'authorization_code',
+            })
+            data = resp.json()
+    except (httpx.HTTPError, ValueError) as e:
+        raise WxApiError(f'code2session 请求失败: {e}')
+    if data.get('errcode') not in (None, 0) or not data.get('openid'):
+        raise WxApiError(f"code2session errcode={data.get('errcode')} {data.get('errmsg', '')}")
+    return data
+
+
+# 相同文本的检测结论缓存：sha1(openid|content) -> (过期时间, 'pass'|'risky')
+_text_cache: dict = {}
+
+
+async def _msg_sec_check(openid: str, content: str) -> str:
+    """文本检测，返回 'pass' | 'risky' | 'error'（error 由调用方 fail-open）。"""
+    key = hashlib.sha1(f'{openid}|{content}'.encode()).hexdigest()
+    hit = _text_cache.get(key)
+    if hit and hit[0] > time.time():
+        return hit[1]
+
+    verdict = 'pass'
+    try:
+        token = await _get_access_token()
+        chunks = [content[i:i + MSG_CHUNK] for i in range(0, len(content), MSG_CHUNK)]
+        async with httpx.AsyncClient(timeout=10) as client:
+            for chunk in chunks:
+                resp = await client.post(MSG_SEC_URL, params={'access_token': token}, json={
+                    'content': chunk,
+                    'version': 2,
+                    'scene': SCENE,
+                    'openid': openid,
+                })
+                data = resp.json()
+                if data.get('errcode') not in (None, 0):
+                    raise WxApiError(f"msgSecCheck errcode={data.get('errcode')}")
+                suggest = (data.get('result') or {}).get('suggest', 'pass')
+                if suggest in ('risky', 'delete'):
+                    verdict = 'risky'
+                    break
+                # 'review' 是人工复审语义，个人主体无人复审，放行
+    except (WxApiError, httpx.HTTPError, ValueError) as e:
+        logger.warning('msg_sec_check fail-open: %s', e)
+        return 'error'
+
+    if len(_text_cache) > 1000:
+        _text_cache.clear()
+    _text_cache[key] = (time.time() + TEXT_CACHE_TTL, verdict)
+    return verdict
+
+
+async def _media_check_async(openid: str, media_url: str) -> str:
+    """图片异步检测，成功返回 trace_id，失败抛 WxApiError。"""
+    token = await _get_access_token()
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            resp = await client.post(MEDIA_CHECK_URL, params={'access_token': token}, json={
+                'media_url': media_url,
+                'media_type': 2,      # 2=图片
+                'version': 2,
+                'scene': SCENE,
+                'openid': openid,
+            })
+            data = resp.json()
+    except (httpx.HTTPError, ValueError) as e:
+        raise WxApiError(f'mediaCheckAsync 请求失败: {e}')
+    trace_id = data.get('trace_id', '')
+    if data.get('errcode') not in (None, 0) or not trace_id:
+        raise WxApiError(f"mediaCheckAsync errcode={data.get('errcode')}")
+    return str(trace_id)
+
+
+# ---------------------------------------------------------------------------
+# 图片检测登记表：trace_id -> 记录；文件名反查同一记录
+# ---------------------------------------------------------------------------
+
+_media_lock = threading.Lock()
+_media: dict = {}          # trace_id -> {'names': [...], 'status': ..., 'outputs': [...], 'ts': ...}
+_media_by_name: dict = {}  # 源图文件名 -> trace_id（status: pending/pass/risky/skip/error）
+
+
+def _purge_media_locked(now: float) -> None:
+    expired = [tid for tid, rec in _media.items() if now - rec['ts'] > MEDIA_TTL]
+    for tid in expired:
+        rec = _media.pop(tid, None)
+        if rec:
+            for name in rec['names']:
+                if _media_by_name.get(name) == tid:
+                    _media_by_name.pop(name, None)
+
+
+def _put_record(name: str, status: str, trace_id: str = '') -> None:
+    tid = trace_id or f'local_{name}'
+    with _media_lock:
+        _media[tid] = {'names': [name], 'status': status, 'outputs': [], 'ts': time.time()}
+        _media_by_name[name] = tid
+
+
+def _record_by_name(name: str):
+    tid = _media_by_name.get(name)
+    if not tid:
+        return None
+    with _media_lock:
+        return _media.get(tid)
+
+
+def _quiet_remove(path: str) -> None:
+    try:
+        os.remove(path)
+    except OSError:
+        pass
+
+
+async def register_media_check(request: Request, names: list) -> None:
+    """图片上传落盘后登记微信异步检测；结果经消息推送回调更新。"""
+    with _media_lock:
+        _purge_media_locked(time.time())
+
+    openid = get_openid(request)
+    base = os.getenv('PUBLIC_BASE_URL', '').rstrip('/')
+    if not openid:
+        if _strict():
+            raise HTTPException(status_code=401, detail=NO_AUTH_MSG)
+        for name in names:      # 灰度期旧版本无凭据：跳过检测
+            _put_record(name, 'skip')
+        return
+    if not _configured() or not base:
+        for name in names:      # 本地开发未配置微信凭据/公网地址：跳过检测
+            _put_record(name, 'skip')
+        return
+
+    for name in names:
+        try:
+            trace_id = await _media_check_async(openid, f'{base}/api/tools/file/{name}')
+            _put_record(name, 'pending', trace_id)
+        except WxApiError as e:
+            logger.warning('media_check fail-open: %s %s', name, e)
+            _put_record(name, 'error')
+
+
+async def wait_media_ok(names: list, timeout: float = 8.0) -> None:
+    """处理前等待异步检测结果：risky -> 400；pending 轮询至超时后放行
+    （回调晚到仍会删源图 + 衍生产物，最终一致；外泄窗口不超过文件 2 小时 TTL）。"""
+    deadline = time.time() + timeout
+    while True:
+        statuses = []
+        for name in names:
+            rec = _record_by_name(name)
+            statuses.append(rec['status'] if rec else 'skip')
+        if 'risky' in statuses:
+            raise HTTPException(status_code=400, detail=VIOLATION_MSG)
+        if all(s in ('pass', 'skip', 'error') for s in statuses):
+            return
+        if time.time() >= deadline:
+            logger.warning('media_check pending timeout, fail-open: %s', names)
+            return
+        await asyncio.sleep(0.8)
+
+
+def register_outputs(names: list, data) -> None:
+    """把处理产物挂回源图记录（filename 单文件 / filenames 图集），违规回调时一并删除。"""
+    outputs = []
+    if isinstance(data, dict):
+        if data.get('filename'):
+            outputs.append(str(data['filename']))
+        for f in (data.get('filenames') or []):
+            outputs.append(str(f))
+    if not outputs:
+        return
+    for name in names:
+        rec = _record_by_name(name)
+        if rec:
+            with _media_lock:
+                rec['outputs'].extend(outputs)
+
+
+# ---------------------------------------------------------------------------
+# 供 tools.py 调用的文本检测统一入口
+# ---------------------------------------------------------------------------
+
+async def ensure_text_ok(request: Request, text: str) -> None:
+    """用户提交文本统一检测：risky -> 400 统一话术；微信故障放行（fail-open）。"""
+    if not text or not text.strip():
+        return
+    if not _configured():
+        return      # 未配置凭据：本地开发直接放行
+    openid = get_openid(request)
+    if not openid:
+        if _strict():
+            raise HTTPException(status_code=401, detail=NO_AUTH_MSG)
+        return      # 灰度期旧版本无凭据，放行
+    if await _msg_sec_check(openid, text) == 'risky':
+        raise HTTPException(status_code=400, detail=VIOLATION_MSG)
+
+
+# ---------------------------------------------------------------------------
+# HTTP 端点
+# ---------------------------------------------------------------------------
+
+_login_rate: dict = defaultdict(deque)
+_login_rate_lock = threading.Lock()
+
+
+def _client_ip(request: Request) -> str:
+    """nginx 反代场景取真实 IP：X-Real-IP > XFF 首段 > 连接对端（与 track.py 一致）。"""
+    real_ip = request.headers.get('x-real-ip', '').strip()
+    if real_ip:
+        return real_ip
+    xff = request.headers.get('x-forwarded-for', '')
+    first = xff.split(',')[0].strip() if xff else ''
+    if first:
+        return first
+    return request.client.host if request.client else 'unknown'
+
+
+def _allow_login(ip: str) -> bool:
+    now = time.time()
+    with _login_rate_lock:
+        if len(_login_rate) > 4096:
+            for k in list(_login_rate.keys()):
+                q0 = _login_rate[k]
+                if not q0 or now - q0[0] > LOGIN_WINDOW:
+                    _login_rate.pop(k, None)
+        q = _login_rate[ip]
+        while q and now - q[0] > LOGIN_WINDOW:
+            q.popleft()
+        if len(q) >= LOGIN_RATE:
+            return False
+        q.append(now)
+        return True
+
+
+class LoginBody(BaseModel):
+    code: str = Field(min_length=1, max_length=128)
+
+
+@router.post('/login', summary='微信登录：code 换 openid + 签发凭据 token')
+async def wx_login(body: LoginBody, request: Request):
+    if not _allow_login(_client_ip(request)):
+        return {'code': 429, 'message': '操作过于频繁，请稍后再试'}
+    if not _configured():
+        return {'code': 503, 'message': '服务未配置'}
+    try:
+        data = await _code2session(body.code.strip())
+    except WxApiError as e:
+        # code 已用过/无效或微信侧故障：前端都会走本地兜底，下次启动自动重试
+        logger.warning('wx_login fail: %s', e)
+        return {'code': 502, 'message': '登录失败，请重试'}
+    openid = data['openid']
+    return {'code': 200, 'data': {
+        'user': {'openid': openid, 'nickname': '微信用户', 'source': 'wx'},
+        'session': {'token': issue_token(openid),
+                    'expiresAt': int((time.time() + TOKEN_TTL) * 1000)},
+    }}
+
+
+def _push_sig_ok(request: Request) -> bool:
+    token = os.getenv('WX_PUSH_TOKEN', '')
+    if not token:
+        return False
+    signature = request.query_params.get('signature', '')
+    timestamp = request.query_params.get('timestamp', '')
+    nonce = request.query_params.get('nonce', '')
+    expect = hashlib.sha1(''.join(sorted([token, timestamp, nonce])).encode()).hexdigest()
+    return hmac.compare_digest(expect, signature)
+
+
+@router.get('/push', summary='微信消息推送握手（小程序后台「消息推送」配置本 URL）')
+async def wx_push_handshake(request: Request):
+    if not _push_sig_ok(request):
+        raise HTTPException(status_code=403, detail='invalid signature')
+    return PlainTextResponse(request.query_params.get('echostr', ''))
+
+
+def _parse_push_xml(raw: bytes) -> dict:
+    """明文模式按 JSON 优先；数据格式配成 XML 时做最小兜底解析。"""
+    text = raw.decode('utf-8', 'ignore')
+
+    def pick(tag: str) -> str:
+        m = re.search(rf'<{tag}>(?:<!\[CDATA\[(.*?)\]\]>|(.*?))</{tag}>', text)
+        return (m.group(1) or m.group(2) or '') if m else ''
+
+    return {'Event': pick('Event'),
+            'trace_id': pick('trace_id'),
+            'result': {'suggest': pick('suggest')}}
+
+
+@router.post('/push', summary='微信消息推送：mediaCheckAsync 检测结果回调')
+async def wx_push_event(request: Request):
+    if not _push_sig_ok(request):
+        raise HTTPException(status_code=403, detail='invalid signature')
+    raw = await request.body()
+    try:
+        body = json.loads(raw)
+    except ValueError:
+        body = _parse_push_xml(raw)
+
+    if body.get('Event') == 'wxa_media_check':
+        _handle_media_push(body)
+    return PlainTextResponse('success')
+
+
+def _handle_media_push(body: dict) -> None:
+    trace_id = str(body.get('trace_id') or '')
+    result = body.get('result') if isinstance(body.get('result'), dict) else {}
+    suggest = str(result.get('suggest') or '')
+    with _media_lock:
+        rec = _media.get(trace_id)
+        if rec is None:
+            return
+        rec['status'] = 'risky' if suggest in ('risky', 'delete') else 'pass'
+        doomed = list(rec['names']) + list(rec['outputs'])
+    if rec['status'] == 'risky':
+        for name in doomed:
+            _quiet_remove(os.path.join(TOOLS_DIR, name))
+        logger.info('media_check risky: trace_id=%s removed %d file(s)', trace_id, len(doomed))

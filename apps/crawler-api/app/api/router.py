@@ -7,7 +7,7 @@ from app.api.endpoints import (
     kuaishou_web,
     xiaohongshu_web,
     weibo_web,
-    hybrid_parsing, ios_shortcut, download, proxy, ai_proxy, tools, daily, track,
+    hybrid_parsing, ios_shortcut, download, proxy, ai_proxy, tools, daily, track, wx_sec,
 )
 
 router = APIRouter()
@@ -54,3 +54,6 @@ router.include_router(daily.router, prefix="/daily", tags=["Daily-Data"])
 
 # Track router (轻量埋点: 匿名事件 NDJSON 落盘 + 汇总)
 router.include_router(track.router, prefix="/track", tags=["Analytics"])
+
+# WX-Sec router (微信内容安全: code2session 登录 + msgSecCheck/mediaCheckAsync 检测 + 消息推送回调)
+router.include_router(wx_sec.router, prefix="/wx", tags=["WX-Sec"])

@@ -1,8 +1,11 @@
 const storage = require('./safe-storage');
+const api = require('../config/api');
 
 const AUTH_USER_KEY = 'authUser';
 const AUTH_SESSION_KEY = 'authSession';
-const AUTH_API_URL = '';
+// 微信登录后端（crawler-api /api/wx/login：code2session 换 openid + 签发凭据 token）。
+// 内容安全检测（msgSecCheck/mediaCheckAsync）要求真实 openid；接口不可用时走本地兜底
+const AUTH_API_URL = api.wxLoginApi || '';
 
 function syncAppGlobal(user, session) {
   const app = getApp ? getApp() : null;
@@ -95,11 +98,13 @@ async function completeWechatLogin(profile = {}) {
         }
       });
 
-      if (response.statusCode === 200 && response.data?.user && response.data?.session) {
-        setAuthState(response.data.user, response.data.session);
+      // 后端扁平结构：{code: 200, data: {user, session}}；失败走下方本地兜底
+      const payload = response.data;
+      if (response.statusCode === 200 && payload?.code === 200 && payload.data?.session) {
+        setAuthState(payload.data.user, payload.data.session);
         return {
-          user: response.data.user,
-          session: response.data.session,
+          user: payload.data.user,
+          session: payload.data.session,
           remote: true
         };
       }
@@ -140,12 +145,21 @@ function logout() {
   clearAuthState();
 }
 
+// 内容安全检测凭据头：带后端签发的 token（本地兜底的 local_session_ 不算），
+// 供图片/视频工具提交时透传，后端用它取 openid 调 msgSecCheck/mediaCheckAsync
+function getAuthHeader() {
+  const session = getStoredSession();
+  const token = session && session.token;
+  return token && String(token).indexOf('local_') !== 0 ? { 'X-Auth-Token': token } : {};
+}
+
 module.exports = {
   restoreAuthState,
   loginWithWechat,
   getWechatProfile,
   completeWechatLogin,
   logout,
+  getAuthHeader,
   getStoredUser,
   getStoredSession
 };

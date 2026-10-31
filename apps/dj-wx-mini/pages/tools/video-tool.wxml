@@ -121,7 +121,7 @@
       <button class="retry-btn" bindtap="retry">重新处理</button>
     </view>
 
-    <!-- 结果：文字稿 -->
+    <!-- 结果：文字稿（asr 属 AI 功能已下架，此卡片不可达；入口注释隐藏，恢复时取消注释）
     <view wx:if="{{result && result.output_type === 'text'}}" class="card result-card">
       <view class="card-head">
         <text class="card-title">识别结果（约 {{result.duration}} 秒视频）</text>
@@ -132,6 +132,7 @@
         <button class="primary-btn" bindtap="goWriter">AI 改写文案</button>
       </view>
     </view>
+    -->
 
     <!-- 结果：文件 -->
     <view wx:if="{{result && result.output_type === 'file'}}" class="card result-card">

@@ -1,11 +1,13 @@
 // 二维码生成 - 输入网址/文本，后端出图，预览+保存相册
 const api = require('../../../config/api');
+const auth = require('../../../utils/auth');
+const { track } = require('../../../utils/track');
 
 Page({
   data: {
     text: '',
     size: 720,
-    qrUrl: '',       // 图片直出地址（image 组件直接加载）
+    qrUrl: '',       // 后端产物 URL（文本已过内容安全检测）
     generating: false,
     history: []
   },
@@ -38,8 +40,31 @@ Page({
       wx.showToast({ title: '先输入网址或文字', icon: 'none' });
       return;
     }
-    const url = `${api.qrcodeApi}?text=${encodeURIComponent(text)}&size=${this.data.size}`;
-    this.setData({ qrUrl: url, generating: true });
+    this.setData({ qrUrl: '', generating: true });
+
+    // POST 出图：文本先过后端 msgSecCheck 内容安全检测（审核要求），返回产物 URL
+    wx.request({
+      url: api.qrcodeApi,
+      method: 'POST',
+      timeout: 30000,
+      header: Object.assign({ 'Content-Type': 'application/json' }, auth.getAuthHeader()),
+      data: { text, size: this.data.size },
+      success: (res) => {
+        const payload = res.data || {};
+        if (res.statusCode === 200 && payload.code === 200 && payload.data && payload.data.url) {
+          this.setData({ qrUrl: api.toolsFileBase + payload.data.url });
+        } else {
+          this.setData({ generating: false });
+          const detail = payload.detail || payload.message || `生成失败（${res.statusCode}）`;
+          if (String(detail).indexOf('违规') >= 0) track('sec_blocked', { tool: 'qrcode', ok: false });
+          wx.showToast({ title: typeof detail === 'string' ? detail : '生成失败，请重试', icon: 'none' });
+        }
+      },
+      fail: () => {
+        this.setData({ generating: false });
+        wx.showToast({ title: '网络异常，请重试', icon: 'none' });
+      }
+    });
 
     const history = [text].concat(this.data.history.filter((h) => h !== text)).slice(0, 10);
     wx.setStorageSync('funQrHistory', history);

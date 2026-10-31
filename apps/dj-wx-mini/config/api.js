@@ -22,9 +22,11 @@ const HOSTS = {
     parseSlaveAddr2: 'https://dsx-family.site/api/hybrid/video_data?url=',
     downloadApi: 'https://wtf.dsx-family.site/api/download',
     proxyBase: 'https://wtf.dsx-family.site/api/video',
-    aiChatApi: 'https://wtf.dsx-family.site/api/ai/chat/completions',
+    // AI 功能已下架（个人主体不允许深度合成类目），接口地址注释隐藏，恢复时取消注释
+    // aiChatApi: 'https://wtf.dsx-family.site/api/ai/chat/completions',
     toolsProcessApi: 'https://wtf.dsx-family.site/api/tools/process',
     toolsFileBase: 'https://wtf.dsx-family.site',
+    wxLoginApi: 'https://wtf.dsx-family.site/api/wx/login',
     adUnitId: 'adunit-7b8540876c787467',  // 线上激励视频广告位 ID
     bannerAdUnitId: ''  // 结果页 banner 广告位 ID（原生模板/智能接入，留空不渲染）
   },
@@ -34,9 +36,10 @@ const HOSTS = {
     parseSlaveAddr2: '',
     downloadApi: 'http://127.0.0.1:8091/api/download',
     proxyBase: 'http://127.0.0.1:8091/api/video',
-    aiChatApi: 'http://127.0.0.1:8091/api/ai/chat/completions',
+    // aiChatApi: 'http://127.0.0.1:8091/api/ai/chat/completions',
     toolsProcessApi: 'http://127.0.0.1:8091/api/tools/process',
     toolsFileBase: 'http://127.0.0.1:8091',
+    wxLoginApi: 'http://127.0.0.1:8091/api/wx/login',
     adUnitId: '',  // 本地不展示广告
     bannerAdUnitId: ''
   }
@@ -54,8 +57,10 @@ module.exports = {
   // crawler-api 代理接口
   getVideoSize: `${current.proxyBase}/video_size`,
   downloadImage: `${current.proxyBase}/download_image`,
-  // AI 代理（智谱，key 在服务器端）
-  aiChatApi: current.aiChatApi,
+  // AI 代理已下架（个人主体不允许深度合成类目），恢复时取消上面 HOSTS 里的注释并恢复此行
+  // aiChatApi: current.aiChatApi,
+  // 微信登录（code2session 换 openid，内容安全检测凭据）
+  wxLoginApi: current.wxLoginApi,
   // 视频小工具（ffmpeg 后端处理）
   toolsProcessApi: current.toolsProcessApi,
   toolsMergeApi: `${current.toolsFileBase}/api/tools/merge`,

@@ -1,6 +1,7 @@
 // 通用视频小工具页：所有 ffmpeg 类工具共用（配置驱动表单 + 结果展示）
 const api = require('../../config/api');
 const storage = require('../../utils/safe-storage');
+const auth = require('../../utils/auth');
 const { track } = require('../../utils/track');
 
 const TWELVE_HOURS = 12 * 60 * 60 * 1000;
@@ -478,7 +479,8 @@ Page({
       url: api.toolsProcessApi,
       method: 'POST',
       timeout: 600000,
-      header: { 'Content-Type': 'application/json' },
+      // 内容安全检测凭据（水印/字幕文字过 msgSecCheck 需 openid）
+      header: Object.assign({ 'Content-Type': 'application/json' }, auth.getAuthHeader()),
       data: {
         tool: this.data.tool,
         url: this.data.sourceUrl.trim(),
@@ -499,6 +501,7 @@ Page({
           const detail = payload.detail || payload.message || `处理失败（${res.statusCode}）`;
           this.setData({ error: typeof detail === 'string' ? detail : JSON.stringify(detail) });
           track('tool_fail', { tool: this.data.tool, ok: false });
+          if (String(detail).indexOf('违规') >= 0) track('sec_blocked', { tool: this.data.tool, ok: false });
         }
       },
       fail: (err) => {

@@ -26,9 +26,22 @@ services:
       - crawler-download:/app/download
     environment:
       TZ: Asia/Shanghai
-      # 智谱 AI key（AI 代理用）。在本目录建 .env 文件写入:
+      # 智谱 AI key（AI 代理用，AI 功能已下线仅保留）。在本目录 .env 文件写入:
       #   ZHIPU_API_KEY=你的智谱key
       ZHIPU_API_KEY: "${ZHIPU_API_KEY:-}"
+      # ---- 微信内容安全（小程序审核要求），同写在 .env ----
+      # AppSecret 在 mp.weixin.qq.com 开发管理-开发设置 获取
+      WX_APPID: "${WX_APPID:-}"
+      WX_APPSECRET: "${WX_APPSECRET:-}"
+      # 消息推送 Token：自定随机串，须与小程序后台「消息推送」配置一致
+      WX_PUSH_TOKEN: "${WX_PUSH_TOKEN:-}"
+      # 公网基址（mediaCheckAsync 拉取图片用）
+      PUBLIC_BASE_URL: "${PUBLIC_BASE_URL:-https://wtf.dsx-family.site}"
+      # 0=灰度（无凭据放行，兼容线上旧版）| 1=强制凭据（新版过审覆盖后切 1）
+      WX_SEC_STRICT: "${WX_SEC_STRICT:-0}"
+      # AI 功能下线开关（个人主体不允许深度合成类目），恢复 AI 时置 1
+      AI_PROXY_ENABLED: "${AI_PROXY_ENABLED:-0}"
+      ASR_ENABLED: "${ASR_ENABLED:-0}"
     # 容器日志旋转：uvicorn 每请求一行访问日志，不旋转会无限增长
     logging:
       driver: json-file

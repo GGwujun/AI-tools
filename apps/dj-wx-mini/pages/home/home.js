@@ -106,12 +106,14 @@ Page({
       { index: '3', title: '保存到相册' }
     ],
     hotTools: [
-      { key: 'asr', name: '视频转文字', icon: '/images/icons_svg/tool-video-to-text.svg', url: '/pages/tools/video-tool?tool=asr' },
+      // AI 功能已下架（个人主体不允许深度合成类目），入口注释隐藏，恢复时取消注释
+      // { key: 'asr', name: '视频转文字', icon: '/images/icons_svg/tool-video-to-text.svg', url: '/pages/tools/video-tool?tool=asr' },
       { key: 'extract_audio', name: '音频提取', icon: '/images/icons_svg/extract-audio.svg', url: '/pages/tools/video-tool?tool=extract_audio' },
       { key: 'compress', name: '视频压缩', icon: '/images/icons_svg/package.svg', url: '/pages/tools/video-tool?tool=compress' },
       { key: 'grid', name: '九宫格切图', icon: '/images/icons_svg/thumbnail.svg', url: '/pages/tools/video-tool?tool=grid' },
-      { key: 'eraser', name: '图片去水印', icon: '/images/icons_svg/tool-image-remove-watermark.svg', url: '/pages/ai/eraser/eraser' },
+      // { key: 'eraser', name: '图片去水印', icon: '/images/icons_svg/tool-image-remove-watermark.svg', url: '/pages/ai/eraser/eraser' },
       { key: 'vertical', name: '视频转竖屏', icon: '/images/icons_svg/video.svg', url: '/pages/tools/video-tool?tool=vertical' },
+      { key: 'subtitle', name: '视频加字幕', icon: '/images/icons_svg/copy-text.svg', url: '/pages/tools/video-tool?tool=subtitle' },
       { key: 'oil', name: '今日油价', icon: '/images/icons_svg/wallet.svg', url: '/pages/daily/oil/oil' },
       { key: 'countdown', name: '倒数日', icon: '/images/icons_svg/calendar.svg', url: '/pages/fun/countdown/countdown' }
     ],

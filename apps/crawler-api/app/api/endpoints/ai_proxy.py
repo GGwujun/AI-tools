@@ -19,6 +19,11 @@ MAX_BODY_BYTES = 12 * 1024 * 1024
 
 @router.post('/chat/completions')
 async def zhipu_chat_completions(request: Request):
+    # AI 功能已随小程序 AI 工具族下线（个人主体不允许深度合成类目），
+    # 默认 403 防公网白嫖智谱 key；恢复 AI 时置 AI_PROXY_ENABLED=1
+    if os.getenv('AI_PROXY_ENABLED', '0') != '1':
+        raise HTTPException(status_code=403, detail='AI 功能已下线')
+
     api_key = os.getenv('ZHIPU_API_KEY', '')
     if not api_key:
         raise HTTPException(status_code=503, detail='AI 服务未配置（服务器缺少 ZHIPU_API_KEY）')

@@ -343,7 +343,8 @@ Page({
     const quickTools = (resultData.pics && resultData.pics.length)
       ? [{ id: 'grid', name: '九宫格切图' }]
       : [
-          { id: 'asr', name: '转文字' },
+          // asr 属 AI 功能已下架（个人主体不允许深度合成类目），入口注释隐藏
+          // { id: 'asr', name: '转文字' },
           { id: 'extract_audio', name: '提取音频' },
           { id: 'screenshot', name: '截图' },
           { id: 'clip', name: '裁剪' },

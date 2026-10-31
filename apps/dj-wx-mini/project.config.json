@@ -21,6 +21,18 @@
       {
         "type": "file",
         "value": "tailwind.config.js"
+      },
+      {
+        "type": "folder",
+        "value": "pages/ai"
+      },
+      {
+        "type": "folder",
+        "value": "pages/fun/calorie"
+      },
+      {
+        "type": "file",
+        "value": "utils/watermark-detector.js"
       }
     ],
     "include": []

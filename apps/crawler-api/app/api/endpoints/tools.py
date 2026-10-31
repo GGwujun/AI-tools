@@ -1,5 +1,6 @@
 import asyncio
 import glob
+import hashlib
 import json
 import os
 import re
@@ -11,8 +12,10 @@ import aiofiles
 import httpx
 from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, Response
+from pydantic import BaseModel, Field
 
 from crawlers.hybrid.hybrid_crawler import HybridCrawler
+from app.api.endpoints import wx_sec
 
 router = APIRouter()
 HybridCrawler = HybridCrawler()
@@ -753,6 +756,14 @@ async def process_tool(request: Request):
     if not url:
         raise HTTPException(status_code=400, detail='缺少视频链接')
 
+    # 视频转文字(asr)属 AI 能力，已随 AI 功能下线（个人主体不允许深度合成类目）
+    if tool == 'asr' and os.getenv('ASR_ENABLED', '0') != '1':
+        raise HTTPException(status_code=403, detail='功能已下线')
+
+    # 用户提交的文字（水印/字幕）先过微信内容安全检测（审核要求），放在信号量前不占 ffmpeg 并发额度
+    if tool in ('watermark', 'subtitle'):
+        await wx_sec.ensure_text_ok(request, str(params.get('text') or ''))
+
     os.makedirs(TOOLS_DIR, exist_ok=True)
     if _cleanup_outputs() > MAX_DIR_BYTES:
         raise HTTPException(status_code=503, detail='服务器繁忙，请稍后再试')
@@ -1159,7 +1170,7 @@ async def _save_image_upload(f) -> str:
 
 
 @router.post('/image_upload', summary='图片小工具：单图暂存上传（wx.uploadFile 一次只能传一个文件）')
-async def upload_image_tool_file(f: UploadFile = File(...)):
+async def upload_image_tool_file(request: Request, f: UploadFile = File(...)):
     """
     # [中文]
     ### 用途:
@@ -1171,6 +1182,8 @@ async def upload_image_tool_file(f: UploadFile = File(...)):
         raise HTTPException(status_code=503, detail='服务器繁忙，请稍后再试')
 
     dest = await _save_image_upload(f)
+    # 登记微信图片异步检测（mediaCheckAsync），结果经 /api/wx/push 回调更新
+    await wx_sec.register_media_check(request, [os.path.basename(dest)])
     return {'code': 200, 'message': 'ok', 'data': {'name': os.path.basename(dest)}}
 
 
@@ -1232,6 +1245,14 @@ async def process_image_tool(request: Request):
         if n != 1:
             raise HTTPException(status_code=400, detail='请上传 1 张图片')
 
+    # 内容安全（审核要求）：multipart 直传模式先登记检测；两种模式都等待检测结果（risky 拒绝）
+    src_names = [os.path.basename(p) for p in saved]
+    if not is_json:
+        await wx_sec.register_media_check(request, src_names)
+    await wx_sec.wait_media_ok(src_names)
+    if tool == 'image_watermark':
+        await wx_sec.ensure_text_ok(request, str(params.get('text') or ''))
+
     os.makedirs(TOOLS_DIR, exist_ok=True)
     if _cleanup_outputs() > MAX_DIR_BYTES:
         raise HTTPException(status_code=503, detail='服务器繁忙，请稍后再试')
@@ -1243,17 +1264,19 @@ async def process_image_tool(request: Request):
         for p in saved:
             _quiet_remove(p)
 
+    # 衍生产物挂回源图检测记录：违规回调时随源图一起删除
+    wx_sec.register_outputs(src_names, data)
+
     return {'code': 200, 'message': 'ok', 'tip': '', 'data': data}
 
 
 # ---------------------------------------------------------------------------
-# 二维码生成（趣味工具）：同步生成 PNG，无需落盘
+# 二维码生成（趣味工具）：同步生成 PNG
+# GET 为旧版图片直出（无凭据通道，WX_SEC_STRICT=1 后关闭）；新版走 POST（文本过内容安全检测后落盘返回 URL）
 _QR_CACHE: dict = {}
 
 
-@router.get('/qrcode', summary='生成二维码图片')
-async def tools_qrcode(text: str = Query(..., min_length=1, max_length=1000),
-                       size: int = Query(600, ge=200, le=1200)):
+def _qr_png(text: str, size: int) -> bytes:
     import io
     import qrcode
     from qrcode.image.pure import PyPNGImage
@@ -1272,5 +1295,33 @@ async def tools_qrcode(text: str = Query(..., min_length=1, max_length=1000),
         qr.make_image(image_factory=PyPNGImage).save(buf)
         png = buf.getvalue()
         _QR_CACHE[key] = png
-    return Response(content=png, media_type='image/png',
+    return png
+
+
+@router.get('/qrcode', summary='生成二维码图片（旧版直出，灰度期兼容）')
+async def tools_qrcode(text: str = Query(..., min_length=1, max_length=1000),
+                       size: int = Query(600, ge=200, le=1200)):
+    if os.getenv('WX_SEC_STRICT', '0') == '1':
+        raise HTTPException(status_code=403, detail='请升级小程序后使用')
+    return Response(content=_qr_png(text, size), media_type='image/png',
                     headers={'Cache-Control': 'public, max-age=86400'})
+
+
+class QrcodeBody(BaseModel):
+    text: str = Field(min_length=1, max_length=1000)
+    size: int = 600
+
+
+@router.post('/qrcode', summary='生成二维码（内容安全版：文本过 msgSecCheck 后落盘返回 URL）')
+async def tools_qrcode_post(body: QrcodeBody, request: Request):
+    # 用户输入的任意文本先过微信内容安全检测（审核要求）
+    await wx_sec.ensure_text_ok(request, body.text)
+
+    size = _clamp(body.size, 200, 1200)
+    png = _qr_png(body.text, size)
+    # 确定性文件名：相同内容直接复用同一文件（FILENAME_PATTERN 兼容）
+    name = f"qr_{hashlib.sha1(f'{size}:{body.text}'.encode()).hexdigest()[:24]}.png"
+    os.makedirs(TOOLS_DIR, exist_ok=True)
+    with open(os.path.join(TOOLS_DIR, name), 'wb') as fp:
+        fp.write(png)
+    return {'code': 200, 'message': 'ok', 'data': {'url': f'/api/tools/file/{name}'}}

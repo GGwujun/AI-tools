@@ -1,17 +1,19 @@
 // 工具箱：分组展示。视频类小工具统一走 pages/tools/video-tool 通用页，
-// AI 文案工具族走 pages/ai/ai-tool 通用页，ocr/eraser/writer 等是独立页面。
+// 其余走独立页面。
+// 注意：AI 功能（asr/draft/ocr/eraser/文案工具族）因个人主体不允许深度合成类目已下架，
+// 入口暂时注释隐藏（源码保留），升级企业主体后取消注释即可恢复。
 const TOOL_SECTIONS = [
   {
     id: 'extract',
     title: '内容提取',
-    subtitle: '从视频里提取音频、文案和画面',
+    subtitle: '从视频里提取音频和画面',
     tools: [
-      { key: 'asr', name: '视频转文字', icon: '/images/icons_svg/tool-video-to-text.svg', color: 'blue', desc: '提取口播文案，一键复制' },
-      { key: 'draft', name: '一键出稿', icon: '/images/icons_svg/tool-ai-rewrite.svg', color: 'red', desc: '口播识别 + AI 改写，直接可发布' },
+      // { key: 'asr', name: '视频转文字', icon: '/images/icons_svg/tool-video-to-text.svg', color: 'blue', desc: '提取口播文案，一键复制' },
+      // { key: 'draft', name: '一键出稿', icon: '/images/icons_svg/tool-ai-rewrite.svg', color: 'red', desc: '口播识别 + AI 改写，直接可发布' },
       { key: 'extract_audio', name: '音频提取', icon: '/images/icons_svg/extract-audio.svg', color: 'indigo', desc: '提取视频音轨保存为 MP3' },
       { key: 'audio_convert', name: '音频转格式', icon: '/images/icons_svg/tool-audio.svg', color: 'yellow', desc: 'MP3/WAV/AAC 等格式互转' },
-      { key: 'screenshot', name: '视频截图', icon: '/images/icons_svg/extract-cover.svg', color: 'green', desc: '截取任意一帧保存为图片' },
-      { key: 'ocr', name: '文案提取', icon: '/images/icons_svg/tool-copywriting.svg', color: 'purple', desc: '识别短视频文案、正文和标签' }
+      { key: 'screenshot', name: '视频截图', icon: '/images/icons_svg/extract-cover.svg', color: 'green', desc: '截取任意一帧保存为图片' }
+      // { key: 'ocr', name: '文案提取', icon: '/images/icons_svg/tool-copywriting.svg', color: 'purple', desc: '识别短视频文案、正文和标签' }
     ]
   },
   {
@@ -47,22 +49,22 @@ const TOOL_SECTIONS = [
       { key: 'image_border', name: '图片加边框', icon: '/images/icons_svg/thumbnail.svg', color: 'pink', desc: '白边照/相框，发圈神器' },
       { key: 'image_collage', name: '图片拼贴', icon: '/images/icons_svg/thumbnail.svg', color: 'blue', desc: '2x2 / 3x3 模板拼图' },
       { key: 'image_recolor', name: '证件照换底色', icon: '/images/icons_svg/premium.svg', color: 'orange', desc: '蓝/红/白底色互换' },
-      { key: 'grid', name: '九宫格切图', icon: '/images/icons_svg/thumbnail.svg', color: 'green', desc: '一张图切成 9 张发朋友圈' },
-      { key: 'eraser', name: '图片去水印', icon: '/images/icons_svg/tool-image-remove-watermark.svg', color: 'blue', desc: '处理图片贴片、角标和日期水印' }
+      { key: 'grid', name: '九宫格切图', icon: '/images/icons_svg/thumbnail.svg', color: 'green', desc: '一张图切成 9 张发朋友圈' }
+      // { key: 'eraser', name: '图片去水印', icon: '/images/icons_svg/tool-image-remove-watermark.svg', color: 'blue', desc: '处理图片贴片、角标和日期水印' }
     ]
   },
   {
     id: 'ai',
-    title: '创作辅助',
-    subtitle: '写文案、起标题、看提词，创作一条龙',
+    title: '效率工具',
+    subtitle: '看提词，拍视频更省心',
     tools: [
-      { key: 'writer', name: '文案生成', icon: '/images/icons_svg/tool-ai-rewrite.svg', color: 'pink', desc: '智能生成标题、摘要与发布文案' },
-      { key: 'xhs_note', name: '小红书文案', icon: '/images/icons_svg/tool-copywriting.svg', color: 'red', desc: '产品/主题一键生成种草笔记' },
-      { key: 'moments', name: '朋友圈文案', icon: '/images/icons_svg/message.svg', color: 'green', desc: '一个主题出 3 条不同风格' },
-      { key: 'title_gen', name: '标题生成器', icon: '/images/icons_svg/tool-ai-rewrite.svg', color: 'orange', desc: '一个主题出 10 个爆款标题' },
-      { key: 'tags_gen', name: '话题标签', icon: '/images/icons_svg/hot.svg', color: 'pink', desc: '文案一键生成 12 个标签' },
-      { key: 'weekly', name: '周报生成器', icon: '/images/icons_svg/calendar.svg', color: 'purple', desc: '流水账一键变结构化周报' },
-      { key: 'acrostic', name: '藏头诗', icon: '/images/icons_svg/copy-text.svg', color: 'indigo', desc: '每个字开头，七言藏头' },
+      // { key: 'writer', name: '文案生成', icon: '/images/icons_svg/tool-ai-rewrite.svg', color: 'pink', desc: '智能生成标题、摘要与发布文案' },
+      // { key: 'xhs_note', name: '小红书文案', icon: '/images/icons_svg/tool-copywriting.svg', color: 'red', desc: '产品/主题一键生成种草笔记' },
+      // { key: 'moments', name: '朋友圈文案', icon: '/images/icons_svg/message.svg', color: 'green', desc: '一个主题出 3 条不同风格' },
+      // { key: 'title_gen', name: '标题生成器', icon: '/images/icons_svg/tool-ai-rewrite.svg', color: 'orange', desc: '一个主题出 10 个爆款标题' },
+      // { key: 'tags_gen', name: '话题标签', icon: '/images/icons_svg/hot.svg', color: 'pink', desc: '文案一键生成 12 个标签' },
+      // { key: 'weekly', name: '周报生成器', icon: '/images/icons_svg/calendar.svg', color: 'purple', desc: '流水账一键变结构化周报' },
+      // { key: 'acrostic', name: '藏头诗', icon: '/images/icons_svg/copy-text.svg', color: 'indigo', desc: '每个字开头，七言藏头' },
       { key: 'teleprompter', name: '提词器', icon: '/images/icons_svg/copy-text.svg', color: 'blue', desc: '全屏滚动字幕，拍视频神器' }
     ]
   },
@@ -92,7 +94,7 @@ const TOOL_SECTIONS = [
       { key: 'findchar', name: '字中找字', icon: '/images/icons_svg/search.svg', color: 'pink', desc: '汉字拆解小游戏，考眼力' },
       { key: 'pun', name: '谐音梗', icon: '/images/icons_svg/copy-text.svg', color: 'yellow', desc: '聊天表情包文案库' },
       { key: 'mbti', name: 'MBTI 测试', icon: '/images/icons_svg/member-benefit.svg', color: 'red', desc: '16 型人格趣味测试' },
-      { key: 'calorie', name: 'AI 卡路里', icon: '/images/icons_svg/recommended-plan.svg', color: 'green', desc: '拍张照就知道吃了多少' },
+      // { key: 'calorie', name: 'AI 卡路里', icon: '/images/icons_svg/recommended-plan.svg', color: 'green', desc: '拍张照就知道吃了多少' },
       { key: 'kinship', name: '亲戚称呼', icon: '/images/icons_svg/service.svg', color: 'blue', desc: '过年拜年不叫错辈分' },
       { key: 'anniversary', name: '纪念日倒数', icon: '/images/icons_svg/calendar.svg', color: 'pink', desc: '生日周年不错过' },
       { key: 'mortgage', name: '房贷计算器', icon: '/images/icons_svg/wallet.svg', color: 'yellow', desc: '月供/提前还款一算便知' },
@@ -110,10 +112,11 @@ const IMAGE_TOOL_KEYS = ['image_compress', 'image_stitch', 'image_watermark', 'i
 const AI_TOOL_KEYS = ['xhs_note', 'moments', 'title_gen', 'tags_gen', 'weekly', 'acrostic'];
 
 const ROUTE_MAP = {
-  ocr: '/pages/ai/ocr/ocr',
-  eraser: '/pages/ai/eraser/eraser',
-  writer: '/pages/ai/writer/writer',
-  draft: '/pages/ai/draft/draft',
+  // AI 页面已下架，路由注释隐藏（恢复时取消注释并加回 app.json 注册）
+  // ocr: '/pages/ai/ocr/ocr',
+  // eraser: '/pages/ai/eraser/eraser',
+  // writer: '/pages/ai/writer/writer',
+  // draft: '/pages/ai/draft/draft',
   teleprompter: '/pages/fun/teleprompter/teleprompter',
   merge: '/pages/tools/merge-tool',
   oil: '/pages/daily/oil/oil',
@@ -129,7 +132,7 @@ const ROUTE_MAP = {
   findchar: '/pages/fun/findchar/findchar',
   pun: '/pages/fun/pun/pun',
   mbti: '/pages/fun/mbti/mbti',
-  calorie: '/pages/fun/calorie/calorie',
+  // calorie: '/pages/fun/calorie/calorie',
   kinship: '/pages/fun/kinship/kinship',
   anniversary: '/pages/fun/anniversary/anniversary',
   mortgage: '/pages/fun/mortgage/mortgage',

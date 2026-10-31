@@ -36,9 +36,9 @@ App({
 
     auth.restoreAuthState();
 
-    wx.login({
-      success: () => {}
-    });
+    // 静默真实登录：换内容安全检测凭据（msgSecCheck/mediaCheckAsync 要求真实 openid，
+    // 且用户需近 2 小时访问过小程序）；失败走本地兜底，下次启动自动重试
+    auth.loginWithWechat().catch(() => {});
   },
   globalData: {
     userInfo: null,
