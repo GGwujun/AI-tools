@@ -36,12 +36,13 @@
 import asyncio  # 异步I/O
 import os  # 系统操作
 import time  # 时间操作
-from urllib.parse import urlencode, quote  # URL编码
+from urllib.parse import urlencode, quote, unquote  # URL编码
 import yaml  # 配置文件
 
 # 基础爬虫客户端和抖音API端点
 from crawlers.base_crawler import BaseCrawler
 from crawlers.douyin.web.endpoints import DouyinAPIEndpoints
+from crawlers.douyin.web import websign  # x-secsdk-web-signature 签名(2026-11)
 # 抖音接口数据请求模型
 from crawlers.douyin.web.models import (
     BaseRequestModel, LiveRoomRanking, PostComments,
@@ -67,6 +68,17 @@ with open(f"{path}/config.yaml", "r", encoding="utf-8") as f:
     config = yaml.safe_load(f)
 
 
+def _split_query_pair(part: str) -> tuple:
+    """把一段 ``k=v`` 拆成键值对，两侧 unquote 以便重新序列化。
+
+    query 到达时已被 urlencode/a_bogus 层编码，而 websign 的签名是对整串
+    重新序列化后计算的——每个值必须先解码、再统一编码，否则哈希的字节与
+    发送的字节不一致。
+    """
+    name, _, value = part.partition("=")
+    return unquote(name), unquote(value)
+
+
 class DouyinWebCrawler:
 
     # 从配置文件中获取抖音的请求头
@@ -89,23 +101,39 @@ class DouyinWebCrawler:
     async def fetch_one_video(self, aweme_id: str):
         # 获取抖音的实时Cookie
         kwargs = await self.get_douyin_headers()
-        # 创建一个基础爬虫
+        # 创建一个作品详情的BaseModel参数
+        params = PostDetail(aweme_id=aweme_id)
+        # 生成一个作品详情的带有加密参数的Endpoint
+        # 2024年6月12日22:41:44 由于XBogus加密已经失效，所以不再使用XBogus加密参数，转移至a_bogus加密参数。
+        # endpoint = BogusManager.xb_model_2_endpoint(
+        #     DouyinAPIEndpoints.POST_DETAIL, params.dict(), kwargs["headers"]["User-Agent"]
+        # )
+
+        # 生成一个作品详情的带有a_bogus加密参数的Endpoint
+        params_dict = params.dict()
+        params_dict["msToken"] = ''
+        a_bogus = BogusManager.ab_model_2_endpoint(params_dict, kwargs["headers"]["User-Agent"])
+        query = f"{urlencode(params_dict)}&a_bogus={a_bogus}"
+
+        # 2026-11-29 抖音对 detail 接口启用 x-secsdk-web-signature 校验，只带
+        # a_bogus 会 403（ArgusSecurityPlugin Uifid/Signature Not Found）。
+        # 在 a_bogus 之上追加访客参数与平台签名，实现移植自上游 5.1.x，
+        # 见 websign.py 模块注释。
+        jar = websign.parse_cookie_header(kwargs["headers"].get("Cookie", ""))
+        uifid = websign.pick_uifid(jar)
+        if uifid:
+            pairs = [_split_query_pair(part) for part in query.split("&") if part]
+            verify_fp = jar.get(websign.VERIFY_FP_COOKIE)
+            if verify_fp:
+                pairs.append((websign.VERIFY_FP_PARAMS[0], verify_fp))
+                pairs.append((websign.VERIFY_FP_PARAMS[1], verify_fp))
+            query, _signature, extra_headers = websign.sign(pairs, uifid)
+            kwargs["headers"].update(extra_headers)
+        endpoint = f"{DouyinAPIEndpoints.POST_DETAIL}?{query}"
+
+        # 创建一个基础爬虫（签名头必须在构造前并入 headers）
         base_crawler = BaseCrawler(proxies=kwargs["proxies"], crawler_headers=kwargs["headers"])
         async with base_crawler as crawler:
-            # 创建一个作品详情的BaseModel参数
-            params = PostDetail(aweme_id=aweme_id)
-            # 生成一个作品详情的带有加密参数的Endpoint
-            # 2024年6月12日22:41:44 由于XBogus加密已经失效，所以不再使用XBogus加密参数，转移至a_bogus加密参数。
-            # endpoint = BogusManager.xb_model_2_endpoint(
-            #     DouyinAPIEndpoints.POST_DETAIL, params.dict(), kwargs["headers"]["User-Agent"]
-            # )
-
-            # 生成一个作品详情的带有a_bogus加密参数的Endpoint
-            params_dict = params.dict()
-            params_dict["msToken"] = ''
-            a_bogus = BogusManager.ab_model_2_endpoint(params_dict, kwargs["headers"]["User-Agent"])
-            endpoint = f"{DouyinAPIEndpoints.POST_DETAIL}?{urlencode(params_dict)}&a_bogus={a_bogus}"
-
             response = await crawler.fetch_get_json(endpoint)
         return response
 
