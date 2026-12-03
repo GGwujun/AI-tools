@@ -47,6 +47,42 @@ function buildSummaryItems(resultData, meta) {
   ];
 }
 
+// 互动数据格式化：过万显示 x.x万
+function formatCount(value) {
+  if (value == null) return '';
+  if (value >= 10000) return `${(value / 10000).toFixed(1).replace(/\.0$/, '')}万`;
+  return String(value);
+}
+
+// 发布时间：douyin 是 epoch 秒，兼容毫秒时间戳与日期字符串
+function formatPostTime(createTime) {
+  if (!createTime) return '';
+  const num = Number(createTime);
+  const date = num > 0 ? new Date(num < 1e12 ? num * 1000 : num) : new Date(createTime);
+  if (isNaN(date.getTime())) return '';
+  return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
+}
+
+// 内容信息卡：作者/发布时间/互动数据/话题标签，只有后端真实返回的才展示
+function buildContentInfo(resultData) {
+  const content = resultData.content || {};
+  const stats = content.stats || {};
+  const statItems = [];
+  if (stats.digg != null) statItems.push({ label: '赞', value: formatCount(stats.digg) });
+  if (stats.comment != null) statItems.push({ label: '评论', value: formatCount(stats.comment) });
+  if (stats.collect != null) statItems.push({ label: '收藏', value: formatCount(stats.collect) });
+  if (stats.share != null) statItems.push({ label: '分享', value: formatCount(stats.share) });
+  if (stats.view != null) statItems.push({ label: '播放', value: formatCount(stats.view) });
+
+  return {
+    ...content,
+    authorInitial: (content.authorName || '').slice(0, 1) || '?',
+    postTime: formatPostTime(content.createTime),
+    statItems,
+    descLong: (content.desc || '').length > 60
+  };
+}
+
 function buildResourceNotes(resultData, meta) {
   const notes = [
     `缓存有效期：${formatCacheLabel(meta.cacheUntil)}`,
@@ -88,6 +124,9 @@ Page({
     fromShare: false,
     isFavorite: false,
     resultMeta: null,
+    // 空结构兜底：resultData 先渲染、contentInfo 后置的间隙里 WXML 不访问 null
+    contentInfo: { hashtags: [], statItems: [], authorName: '', authorAvatar: '', authorInitial: '', desc: '', descLong: false },
+    descExpanded: false,
     summaryItems: [],
     resourceNotes: [],
     currentPicIndex: 0,
@@ -454,6 +493,8 @@ Page({
     this.setData({
       currentPicIndex: 0,
       resultMeta,
+      contentInfo: buildContentInfo(resultData),
+      descExpanded: false,
       summaryItems: buildSummaryItems(resultData, resultMeta),
       resourceNotes: buildResourceNotes(resultData, resultMeta)
     });
@@ -629,14 +670,62 @@ Page({
     });
   },
 
+  // 复制文案：搬运常用三种形态——完整原文 / 只要话题标签 / 去掉标签的干净文案
   openDocExtract() {
-    const title = this.data.resultData?.title || '';
-    wx.setClipboardData({
-      data: title,
-      success: () => {
-        wx.showToast({ title: '文案已复制', icon: 'success' });
+    const resultData = this.data.resultData || {};
+    const content = resultData.content || {};
+    const desc = content.desc || resultData.title || '';
+    const hashtags = content.hashtags || [];
+
+    if (!desc) {
+      wx.showToast({ title: '没有可复制的文案', icon: 'none' });
+      return;
+    }
+
+    if (!hashtags.length) {
+      wx.setClipboardData({
+        data: desc,
+        success: () => wx.showToast({ title: '文案已复制', icon: 'success' })
+      });
+      return;
+    }
+
+    wx.showActionSheet({
+      itemList: ['复制完整文案', '复制话题标签', '复制文案（去掉标签）'],
+      success: (res) => {
+        let data = desc;
+        if (res.tapIndex === 1) {
+          data = hashtags.map((tag) => `#${tag}`).join(' ');
+        } else if (res.tapIndex === 2) {
+          // 小红书「#话题[话题]#」写法要连尾部 # 一起去掉，否则留孤立井号
+          data = desc.replace(/#[^#\s]+(\[话题\])?#?/g, '').replace(/\s{2,}/g, ' ').trim();
+        }
+        wx.setClipboardData({
+          data,
+          success: () => wx.showToast({ title: '已复制', icon: 'success' })
+        });
       }
     });
+  },
+
+  copyHashtag(e) {
+    const tag = e.currentTarget.dataset.tag;
+    if (!tag) return;
+    wx.setClipboardData({
+      data: `#${tag} `,
+      success: () => wx.showToast({ title: '标签已复制', icon: 'success' })
+    });
+  },
+
+  toggleDescExpand() {
+    this.setData({ descExpanded: !this.data.descExpanded });
+  },
+
+  // 作者头像同样是平台签名 URL，历史记录里的必然过期，失败后退回首字占位
+  onAuthorAvatarError() {
+    if (this.data.contentInfo && this.data.contentInfo.authorAvatar) {
+      this.setData({ 'contentInfo.authorAvatar': '' });
+    }
   },
 
   onPreviewCover() {
@@ -1017,6 +1106,7 @@ Page({
         downurl: resultData.downurl || '',
         pics: resultData.pics || [],
         meta: buildResultMeta(resultData),
+        content: resultData.content || null,
         createdAt: new Date().toISOString(),
         favorited: false
       };
@@ -1029,6 +1119,7 @@ Page({
         history[existingIndex].title = historyItem.title;
         history[existingIndex].cover = historyItem.cover;
         history[existingIndex].meta = historyItem.meta;
+        history[existingIndex].content = historyItem.content;
       } else {
         // 添加到开头
         history.unshift(historyItem);

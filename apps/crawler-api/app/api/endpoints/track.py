@@ -47,6 +47,8 @@ class TrackEvent(BaseModel):
     event: str = Field(max_length=32)
     tool: str = ''
     platform: str = ''
+    reason: str = Field(default='', max_length=32)   # parse_fail 失败短码
+    route: str = ''                                  # 解析线路名
     msg: str = ''
     ok: bool = True
 
@@ -107,6 +109,10 @@ async def track_event(body: TrackEvent, request: Request):
         'platform': body.platform[:MAX_STRING_LEN] if body.platform else '',
         'ok': body.ok,
     }
+    if body.reason:
+        record['reason'] = body.reason[:MAX_STRING_LEN]
+    if body.route:
+        record['route'] = body.route[:MAX_STRING_LEN]
     if body.msg:
         record['msg'] = body.msg[:MSG_MAX_LEN]
 
@@ -128,6 +134,9 @@ async def track_summary():
 
     total: dict = defaultdict(int)
     by_day: dict = defaultdict(lambda: defaultdict(int))
+    # 近 7 天解析成功率：按平台/线路拆开，失败再按 reason 归因
+    parse_by_platform: dict = defaultdict(lambda: {'ok': 0, 'fail': 0, 'reasons': defaultdict(int)})
+    parse_by_route: dict = defaultdict(lambda: {'ok': 0, 'fail': 0})
     days_ago_limit = (datetime.now(TZ8) - timedelta(days=7)).date()
 
     def _feed(path):
@@ -149,13 +158,39 @@ async def track_summary():
                     continue
                 total[event] += 1
                 day = str(rec.get('ts', ''))[:10]
-                if day and day >= str(days_ago_limit):
-                    by_day[day][event] += 1
+                if not (day and day >= str(days_ago_limit)):
+                    continue
+                by_day[day][event] += 1
+
+                if event not in ('parse_ok', 'parse_fail'):
+                    continue
+                platform = rec.get('platform') or 'unknown'
+                route = rec.get('route') or 'unknown'
+                if event == 'parse_ok':
+                    parse_by_platform[platform]['ok'] += 1
+                    parse_by_route[route]['ok'] += 1
+                else:
+                    parse_by_platform[platform]['fail'] += 1
+                    parse_by_platform[platform]['reasons'][rec.get('reason') or 'unknown'] += 1
+                    parse_by_route[route]['fail'] += 1
 
     _feed(TRACK_FILE)
     _feed(TRACK_FILE_OLD)
 
-    data = {'total': dict(total), 'by_day': {d: dict(v) for d, v in by_day.items()}}
+    def _with_rate(entry: dict) -> dict:
+        ok, fail = entry['ok'], entry['fail']
+        out = {'ok': ok, 'fail': fail, 'fail_rate': round(fail / (ok + fail), 3) if ok + fail else None}
+        if 'reasons' in entry:
+            out['reasons'] = dict(entry['reasons'])
+        return out
+
+    data = {
+        'total': dict(total),
+        'by_day': {d: dict(v) for d, v in by_day.items()},
+        'window_days': 7,
+        'parse_by_platform': {k: _with_rate(v) for k, v in parse_by_platform.items()},
+        'parse_by_route': {k: _with_rate(v) for k, v in parse_by_route.items()},
+    }
     _summary_cache['at'] = now
     _summary_cache['data'] = data
     return {'code': 200, 'data': data}

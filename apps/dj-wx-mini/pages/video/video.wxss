@@ -103,9 +103,85 @@
   line-height: 1.75;
 }
 
+/* 长文案默认收起两行，点击标题或「展开全文」切换 */
+.title-clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.desc-toggle {
+  display: inline-block;
+  margin-top: 6rpx;
+  color: #1565ff;
+  font-size: 24rpx;
+}
+
+/* 话题标签横滑行：点击复制单个标签 */
+.tag-scroll {
+  width: 100%;
+  margin-top: 14rpx;
+  white-space: nowrap;
+}
+
+.tag-chip {
+  display: inline-block;
+  margin-right: 12rpx;
+  padding: 10rpx 20rpx;
+  border-radius: 999rpx;
+  background: #eef4ff;
+  color: #1565ff;
+  font-size: 24rpx;
+}
+
+.tag-chip:active {
+  background: #edf4ff;
+}
+
 .author-row {
   margin-top: 16rpx;
   justify-content: flex-start;
+}
+
+.author-avatar {
+  width: 56rpx;
+  height: 56rpx;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #eef2f6;
+}
+
+/* 头像签名 URL 过期后的首字占位 */
+.author-avatar--text {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #667085;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.author-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.author-name {
+  color: #101828;
+  font-size: 22rpx;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.author-sub {
+  color: #98a2b3;
+  font-size: 20rpx;
 }
 
 .author-chip {
@@ -118,7 +194,31 @@
   font-weight: 600;
 }
 
-.author-text {
+/* 互动数据行：只有后端真实返回的项才渲染 */
+.stat-row {
+  margin-top: 16rpx;
+  display: flex;
+  gap: 10rpx;
+}
+
+.stat-item {
+  flex: 1;
+  padding: 16rpx 10rpx;
+  border-radius: 20rpx;
+  background: #f8fbff;
+  text-align: center;
+}
+
+.stat-value {
+  display: block;
+  color: #101828;
+  font-size: 22rpx;
+  font-weight: 700;
+}
+
+.stat-label {
+  display: block;
+  margin-top: 4rpx;
   color: #98a2b3;
   font-size: 20rpx;
 }

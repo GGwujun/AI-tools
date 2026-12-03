@@ -82,6 +82,30 @@ cd /opt/jiu9/deploy && docker compose restart crawler-api # 重启生效(不用�
 ```bash
 curl http://127.0.0.1:8091/health     # crawler-api
 curl http://127.0.0.1:8081/ymq/       # config-backend
+```
+
+### 解析链路探针（2026-12 新增）
+
+`/health` 只能证明端口活着。2026-11-29 抖音签名/Cookie 失效时解析全 400，`/health` 仍返回 200，挂了 4 天没人发现。因此新增端到端探针：
+
+```bash
+curl http://127.0.0.1:8091/api/health/parse
+# {"code":200,"data":{"ok":true,"results":[{"platform":"douyin","ok":true,"latency_ms":812,...}]}}
+```
+
+- 用固定样本 URL 真实走一遍 hybrid 解析；样本用 `.env` 的 `PARSE_PROBE_URLS` 覆盖（JSON，平台→URL），留空用内置抖音样本。
+- 同一平台连续失败 3 次后 POST 到 `ALERT_WEBHOOK`（企业微信机器人 / Server酱 / 通用 `{"text"}`），30 分钟冷却。
+- 安全：公网访问必须带 `X-Probe-Token`（`.env` 配 `PROBE_TOKEN`）；不配 token 时只允许本机直连。
+
+安装定时探测（root）：
+
+```bash
+crontab -e
+# 每 10 分钟一次，结果写日志；失败告警由服务端逻辑负责
+*/10 * * * * bash /opt/jiu9/deploy/health_probe.sh >> /var/log/jiu9-probe.log 2>&1
+```
+
+脚本给可执行权限：`chmod +x /opt/jiu9/deploy/health_probe.sh`。
 
 cd /opt/jiu9/deploy
 docker compose ps                     # 容器状态

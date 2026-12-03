@@ -27,7 +27,12 @@ const COPYRIGHT_BLOCK_PATTERN = /(电影|电视剧|综艺|动漫|新闻|赛事|�
 
 function request(options) {
   return new Promise((resolve, reject) => {
-    wx.request({ ...options, success: resolve, fail: reject });
+    wx.request({
+      ...options,
+      success: resolve,
+      // 统一把 fail 回调的 { errMsg } 包成 Error，便于失败分类与日志
+      fail: (error) => reject(new Error((error && error.errMsg) || 'request:fail'))
+    });
   });
 }
 
@@ -106,6 +111,55 @@ function extractImageList(data) {
   return xhsImages.length ? xhsImages : commonImages;
 }
 
+// 话题标签：douyin 的 text_extra 里有 hashtag_name；其余平台从文案里抓 #xxx，
+// 小红书的「#话题[话题]#」写法去掉 [话题] 后缀再比对
+function extractHashtags(data) {
+  const tags = [];
+  const seen = new Set();
+  const push = (raw) => {
+    const name = String(raw || '').replace(/\[话题\]/g, '').trim();
+    if (!name || seen.has(name)) return;
+    seen.add(name);
+    tags.push(name);
+  };
+
+  (data.text_extra || []).forEach((item) => push(item && item.hashtag_name));
+  String(data.desc || data.title || '')
+    .replace(/#([^#\s]+)/g, (raw, name) => { push(name); return raw; });
+
+  return tags.slice(0, 12);
+}
+
+// 内容信息块：作者/发布时间/互动数据/话题标签，给结果页与素材库复用。
+// 各平台字段不同：douyin 原始 aweme_detail（avatar_thumb.url_list / digg_count），
+// 其余平台归一化成 { nickname, avatar } 字符串头像；statistics 只有 douyin 和 bilibili 有，
+// 拿不到的保持 null，展示层按存在与否渲染，不编数
+function extractContentInfo(data) {
+  const author = data.author || {};
+  const stats = data.statistics || {};
+  const pickNumber = (...values) => {
+    for (const value of values) {
+      if (typeof value === 'number' && isFinite(value)) return value;
+    }
+    return null;
+  };
+
+  return {
+    desc: data.desc || data.title || '',
+    authorName: author.nickname || author.name || '',
+    authorAvatar: author.avatar_thumb?.url_list?.[0] || author.avatar_medium?.url_list?.[0] || author.avatar || '',
+    createTime: data.create_time || data.pubdate || null,
+    hashtags: extractHashtags(data),
+    stats: {
+      digg: pickNumber(stats.digg_count, stats.digg, stats.like),
+      comment: pickNumber(stats.comment_count, stats.comment, stats.reply),
+      collect: pickNumber(stats.collect_count, stats.collect, stats.favorite),
+      share: pickNumber(stats.share_count, stats.share),
+      view: pickNumber(stats.view, stats.view_count)
+    }
+  };
+}
+
 function buildResultData(platform, data, sourceUrl, route) {
   const awemeType = data.aweme_type;
   const typeMap = {
@@ -137,7 +191,8 @@ function buildResultData(platform, data, sourceUrl, route) {
       videourl: sourceUrl,
       downurl,
       meta,
-      extra: data.extra || {}
+      extra: data.extra || {},
+      content: extractContentInfo(data)
     };
   }
 
@@ -149,7 +204,8 @@ function buildResultData(platform, data, sourceUrl, route) {
     photo: extractVideoCover(data) || pics[0],
     pics,
     meta,
-    extra: data.extra || {}
+    extra: data.extra || {},
+    content: extractContentInfo(data)
   };
 }
 
@@ -185,14 +241,54 @@ function buildRouteOptions(config) {
   return rankRouteOptions(options);
 }
 
+// 平台鉴权/风控特征：抖音 Cookie 过期、x-secsdk 签名校验失败等都会落到这里
+const PLATFORM_BLOCKED_PATTERN = /(403|401|uifid|argus|secdk|signature|security|cookie|登录|鉴权|风控|验证)/i;
+
+/**
+ * 失败归因：返回稳定的短码，供埋点聚合与前端文案分流。
+ * 码表（后端 /track/summary 按 platform x reason 聚合）：
+ *   compliance / empty_input / unsupported_platform / config_missing /
+ *   platform_blocked / timeout / server_5xx / http_4xx /
+ *   empty_result / network / api_code / unknown
+ */
+function classifyFailure(error) {
+  if (error && error.failureCode) return error.failureCode;
+
+  const message = String((error && error.message) || error || '');
+  const status = Number(error && error.httpStatus) || 0;
+  const apiCode = String((error && error.apiCode) || '');
+
+  if (/compliance/i.test(message)) return 'compliance';
+  if (/empty input/i.test(message)) return 'empty_input';
+  if (/unsupported/i.test(message)) return 'unsupported_platform';
+  if (/config/i.test(message)) return 'config_missing';
+  if (status === 401 || status === 403 || PLATFORM_BLOCKED_PATTERN.test(message)) return 'platform_blocked';
+  if (/timeout/i.test(message)) return 'timeout';
+  if (status >= 500) return 'server_5xx';
+  if (status >= 400) return 'http_4xx';
+  if (apiCode && apiCode !== '200') return 'api_code';
+  if (/empty result/i.test(message)) return 'empty_result';
+  if (/network|request:fail/i.test(message)) return 'network';
+  return 'unknown';
+}
+
+const FAILURE_TEXT = {
+  compliance: '疑似版权内容，按合规策略已拦截',
+  empty_input: '没有识别到链接，请粘贴完整的分享文案',
+  unsupported_platform: '暂不支持该平台链接，请换抖音/快手/小红书等分享链接',
+  config_missing: '解析服务正在维护，请稍后再试',
+  platform_blocked: '平台接口暂时不可用，我们正在修复，请稍后重试',
+  timeout: '解析超时，请检查网络后重试',
+  server_5xx: '解析服务繁忙，请稍后重试',
+  http_4xx: '链接可能已失效，请回到平台重新复制分享一次',
+  empty_result: '接口返回成功，但没有拿到可用素材，可能该内容已被删除',
+  network: '网络请求失败，请检查网络后重试',
+  api_code: '平台返回异常，请稍后重试或换个分享链接',
+  unknown: '解析失败，可尝试重试'
+};
+
 function inferFailureReason(error) {
-  const message = String(error?.message || error || '');
-  if (/compliance/i.test(message)) return '疑似版权内容，按合规策略已拦截';
-  if (/unsupported/i.test(message)) return '当前输入里没有可解析的平台链接';
-  if (/config/i.test(message)) return '解析配置尚未准备完成';
-  if (/empty result/i.test(message)) return '接口返回成功，但没有拿到可用素材';
-  if (/network|timeout|request/i.test(message)) return '网络请求失败，可尝试重试或切换线路';
-  return '解析失败，可尝试重试';
+  return FAILURE_TEXT[classifyFailure(error)] || FAILURE_TEXT.unknown;
 }
 
 async function requestParse(url, route, config, retries = 2) {
@@ -225,7 +321,11 @@ async function requestParse(url, route, config, retries = 2) {
       const apiData = response.data?.[data_field];
       const apiCode = String(response.data?.[code_field]);
       if (apiData && apiCode === String(code_num)) return apiData;
-      throw new Error(response.data?.msg || 'empty result');
+      const error = new Error(response.data?.msg || 'empty result');
+      // 带上 HTTP 状态与业务码，供 classifyFailure 归因
+      error.httpStatus = response.statusCode || 0;
+      error.apiCode = apiCode;
+      throw error;
     } catch (error) {
       lastError = error;
     }
@@ -253,6 +353,7 @@ async function requestAcrossRoutes(url, routeSequence, config) {
     } catch (error) {
       lastError = error;
       lastError.routeLabel = route.label;
+      lastError.routeId = route.id;
       recordRouteResult(route, 'failed');
     }
   }
@@ -284,10 +385,17 @@ async function parseVideo(input) {
     const resultData = buildResultData(platform, apiData, targetUrl, route);
     if (!resultData) throw new Error('empty result');
 
-    track('parse_ok', { platform });
+    track('parse_ok', { platform, route: route?.label || '' });
     return resultData;
   } catch (error) {
-    track('parse_fail', { platform, ok: false });
+    const reason = classifyFailure(error);
+    error.failureCode = reason;
+    track('parse_fail', {
+      platform,
+      reason,
+      route: error.routeLabel || '',
+      ok: false
+    });
     throw error;
   }
 }
@@ -295,6 +403,7 @@ async function parseVideo(input) {
 module.exports = {
   parseVideo,
   analyzeInput,
+  classifyFailure,
   inferFailureReason,
   FALLBACK_PARSE_CONFIG
 };

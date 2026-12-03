@@ -8,6 +8,7 @@ from app.api.endpoints import (
     xiaohongshu_web,
     weibo_web,
     hybrid_parsing, ios_shortcut, download, proxy, ai_proxy, tools, daily, track, wx_sec,
+    health_probe,
 )
 
 router = APIRouter()
@@ -57,3 +58,6 @@ router.include_router(track.router, prefix="/track", tags=["Analytics"])
 
 # WX-Sec router (微信内容安全: code2session 登录 + msgSecCheck/mediaCheckAsync 检测 + 消息推送回调)
 router.include_router(wx_sec.router, prefix="/wx", tags=["WX-Sec"])
+
+# Health-Probe router (解析链路端到端探针: 固定样本真实解析 + 连续失败 webhook 告警)
+router.include_router(health_probe.router, prefix="/health", tags=["Health-Probe"])

@@ -42,6 +42,13 @@ services:
       # AI 功能下线开关（个人主体不允许深度合成类目），恢复 AI 时置 1
       AI_PROXY_ENABLED: "${AI_PROXY_ENABLED:-0}"
       ASR_ENABLED: "${ASR_ENABLED:-0}"
+      # ---- 解析健康探针 GET /api/health/parse（建议 crontab 每 10 分钟本机 curl） ----
+      # 样本 URL：JSON，如 {"douyin":"https://www.douyin.com/video/xxx"}；留空用内置抖音样本
+      PARSE_PROBE_URLS: "${PARSE_PROBE_URLS:-}"
+      # 公网调用探针需带 X-Probe-Token；只让本机 cron 调可不设
+      PROBE_TOKEN: "${PROBE_TOKEN:-}"
+      # 连续失败告警 webhook（企业微信机器人 / Server酱 / 通用 {"text"}）
+      ALERT_WEBHOOK: "${ALERT_WEBHOOK:-}"
     # 容器日志旋转：uvicorn 每请求一行访问日志，不旋转会无限增长
     logging:
       driver: json-file

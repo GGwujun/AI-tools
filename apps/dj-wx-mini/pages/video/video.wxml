@@ -42,11 +42,35 @@
         <view wx:if="{{resultData.pics && resultData.pics.length}}" class="gallery-badge">{{currentPicIndex + 1}} / {{resultData.pics.length}}</view>
       </view>
 
-      <text class="result-title">{{resultData.title}}</text>
+      <text class="result-title {{descExpanded ? '' : 'title-clamp'}}" bindtap="toggleDescExpand">{{resultData.title}}</text>
+      <text wx:if="{{contentInfo.descLong}}" class="desc-toggle" catchtap="toggleDescExpand">{{descExpanded ? '收起' : '展开全文'}}</text>
+
+      <scroll-view wx:if="{{contentInfo.hashtags.length}}" class="tag-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+        <view
+          wx:for="{{contentInfo.hashtags}}"
+          wx:key="*this"
+          class="tag-chip"
+          hover-class="press"
+          bindtap="copyHashtag"
+          data-tag="{{item}}"
+        >#{{item}}</view>
+      </scroll-view>
 
       <view class="author-row">
+        <image wx:if="{{contentInfo.authorAvatar}}" class="author-avatar" src="{{contentInfo.authorAvatar}}" mode="aspectFill" binderror="onAuthorAvatarError"></image>
+        <view wx:elif="{{contentInfo.authorName}}" class="author-avatar author-avatar--text">{{contentInfo.authorInitial}}</view>
+        <view class="author-meta">
+          <text wx:if="{{contentInfo.authorName}}" class="author-name">{{contentInfo.authorName}}</text>
+          <text wx:if="{{contentInfo.postTime}}" class="author-sub">{{contentInfo.postTime}}</text>
+        </view>
         <text class="author-chip">{{resultMeta.platformLabel}}</text>
-        <text class="author-text">{{resultMeta.routeLabel}}</text>
+      </view>
+
+      <view wx:if="{{contentInfo.statItems.length}}" class="stat-row">
+        <view wx:for="{{contentInfo.statItems}}" wx:key="label" class="stat-item">
+          <text class="stat-value">{{item.value}}</text>
+          <text class="stat-label">{{item.label}}</text>
+        </view>
       </view>
 
       <view class="meta-grid">
