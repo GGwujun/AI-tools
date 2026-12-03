@@ -49,6 +49,9 @@ services:
       PROBE_TOKEN: "${PROBE_TOKEN:-}"
       # 连续失败告警 webhook（企业微信机器人 / Server酱 / 通用 {"text"}）
       ALERT_WEBHOOK: "${ALERT_WEBHOOK:-}"
+    # 2026-10-23: 150m 提到 512m——10 月版含 ffmpeg 转码，150m 会 OOM
+    mem_limit: 512m
+    mem_reservation: 128m
     # 容器日志旋转：uvicorn 每请求一行访问日志，不旋转会无限增长
     logging:
       driver: json-file
