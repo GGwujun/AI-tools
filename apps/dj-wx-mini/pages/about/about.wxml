@@ -1,61 +1,101 @@
 <view class="page">
   <scroll-view scroll-y class="scroll safe-bottom">
-    <view class="profile-card">
+
+    <!-- 身份与 3 格数据概览卡（消除重复登录按钮） -->
+    <view class="mp-card profile-card">
       <view class="profile-top">
         <image wx:if="{{user && user.avatarUrl}}" class="avatar-image" src="{{user.avatarUrl}}" mode="aspectFill"></image>
-        <view wx:else class="avatar">{{user ? (user.nickname ? user.nickname.slice(0, 1) : '我') : '登'}}</view>
+        <view wx:else class="avatar">
+          <text>{{user ? (user.nickname ? user.nickname.slice(0, 1) : '我') : '游'}}</text>
+        </view>
 
         <view class="profile-main">
-          <text class="profile-name">{{user ? user.nickname : '未登录'}}</text>
-          <text class="profile-id">{{user ? ('ID：' + (user.openid || user.id || '')) : '登录后可同步当前设备上的基础使用状态'}}</text>
+          <text class="profile-name">{{user ? user.nickname : '微信用户'}}</text>
+          <text class="profile-sub">{{user ? ('ID：' + (user.openid || user.id || '已登录')) : '登录后同步个人使用状态与反馈记录'}}</text>
         </view>
 
-        <button wx:if="{{!user}}" class="login-btn" loading="{{isLoggingIn}}" bindtap="login">微信登录</button>
-        <text wx:elif="{{user}}" class="profile-setting" bindtap="openSetting">⚙</text>
+        <button wx:if="{{!user}}" class="login-pill" loading="{{isLoggingIn}}" bindtap="login">一键登录</button>
+        <view wx:else class="logout-pill" hover-class="press" bindtap="logout">退出</view>
       </view>
 
-      <view class="member-card">
-        <view class="member-copy">
-          <text class="member-badge">{{user ? '已登录用户' : '未登录'}}</text>
-          <text class="member-title">今日可解析次数</text>
-          <text class="member-desc">{{user ? '当前登录态已生效，可继续查看记录、反馈和本地素材信息' : '登录后可同步当前设备上的基础使用状态'}}</text>
+      <view class="stats-grid tnum">
+        <view class="mp-well stat-cell">
+          <text class="stat-val brand">{{quota.totalAvailable}}</text>
+          <text class="stat-lbl">剩余免广额度</text>
         </view>
-        <view class="member-side">
-          <text class="member-count">{{usage.todayUsed}} / {{usage.todayTotal}}</text>
-          <button wx:if="{{!user}}" class="member-btn" bindtap="login" loading="{{isLoggingIn}}">微信登录</button>
+        <view class="mp-well stat-cell" bindtap="goLibrary">
+          <text class="stat-val">{{usage.favoriteCount}}</text>
+          <text class="stat-lbl">素材库收藏</text>
         </view>
-      </view>
-
-      <view wx:if="{{user}}" class="logout-row">
-        <text class="logout-text" bindtap="logout">退出登录</text>
+        <view class="mp-well stat-cell" bindtap="goLibrary">
+          <text class="stat-val">{{usage.historyCount}}</text>
+          <text class="stat-lbl">解析记录</text>
+        </view>
       </view>
     </view>
 
-    <view class="menu-card">
-      <view wx:for="{{menus}}" wx:key="key" class="menu-item" bindtap="handleMenu" data-key="{{item.key}}">
+    <!-- 使用偏好卡（外观原生自动跟随微信深色模式，不堆砌手动色系开关） -->
+    <view class="mp-card pref-card">
+      <text class="card-title">使用偏好</text>
+
+      <view class="pref-row">
+        <view class="pref-copy">
+          <text class="pref-name">自动识别剪贴板链接</text>
+          <text class="pref-desc">打开首页时滑出快捷解析浮条</text>
+        </view>
+        <switch checked="{{autoClipboard}}" color="#165DFF" bindchange="onClipboardSwitch" />
+      </view>
+
+      <view class="pref-row border-top" hover-class="press" bindtap="clearStorage">
+        <view class="pref-copy">
+          <text class="pref-name">清理本地记录与缓存</text>
+          <text class="pref-desc">仅清理本地列表，不影响已存手机相册的文件</text>
+        </view>
+        <text class="pref-action">清理</text>
+      </view>
+    </view>
+
+    <!-- 服务与支持菜单 -->
+    <view class="mp-card menu-card">
+      <view class="menu-row" hover-class="press" bindtap="openFeedback">
         <view class="menu-left">
-          <view class="menu-icon {{item.color}}">
-            <image class="menu-icon-image" src="{{item.icon}}" mode="aspectFit"></image>
+          <view class="menu-icon blue">
+            <image class="menu-icon-img" src="/images/icons_svg/message.svg" mode="aspectFit"></image>
           </view>
-          <text class="menu-label">{{item.name}}</text>
+          <text class="menu-label">意见反馈 / 链接上报</text>
         </view>
-        <text class="menu-arrow">></text>
+        <text class="menu-arrow">›</text>
+      </view>
+
+      <button class="menu-row share-row" open-type="share" hover-class="press">
+        <view class="menu-left">
+          <view class="menu-icon green">
+            <image class="menu-icon-img" src="/images/icons_svg/share.svg" mode="aspectFit"></image>
+          </view>
+          <text class="menu-label">推荐给好友使用</text>
+        </view>
+        <text class="menu-arrow">›</text>
+      </button>
+
+      <view class="menu-row" hover-class="press" bindtap="openAboutDetail">
+        <view class="menu-left">
+          <view class="menu-icon purple">
+            <image class="menu-icon-img" src="/images/icons_svg/service.svg" mode="aspectFit"></image>
+          </view>
+          <text class="menu-label">关于无水印助手</text>
+        </view>
+        <text class="menu-ver">v2.0.0</text>
       </view>
     </view>
 
-    <view class="storage-card">
-      <text class="storage-title">本地记录</text>
-      <text class="storage-value">{{usage.storageText}}</text>
-      <text class="storage-desc">解析记录和收藏素材会持续累积，建议定期整理。</text>
-      <button class="storage-btn" bindtap="clearStorage">立即清理</button>
-    </view>
-
+    <!-- 底部合规协议 -->
     <view class="legal-row">
       <text class="legal-link" bindtap="openLegal" data-key="agreement">用户协议</text>
-      <text class="legal-divider">·</text>
+      <text class="legal-sep">·</text>
       <text class="legal-link" bindtap="openLegal" data-key="privacy">隐私政策</text>
-      <text class="legal-divider">·</text>
+      <text class="legal-sep">·</text>
       <text class="legal-link" bindtap="openLegal" data-key="complaint">侵权投诉</text>
     </view>
+
   </scroll-view>
 </view>

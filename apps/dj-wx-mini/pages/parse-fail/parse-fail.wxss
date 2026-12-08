@@ -1,6 +1,6 @@
 .page {
   min-height: 100vh;
-  background: #f7f8fa;
+  background: var(--mp-bg);
 }
 
 .scroll {
@@ -12,7 +12,7 @@
 .hero-card,
 .section-card {
   border-radius: 28rpx;
-  background: #fff;
+  background: var(--mp-card);
   box-shadow: 0 12rpx 32rpx rgba(16, 24, 40, 0.06);
 }
 
@@ -57,7 +57,7 @@
 .hero-title {
   display: block;
   margin-top: 24rpx;
-  color: #101828;
+  color: var(--mp-text);
   font-size: 34rpx;
   font-weight: 700;
 }
@@ -65,7 +65,7 @@
 .hero-desc {
   display: block;
   margin-top: 14rpx;
-  color: #667085;
+  color: var(--mp-text-2);
   font-size: 24rpx;
   line-height: 1.7;
 }
@@ -77,7 +77,7 @@
 
 .section-title {
   display: block;
-  color: #101828;
+  color: var(--mp-text);
   font-size: 28rpx;
   font-weight: 700;
 }
@@ -85,7 +85,7 @@
 .section-body {
   display: block;
   margin-top: 14rpx;
-  color: #667085;
+  color: var(--mp-text-2);
   font-size: 24rpx;
   line-height: 1.8;
 }
@@ -110,9 +110,9 @@
 
 .ghost-btn {
   flex: 1;
-  background: #fff;
-  color: #475467;
-  border: 2rpx solid #e4e7ec;
+  background: var(--mp-card);
+  color: var(--mp-text-2);
+  border: 2rpx solid var(--mp-well-border);
 }
 
 .primary-btn::after,

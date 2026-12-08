@@ -1,6 +1,7 @@
 import httpx
 from fastapi import APIRouter, Request, Query, HTTPException
 from fastapi.responses import StreamingResponse, Response
+from app.api.overseas import should_route_media_overseas, forward_media_stream, get_overseas_base, build_overseas_headers
 
 router = APIRouter()
 
@@ -43,6 +44,13 @@ async def get_video_size(
         raise HTTPException(status_code=400, detail={"error": "无效的请求，缺少url参数"})
 
     try:
+        if should_route_media_overseas(url, request):
+            base = get_overseas_base()
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                r = await client.get(f"{base}/api/video/video_size", params={"url": url}, headers=build_overseas_headers())
+                r.raise_for_status()
+                return r.json()
+
         async with httpx.AsyncClient() as client:
             head_response = await client.head(url, headers=DEFAULT_HEADERS, timeout=10.0, follow_redirects=True)
             head_response.raise_for_status()
@@ -93,6 +101,9 @@ async def download_image(
         raise HTTPException(status_code=400, detail={"error": "无效的请求，缺少url参数"})
 
     try:
+        if should_route_media_overseas(url, request):
+            return await forward_media_stream("/api/video/download_image", url, default_mime="image/jpeg")
+
         async with httpx.AsyncClient() as client:
             response = await client.get(url, headers=DEFAULT_HEADERS, timeout=30.0, follow_redirects=True)
             response.raise_for_status()
@@ -110,3 +121,50 @@ async def download_image(
         raise HTTPException(status_code=e.response.status_code, detail={"error": f"远程请求失败: {str(e)}"})
     except Exception as e:
         raise HTTPException(status_code=500, detail={"error": f"请求失败: {str(e)}"})
+
+
+@router.get(
+    "/download_video",
+    summary="流式代理下载远程视频/音轨（支持海外节点分流透传）"
+)
+async def download_video(
+    request: Request,
+    url: str = Query(
+        example="https://example.com/video.mp4",
+        description="远程视频或音频直链"
+    )
+):
+    if not url:
+        raise HTTPException(status_code=400, detail={"error": "无效的请求，缺少url参数"})
+
+    try:
+        if should_route_media_overseas(url, request):
+            return await forward_media_stream("/api/video/download_video", url, default_mime="video/mp4")
+
+        client = httpx.AsyncClient(timeout=httpx.Timeout(connect=15.0, read=120.0, write=30.0, pool=15.0), follow_redirects=True)
+        req = client.build_request("GET", url, headers=DEFAULT_HEADERS)
+        resp = await client.send(req, stream=True)
+        if resp.status_code >= 400:
+            await resp.aclose()
+            await client.aclose()
+            resp.raise_for_status()
+
+        content_type = resp.headers.get("Content-Type", "video/mp4")
+        out_headers = {}
+        if resp.headers.get("Content-Length"):
+            out_headers["Content-Length"] = resp.headers["Content-Length"]
+
+        async def iterator():
+            try:
+                async for chunk in resp.aiter_bytes(chunk_size=65536):
+                    yield chunk
+            finally:
+                await resp.aclose()
+                await client.aclose()
+
+        return StreamingResponse(iterator(), media_type=content_type, headers=out_headers)
+
+    except httpx.HTTPStatusError as e:
+        raise HTTPException(status_code=e.response.status_code, detail={"error": f"远程视频拉取失败: {str(e)}"})
+    except Exception as e:
+        raise HTTPException(status_code=500, detail={"error": f"视频代理失败: {str(e)}"})

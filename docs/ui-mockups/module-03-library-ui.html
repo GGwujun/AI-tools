@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>模块 3：素材库（pages/kj/kj）高保真 UI 稿 · 日间/夜间双色系</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    /* ========== 全局双色系 Design Tokens v2 ========== */
+    .phone-screen[data-theme="light"] {
+      --mp-bg: #F4F6FA;
+      --mp-card: #FFFFFF;
+      --mp-card-border: rgba(15, 23, 42, 0.06);
+      --mp-card-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+      --mp-well: #F8FAFC;
+      --mp-well-border: #E2E8F0;
+      --mp-divider: #F1F5F9;
+      --mp-text: #0F172A;
+      --mp-text-2: #475569;
+      --mp-text-3: #94A3B8;
+      --mp-brand: #165DFF;
+      --mp-brand-grad: linear-gradient(135deg, #2B7AFF 0%, #165DFF 100%);
+      --mp-brand-soft: #EEF4FF;
+      --mp-bar: rgba(255, 255, 255, 0.94);
+      --mp-bar-border: rgba(226, 232, 240, 0.85);
+      --mp-capsule-bg: rgba(255, 255, 255, 0.72);
+      --mp-capsule-border: rgba(15, 23, 42, 0.12);
+      --mp-capsule-div: rgba(15, 23, 42, 0.16);
+      --mp-sheet-bg: #FFFFFF;
+      --mp-handle: #E2E8F0;
+      --mp-indicator: rgba(15, 23, 42, 0.82);
+
+      --s-err-bg: #FEF2F2; --s-err-fg: #DC2626;
+      --s-warn-bg: #FFFBEB; --s-warn-fg: #D97706;
+      --t-blue-bg:   #EFF6FF; --t-blue-fg:   #2563EB;
+      --t-orange-bg: #FFF7ED; --t-orange-fg: #EA580C;
+      --t-rose-bg:   #FFF1F2; --t-rose-fg:   #E11D48;
+      --t-amber-bg:  #FEFCE8; --t-amber-fg:  #CA8A04;
+      --t-slate-bg:  #F1F5F9; --t-slate-fg:  #475569;
+    }
+
+    .phone-screen[data-theme="dark"] {
+      --mp-bg: #0B0F19;
+      --mp-card: #151B2B;
+      --mp-card-border: rgba(255, 255, 255, 0.07);
+      --mp-card-shadow: 0 8px 26px rgba(0, 0, 0, 0.34);
+      --mp-well: #0E1422;
+      --mp-well-border: rgba(255, 255, 255, 0.1);
+      --mp-divider: rgba(255, 255, 255, 0.06);
+      --mp-text: #F1F5F9;
+      --mp-text-2: #94A3B8;
+      --mp-text-3: #64748B;
+      --mp-brand: #4C8DFF;
+      --mp-brand-grad: linear-gradient(135deg, #4C8DFF 0%, #2563EB 100%);
+      --mp-brand-soft: rgba(59, 130, 246, 0.16);
+      --mp-bar: rgba(21, 27, 43, 0.94);
+      --mp-bar-border: rgba(255, 255, 255, 0.08);
+      --mp-capsule-bg: rgba(255, 255, 255, 0.08);
+      --mp-capsule-border: rgba(255, 255, 255, 0.14);
+      --mp-capsule-div: rgba(255, 255, 255, 0.18);
+      --mp-sheet-bg: #151B2B;
+      --mp-handle: rgba(255, 255, 255, 0.18);
+      --mp-indicator: rgba(248, 250, 252, 0.78);
+
+      --s-err-bg: rgba(239, 68, 68, 0.16); --s-err-fg: #F87171;
+      --s-warn-bg: rgba(245, 158, 11, 0.16); --s-warn-fg: #FBBF24;
+      --t-blue-bg:   rgba(59, 130, 246, 0.16); --t-blue-fg:   #60A5FA;
+      --t-orange-bg: rgba(249, 115, 22, 0.16); --t-orange-fg: #FB923C;
+      --t-rose-bg:   rgba(244, 63, 94, 0.16);  --t-rose-fg:   #FB7185;
+      --t-amber-bg:  rgba(234, 179, 8, 0.16);  --t-amber-fg:  #FACC15;
+      --t-slate-bg:  rgba(148, 163, 184, 0.14);--t-slate-fg:  #CBD5E1;
+    }
+
+    .phone-frame {
+      width: 390px; height: 844px; border-radius: 48px; background: #111318; padding: 10px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.30), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+      position: relative; flex-shrink: 0;
+    }
+    .phone-screen {
+      width: 100%; height: 100%; border-radius: 38px; background: var(--mp-bg); color: var(--mp-text);
+      overflow: hidden; display: flex; flex-direction: column; position: relative;
+      transition: background 0.22s ease, color 0.22s ease;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    .screen-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
+    .screen-scroll::-webkit-scrollbar { display: none; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { scrollbar-width: none; }
+
+    .wx-capsule {
+      width: 87px; height: 32px; border-radius: 999px;
+      background: var(--mp-capsule-bg); border: 0.5px solid var(--mp-capsule-border);
+      backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: space-evenly;
+    }
+    .wx-capsule-div { width: 0.5px; height: 16px; background: var(--mp-capsule-div); }
+    .mp-card {
+      background: var(--mp-card); border-radius: 18px;
+      border: 1px solid var(--mp-card-border); box-shadow: var(--mp-card-shadow);
+    }
+    .mp-well { background: var(--mp-well); border: 1px solid var(--mp-well-border); }
+    .mp-bar {
+      background: var(--mp-bar); border-top: 1px solid var(--mp-bar-border);
+      backdrop-filter: blur(12px);
+    }
+    .pressable { transition: transform 0.12s ease, opacity 0.12s ease; }
+    .pressable:active { transform: scale(0.97); opacity: 0.82; }
+    .sheet-backdrop { background: rgba(2, 6, 23, 0.54); backdrop-filter: blur(2px); }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-4 sm:p-6">
+  <div class="max-w-6xl mx-auto flex flex-col lg:flex-row gap-6 items-start justify-center">
+
+    <!-- 左侧：手机画框 -->
+    <div class="w-full lg:w-auto flex flex-col items-center gap-3">
+      <div class="w-full max-w-[390px] space-y-2">
+        <div class="flex items-center justify-between gap-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-1.5 text-xs">
+          <span class="pl-2 font-semibold text-[var(--muted-foreground)]">小程序色系</span>
+          <div class="flex items-center gap-1">
+            <button onclick="setMpTheme('light')" id="theme-light" class="py-1.5 px-3 rounded-lg font-medium transition">日间模式</button>
+            <button onclick="setMpTheme('dark')" id="theme-dark" class="py-1.5 px-3 rounded-lg font-medium transition">夜间模式</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-1 bg-[var(--card)] border border-[var(--border)] rounded-xl p-1.5 text-xs">
+          <button onclick="setPreset('normal')" id="p-normal" class="preset-btn py-1.5 px-2 rounded-lg font-medium transition">正常列表态</button>
+          <button onclick="setPreset('manage')" id="p-manage" class="preset-btn py-1.5 px-2 rounded-lg font-medium transition">批量管理态</button>
+          <button onclick="setPreset('empty')" id="p-empty" class="preset-btn py-1.5 px-2 rounded-lg font-medium transition">空状态</button>
+        </div>
+      </div>
+
+      <div class="phone-frame">
+        <div id="phone-screen" class="phone-screen" data-theme="light">
+
+          <!-- 状态栏 -->
+          <div class="h-[48px] px-6 pt-2 flex items-center justify-between shrink-0 relative z-20 select-none" style="color: var(--mp-text);">
+            <span class="text-[14px] font-semibold tracking-tight">09:41</span>
+            <div class="w-[104px] h-[28px] bg-[#05070B] rounded-full absolute left-1/2 -translate-x-1/2 top-[10px]"></div>
+            <div class="flex items-center gap-1.5">
+              <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13" y="0" width="3" height="11" rx="1"/></svg>
+              <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 8.8a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8zm-3.2-2a4.8 4.8 0 0 1 6.4 0l-1 1.1a3.2 3.2 0 0 0-4.4 0l-1-1.1zm-2.6-2.6a8.5 8.5 0 0 1 11.6 0l-1 1.1a7 7 0 0 0-9.6 0l-1-1.1z"/></svg>
+              <div class="w-[22px] h-[11px] rounded-[3px] p-[1.5px] flex items-center" style="border: 1px solid currentColor; opacity: 0.85;"><div class="w-full h-full rounded-[1.5px]" style="background: currentColor;"></div></div>
+            </div>
+          </div>
+
+          <!-- 导航栏 -->
+          <div class="h-[44px] px-4 flex items-center justify-between shrink-0 relative z-20">
+            <div class="flex items-baseline gap-2">
+              <span class="text-[19px] font-bold tracking-tight" style="color: var(--mp-text);">素材库</span>
+              <span id="total-stat" class="text-[11px]" style="color: var(--mp-text-3);">5 条记录</span>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <button id="manage-toggle" onclick="toggleManageMode()" class="text-[13px] font-semibold px-2.5 py-1 rounded-full pressable" style="color: var(--mp-brand); background: var(--mp-brand-soft);">管理</button>
+              <div class="wx-capsule" style="color: var(--mp-text);">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2.4"/><circle cx="19" cy="12" r="2"/></svg>
+                <div class="wx-capsule-div"></div>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- 顶部固定：搜索 + 双层筛选 -->
+          <div class="px-4 pt-1 pb-2.5 space-y-2.5 shrink-0">
+            <!-- 搜索槽 -->
+            <div class="mp-card h-[40px] px-3 flex items-center gap-2">
+              <svg style="color: var(--mp-text-3);" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+              <input id="search-input" type="text" oninput="renderList()" placeholder="搜索标题、作者或平台…" class="flex-1 bg-transparent outline-none text-[13px]" style="color: var(--mp-text);" />
+              <button id="search-clear" onclick="clearSearch()" class="hidden w-5 h-5 rounded-full flex items-center justify-center text-[11px]" style="background: var(--mp-well); color: var(--mp-text-2);">×</button>
+            </div>
+
+            <!-- 类型分段（带角标） -->
+            <div class="flex items-center gap-1.5">
+              <button onclick="setTypeFilter('all')" id="tf-all" class="tf-btn px-3 py-1.5 rounded-full text-[12px] font-semibold transition pressable">全部</button>
+              <button onclick="setTypeFilter('video')" id="tf-video" class="tf-btn px-3 py-1.5 rounded-full text-[12px] font-medium transition pressable">视频</button>
+              <button onclick="setTypeFilter('image')" id="tf-image" class="tf-btn px-3 py-1.5 rounded-full text-[12px] font-medium transition pressable">图集</button>
+              <button onclick="setTypeFilter('favorite')" id="tf-favorite" class="tf-btn px-3 py-1.5 rounded-full text-[12px] font-medium transition pressable">收藏</button>
+            </div>
+
+            <!-- 平台横向滚动筛选 -->
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              <button onclick="setPlatFilter('all')" id="pf-all" class="pf-btn shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-medium transition">全部平台</button>
+              <button onclick="setPlatFilter('抖音')" id="pf-抖音" class="pf-btn shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-medium transition">抖音</button>
+              <button onclick="setPlatFilter('小红书')" id="pf-小红书" class="pf-btn shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-medium transition">小红书</button>
+              <button onclick="setPlatFilter('B站')" id="pf-B站" class="pf-btn shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-medium transition">B站</button>
+              <button onclick="setPlatFilter('快手')" id="pf-快手" class="pf-btn shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-medium transition">快手</button>
+              <button onclick="setPlatFilter('微博')" id="pf-微博" class="pf-btn shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-medium transition">微博</button>
+            </div>
+          </div>
+
+          <!-- 列表主滚动区 -->
+          <div id="list-container" class="screen-scroll px-4 pb-5 space-y-2.5"></div>
+
+          <!-- 底部：正常态显示 TabBar，批量管理态切换为批量操作栏 -->
+          <div id="bottom-tabbar" class="mp-bar h-[80px] px-4 pt-2 pb-5 grid grid-cols-4 shrink-0 relative z-20">
+            <button onclick="showToast('切换至：首页')" class="flex flex-col items-center gap-1" style="color: var(--mp-text-3);">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
+              <span class="text-[10px] font-medium">首页</span>
+            </button>
+            <button class="flex flex-col items-center gap-1" style="color: var(--mp-brand);">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15z"/></svg>
+              <span class="text-[10px] font-semibold">素材库</span>
+            </button>
+            <button onclick="showToast('切换至：工具箱')" class="flex flex-col items-center gap-1" style="color: var(--mp-text-3);">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+              <span class="text-[10px] font-medium">工具箱</span>
+            </button>
+            <button onclick="showToast('切换至：我的')" class="flex flex-col items-center gap-1" style="color: var(--mp-text-3);">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.6-3.6 4.4-5 8-5s6.4 1.4 8 5"/></svg>
+              <span class="text-[10px] font-medium">我的</span>
+            </button>
+            <div class="w-[126px] h-[4.5px] rounded-full absolute bottom-[7px] left-1/2 -translate-x-1/2" style="background: var(--mp-indicator);"></div>
+          </div>
+
+          <!-- 批量管理操作栏 -->
+          <div id="bottom-manage" class="hidden mp-bar h-[80px] px-4 pt-2.5 pb-6 flex items-center justify-between shrink-0 relative z-20">
+            <button onclick="toggleSelectAllItems()" class="flex items-center gap-2 text-[13px] font-medium pressable" style="color: var(--mp-text);">
+              <span id="select-all-circle" class="w-5 h-5 rounded-full border-2 flex items-center justify-center text-[11px] font-bold"></span>
+              <span>全选（已选 <strong id="sel-num">0</strong>）</span>
+            </button>
+            <button onclick="deleteSelected()" class="px-4 py-2 rounded-xl text-[13px] font-semibold pressable" style="background: var(--s-err-bg); color: var(--s-err-fg);">
+              删除所选
+            </button>
+            <div class="w-[126px] h-[4.5px] rounded-full absolute bottom-[7px] left-1/2 -translate-x-1/2" style="background: var(--mp-indicator);"></div>
+          </div>
+
+          <!-- 单条「更多操作」底部动作菜单 -->
+          <div id="action-sheet" class="hidden absolute inset-0 z-30 flex flex-col justify-end sheet-backdrop" onclick="closeSheet()">
+            <div class="rounded-t-[24px] p-4 pb-8 space-y-2" style="background: var(--mp-sheet-bg); border-top: 1px solid var(--mp-card-border);" onclick="event.stopPropagation()">
+              <div class="w-9 h-1 rounded-full mx-auto mb-2" style="background: var(--mp-handle);"></div>
+              <div id="sheet-title" class="text-[13px] font-semibold truncate px-2 pb-2" style="color: var(--mp-text-2); border-bottom: 1px solid var(--mp-divider);"></div>
+              <button onclick="sheetAction('reparse')" class="w-full py-3 px-3 rounded-xl text-left text-[14px] font-medium flex items-center justify-between pressable" style="color: var(--mp-text);">
+                <span>重新解析最新无水印链接</span><span class="text-[11px]" style="color: var(--mp-text-3);">防过期</span>
+              </button>
+              <button onclick="sheetAction('copy')" class="w-full py-3 px-3 rounded-xl text-left text-[14px] font-medium pressable" style="color: var(--mp-text);">复制原分享链接</button>
+              <button onclick="sheetAction('share')" class="w-full py-3 px-3 rounded-xl text-left text-[14px] font-medium pressable" style="color: var(--mp-text);">分享给微信好友</button>
+              <button onclick="sheetAction('delete')" class="w-full py-3 px-3 rounded-xl text-left text-[14px] font-semibold pressable" style="color: var(--s-err-fg);">从素材库删除</button>
+            </div>
+          </div>
+
+          <!-- Toast -->
+          <div id="wx-toast" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-40 bg-[#0F172A]/92 text-white text-[12px] font-medium px-4 py-2.5 rounded-xl shadow-xl whitespace-nowrap border border-white/10"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右侧：模块 3 审查诊断与重构方案 -->
+    <div class="flex-1 min-w-0 w-full space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-3.5">
+        <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">Module 3 · 素材资产沉淀</span>
+            <h2 class="text-lg font-bold mt-0.5">素材库（`pages/kj/kj`）问题诊断与重构方案</h2>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)]">Tab 2 核心页</span>
+        </div>
+
+        <div class="space-y-3 text-xs text-[var(--muted-foreground)] leading-relaxed">
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">1. 修复严重数据重复 Bug（3 源合一去重）</div>
+            <p>原 `kj.js` 直接 `historyItems.concat(favoriteItems, taskItems)`，导致同一条解析成功的视频在列表中出现 2~3 次。重构后按 `sourceUrl / awemeId` <strong>唯一合并</strong>，收藏状态作为条目上的 `isFavorite` 属性（星标高亮），不再复制一条新记录。</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">2. 把「装饰图标」变成真正可交互的快捷操作</div>
+            <p>原卡片右下角的收藏和分享图标未绑定任何点击事件，点下去直接整卡跳转。新设计右侧提供<strong>独立点击的星标收藏按钮</strong> + <strong>`···` 动作菜单</strong>（重新解析 / 复制原链接 / 分享 / 删除），并拦截事件冒泡。</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">3. 补齐批量管理与过期重解能力</div>
+            <p>右上角新增<strong>「管理」模式</strong>（勾选多条批量删除，底部 TabBar 平滑切换为批量操作栏）；对于直链可能失效的旧记录（超过 24 小时），提供弱提示与一键「重新解析」入口。</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">4. 区分「无素材」与「搜索无匹配」双空状态</div>
+            <p>搜索框新增一键清除 `×`；若当前库里有内容只是筛选/搜索无结果，提示「未找到匹配素材」并提供「重置筛选」按钮，而非误导性的「还没有保存的素材」。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const INITIAL_ITEMS = [
+      { id: '1', title: '川西秋色航拍延时 4K 原片无水印素材', platform: '抖音', type: 'video', badge: '00:42', time: '12 分钟前', fav: true, expired: false, bg: 'from-[#0EA5E9] to-[#2563EB]' },
+      { id: '2', title: '京都小众咖啡馆胶片色调分享｜富士 NC 滤镜参数', platform: '小红书', type: 'image', badge: '9图', time: '2 小时前', fav: true, expired: false, bg: 'from-[#FB7185] to-[#E11D48]' },
+      { id: '3', title: '4K 60fps 赛博朋克东京夜景漫步实拍', platform: 'B站', type: 'video', badge: '03:18', time: '昨天', fav: false, expired: false, bg: 'from-[#3B82F6] to-[#1D4ED8]' },
+      { id: '4', title: '极简桌面好物清单｜打工人效率提升布置', platform: '快手', type: 'image', badge: '6图', time: '3 天前', fav: false, expired: true, bg: 'from-[#F97316] to-[#C2410C]' },
+      { id: '5', title: '2026 冬季穿搭灵感合集（无水印动图原片）', platform: '微博', type: 'video', badge: '00:25', time: '5 天前', fav: false, expired: true, bg: 'from-[#F59E0B] to-[#B45309]' }
+    ];
+
+    let items = JSON.parse(JSON.stringify(INITIAL_ITEMS));
+    let typeFilter = 'all';
+    let platFilter = 'all';
+    let manageMode = false;
+    let selectedIds = new Set();
+    let sheetItemId = null;
+
+    function platStyle(p) {
+      if (p === '小红书') return 'background: var(--t-rose-bg); color: var(--t-rose-fg);';
+      if (p === 'B站') return 'background: var(--t-blue-bg); color: var(--t-blue-fg);';
+      if (p === '快手') return 'background: var(--t-orange-bg); color: var(--t-orange-fg);';
+      if (p === '微博') return 'background: var(--t-amber-bg); color: var(--t-amber-fg);';
+      return 'background: var(--t-slate-bg); color: var(--t-slate-fg);';
+    }
+
+    function setMpTheme(theme) {
+      document.getElementById('phone-screen').setAttribute('data-theme', theme);
+      ['light', 'dark'].forEach(t => {
+        const btn = document.getElementById('theme-' + t);
+        btn.classList.toggle('bg-[var(--primary)]', t === theme);
+        btn.classList.toggle('text-[var(--primary-foreground)]', t === theme);
+        btn.classList.toggle('text-[var(--muted-foreground)]', t !== theme);
+      });
+    }
+
+    function setPreset(mode) {
+      ['normal', 'manage', 'empty'].forEach(p => {
+        const btn = document.getElementById('p-' + p);
+        btn.classList.toggle('bg-[var(--primary)]', p === mode);
+        btn.classList.toggle('text-[var(--primary-foreground)]', p === mode);
+        btn.classList.toggle('text-[var(--muted-foreground)]', p !== mode);
+      });
+
+      if (mode === 'empty') {
+        items = [];
+        manageMode = false;
+      } else {
+        items = JSON.parse(JSON.stringify(INITIAL_ITEMS));
+        manageMode = (mode === 'manage');
+        selectedIds = manageMode ? new Set(['1', '4']) : new Set();
+      }
+      updateManageUI();
+      renderList();
+    }
+
+    function toggleManageMode() {
+      if (!items.length) return showToast('暂无可管理的素材');
+      manageMode = !manageMode;
+      selectedIds.clear();
+      updateManageUI();
+      renderList();
+    }
+
+    function updateManageUI() {
+      document.getElementById('manage-toggle').textContent = manageMode ? '完成' : '管理';
+      document.getElementById('bottom-tabbar').classList.toggle('hidden', manageMode);
+      document.getElementById('bottom-manage').classList.toggle('hidden', !manageMode);
+      updateManageSelectionBar();
+    }
+
+    function updateManageSelectionBar() {
+      document.getElementById('sel-num').textContent = selectedIds.size;
+      const circle = document.getElementById('select-all-circle');
+      const allSelected = items.length > 0 && selectedIds.size === items.length;
+      circle.style.borderColor = allSelected ? 'var(--mp-brand)' : 'var(--mp-text-3)';
+      circle.style.background = allSelected ? 'var(--mp-brand)' : 'transparent';
+      circle.style.color = '#fff';
+      circle.textContent = allSelected ? '✓' : '';
+    }
+
+    function toggleSelectAllItems() {
+      if (selectedIds.size === items.length) selectedIds.clear();
+      else items.forEach(i => selectedIds.add(i.id));
+      updateManageSelectionBar();
+      renderList();
+    }
+
+    function deleteSelected() {
+      if (!selectedIds.size) return showToast('请先选择要删除的素材');
+      const cnt = selectedIds.size;
+      items = items.filter(i => !selectedIds.has(i.id));
+      selectedIds.clear();
+      manageMode = false;
+      updateManageUI();
+      renderList();
+      showToast(`已删除 ${cnt} 条素材记录`);
+    }
+
+    function setTypeFilter(t) {
+      typeFilter = t;
+      renderFilters();
+      renderList();
+    }
+
+    function setPlatFilter(p) {
+      platFilter = p;
+      renderFilters();
+      renderList();
+    }
+
+    function renderFilters() {
+      ['all', 'video', 'image', 'favorite'].forEach(t => {
+        const el = document.getElementById('tf-' + t);
+        if (t === typeFilter) {
+          el.style.background = 'var(--mp-brand)';
+          el.style.color = '#FFFFFF';
+        } else {
+          el.style.background = 'var(--mp-card)';
+          el.style.color = 'var(--mp-text-2)';
+        }
+      });
+      ['all', '抖音', '小红书', 'B站', '快手', '微博'].forEach(p => {
+        const el = document.getElementById('pf-' + p);
+        if (p === platFilter) {
+          el.style.background = 'var(--mp-brand-soft)';
+          el.style.color = 'var(--mp-brand)';
+        } else {
+          el.style.background = 'transparent';
+          el.style.color = 'var(--mp-text-3)';
+        }
+      });
+    }
+
+    function clearSearch() {
+      document.getElementById('search-input').value = '';
+      renderList();
+    }
+
+    function resetFilters() {
+      document.getElementById('search-input').value = '';
+      typeFilter = 'all';
+      platFilter = 'all';
+      renderFilters();
+      renderList();
+    }
+
+    function toggleFav(id, e) {
+      e.stopPropagation();
+      const target = items.find(i => i.id === id);
+      if (!target) return;
+      target.fav = !target.fav;
+      renderList();
+      showToast(target.fav ? '已加入收藏' : '已取消收藏');
+    }
+
+    function openSheet(id, e) {
+      e.stopPropagation();
+      const target = items.find(i => i.id === id);
+      if (!target) return;
+      sheetItemId = id;
+      document.getElementById('sheet-title').textContent = target.title;
+      document.getElementById('action-sheet').classList.remove('hidden');
+    }
+
+    function closeSheet() {
+      document.getElementById('action-sheet').classList.add('hidden');
+    }
+
+    function sheetAction(act) {
+      const target = items.find(i => i.id === sheetItemId);
+      closeSheet();
+      if (!target) return;
+      if (act === 'reparse') {
+        target.expired = false;
+        target.time = '刚刚';
+        renderList();
+        showToast('正在重新解析最新无水印链接...');
+      } else if (act === 'copy') {
+        showToast('已复制原分享链接');
+      } else if (act === 'share') {
+        showToast('唤起微信好友分享');
+      } else if (act === 'delete') {
+        items = items.filter(i => i.id !== sheetItemId);
+        renderList();
+        showToast('已删除该条记录');
+      }
+    }
+
+    function renderList() {
+      const kw = (document.getElementById('search-input').value || '').trim().toLowerCase();
+      document.getElementById('search-clear').classList.toggle('hidden', !kw);
+      document.getElementById('total-stat').textContent = `${items.length} 条记录`;
+
+      const filtered = items.filter(item => {
+        if (typeFilter === 'video' && item.type !== 'video') return false;
+        if (typeFilter === 'image' && item.type !== 'image') return false;
+        if (typeFilter === 'favorite' && !item.fav) return false;
+        if (platFilter !== 'all' && item.platform !== platFilter) return false;
+        if (kw && !`${item.title}${item.platform}`.toLowerCase().includes(kw)) return false;
+        return true;
+      });
+
+      const box = document.getElementById('list-container');
+      if (!items.length) {
+        box.innerHTML = `
+          <div class="mp-card p-8 text-center mt-4 space-y-2.5">
+            <div class="w-12 h-12 mx-auto rounded-2xl flex items-center justify-center" style="background: var(--mp-brand-soft); color: var(--mp-brand);">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            </div>
+            <div class="text-[15px] font-bold" style="color: var(--mp-text);">还没有收录的素材</div>
+            <div class="text-[12px]" style="color: var(--mp-text-3);">去首页解析视频或图集，会自动归档到这里</div>
+            <button onclick="showToast('跳转首页开始解析')" class="mt-2 px-5 py-2.5 rounded-xl text-white text-[13px] font-semibold pressable" style="background: var(--mp-brand-grad);">去解析第一条</button>
+          </div>`;
+        return;
+      }
+
+      if (!filtered.length) {
+        box.innerHTML = `
+          <div class="mp-card p-8 text-center mt-4 space-y-2.5">
+            <div class="text-[14px] font-bold" style="color: var(--mp-text);">未找到匹配的素材</div>
+            <div class="text-[12px]" style="color: var(--mp-text-3);">换个关键词或清除筛选条件试试</div>
+            <button onclick="resetFilters()" class="mt-2 px-4 py-2 rounded-xl text-[12px] font-semibold pressable" style="background: var(--mp-brand-soft); color: var(--mp-brand);">重置筛选</button>
+          </div>`;
+        return;
+      }
+
+      box.innerHTML = filtered.map(item => {
+        const checked = selectedIds.has(item.id);
+        return `
+        <div onclick="onCardTap('${item.id}')" class="mp-card p-3 flex items-center gap-3 cursor-pointer pressable">
+          ${manageMode ? `
+            <div class="w-5 h-5 rounded-full border-2 shrink-0 flex items-center justify-center text-[11px] font-bold"
+              style="border-color: ${checked ? 'var(--mp-brand)' : 'var(--mp-text-3)'}; background: ${checked ? 'var(--mp-brand)' : 'transparent'}; color: #fff;">
+              ${checked ? '✓' : ''}
+            </div>` : ''}
+          <div class="w-[64px] h-[64px] rounded-2xl bg-gradient-to-br ${item.bg} shrink-0 relative overflow-hidden flex items-center justify-center text-white">
+            ${item.type === 'video'
+              ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="white"><polygon points="8,5 19,12 8,19"/></svg>'
+              : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>'}
+            <span class="absolute bottom-1 right-1 text-[9px] bg-black/55 text-white px-1 rounded">${item.badge}</span>
+          </div>
+          <div class="min-w-0 flex-1 space-y-1.5">
+            <div class="text-[13px] font-semibold leading-snug line-clamp-2" style="color: var(--mp-text);">${item.title}</div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-[10px] font-medium px-1.5 py-0.5 rounded" style="${platStyle(item.platform)}">${item.platform}</span>
+                <span class="text-[11px] truncate" style="color: var(--mp-text-3);">${item.time}</span>
+                ${item.expired ? '<span class="text-[10px] px-1.5 py-0.5 rounded font-medium" style="background: var(--s-warn-bg); color: var(--s-warn-fg);">直链可能过期</span>' : ''}
+              </div>
+              ${!manageMode ? `
+                <div class="flex items-center gap-1 shrink-0">
+                  <button onclick="toggleFav('${item.id}', event)" class="w-7 h-7 rounded-lg flex items-center justify-center pressable" style="color: ${item.fav ? '#F59E0B' : 'var(--mp-text-3)'};">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="${item.fav ? '#F59E0B' : 'none'}" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                  </button>
+                  <button onclick="openSheet('${item.id}', event)" class="w-7 h-7 rounded-lg flex items-center justify-center pressable" style="color: var(--mp-text-3);">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+                  </button>
+                </div>` : ''}
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function onCardTap(id) {
+      if (manageMode) {
+        if (selectedIds.has(id)) selectedIds.delete(id);
+        else selectedIds.add(id);
+        updateManageSelectionBar();
+        renderList();
+      } else {
+        const target = items.find(i => i.id === id);
+        showToast(`打开解析详情：${target.title.slice(0, 10)}...`);
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('wx-toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 1800);
+    }
+
+    renderFilters();
+    setMpTheme('light');
+    setPreset('normal');
+  </script>
+</body>
+</html>

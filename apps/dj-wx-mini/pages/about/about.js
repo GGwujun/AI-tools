@@ -1,26 +1,17 @@
 const storage = require('../../utils/safe-storage');
 const auth = require('../../utils/auth');
-
-function buildStorageText() {
-  const historyCount = (storage.get('parseHistory', []) || []).length;
-  const favoriteCount = (storage.get('favorites', []) || []).length;
-  return `${historyCount + favoriteCount} 条`;
-}
+const adQuota = require('../../utils/ad-quota');
 
 Page({
   data: {
     usage: {
-      todayUsed: 0,
-      todayTotal: 3,
-      storageText: '0 条'
+      historyCount: 0,
+      favoriteCount: 0
     },
+    quota: adQuota.getQuotaSummary(),
     user: null,
     isLoggingIn: false,
-    menus: [
-      { key: 'history', name: '使用记录', icon: '/images/icons_svg/refresh.svg', color: 'blue' },
-      { key: 'clear', name: '清理历史', icon: '/images/icons_svg/delete.svg', color: 'blue' },
-      { key: 'feedback', name: '意见反馈', icon: '/images/icons_svg/message.svg', color: 'green' }
-    ]
+    autoClipboard: true
   },
 
   onLoad() {
@@ -32,21 +23,25 @@ Page({
   },
 
   refreshPage() {
-    this.refreshUsage();
+    const historyCount = (storage.get('parseHistory', []) || []).length;
+    const favoriteCount = (storage.get('favorites', []) || []).length;
+    const autoClipboard = storage.get('autoClipboardEnabled', true) !== false;
+
     this.setData({
-      user: auth.getStoredUser()
+      usage: { historyCount, favoriteCount },
+      quota: adQuota.getQuotaSummary(),
+      user: auth.getStoredUser(),
+      autoClipboard
     });
   },
 
-  refreshUsage() {
-    const stats = storage.get('watermarkStats', {}) || {};
-    const todayUsed = Number(stats.videoParses || 0);
-    this.setData({
-      usage: {
-        todayUsed,
-        todayTotal: 3,
-        storageText: buildStorageText()
-      }
+  onClipboardSwitch(e) {
+    const enabled = !!e.detail.value;
+    storage.set('autoClipboardEnabled', enabled);
+    this.setData({ autoClipboard: enabled });
+    wx.showToast({
+      title: enabled ? '已开启剪贴板识别' : '已关闭剪贴板识别',
+      icon: 'none'
     });
   },
 
@@ -81,43 +76,30 @@ Page({
         if (!res.confirm) return;
         auth.logout();
         this.setData({ user: null });
-        wx.showToast({
-          title: '已退出',
-          icon: 'success'
-        });
+        wx.showToast({ title: '已退出', icon: 'success' });
       }
     });
   },
 
-  handleMenu(e) {
-    const { key } = e.currentTarget.dataset;
+  goLibrary() {
+    wx.switchTab({ url: '/pages/kj/kj' });
+  },
 
-    if (key === 'history') {
-      wx.switchTab({ url: '/pages/kj/kj' });
-      return;
-    }
+  openFeedback() {
+    wx.navigateTo({ url: '/pages/about/complaint/complaint' });
+  },
 
-    if (key === 'clear') {
-      this.clearStorage();
-      return;
-    }
-
-    wx.navigateTo({
-      url: `/pages/about/detail/detail?key=${encodeURIComponent(key)}`
-    });
+  openAboutDetail() {
+    wx.navigateTo({ url: '/pages/about/detail/detail?key=feedback' });
   },
 
   openLegal(e) {
     const { key } = e.currentTarget.dataset;
     if (!key) return;
-
     if (key === 'complaint') {
-      wx.navigateTo({
-        url: '/pages/about/complaint/complaint'
-      });
+      wx.navigateTo({ url: '/pages/about/complaint/complaint' });
       return;
     }
-
     wx.navigateTo({
       url: `/pages/about/detail/detail?key=${encodeURIComponent(key)}`
     });
@@ -125,26 +107,23 @@ Page({
 
   clearStorage() {
     wx.showModal({
-      title: '清理历史记录',
-      content: '将清空解析历史和收藏素材，这个操作不可恢复。',
+      title: '清理本地记录',
+      content: '将清空解析历史与收藏记录，此操作不可恢复。',
       success: (res) => {
         if (!res.confirm) return;
-
         storage.set('parseHistory', []);
         storage.set('favorites', []);
-        this.refreshUsage();
-
-        wx.showToast({
-          title: '已清理',
-          icon: 'success'
-        });
+        storage.set('parseTasks', []);
+        this.refreshPage();
+        wx.showToast({ title: '已清理', icon: 'success' });
       }
     });
   },
 
-  openSetting() {
-    wx.navigateTo({
-      url: '/pages/about/detail/detail?key=settings'
-    });
+  onShareAppMessage() {
+    return {
+      title: '无水印助手 · 免费提取高清无水印原片与 49 款创作者工具',
+      path: '/pages/home/home'
+    };
   }
 });

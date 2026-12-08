@@ -1,6 +1,6 @@
 .page {
   min-height: 100vh;
-  background: #f7f8fa;
+  background: var(--mp-bg);
 }
 
 .content {
@@ -13,9 +13,9 @@
   padding: 28rpx;
   margin-bottom: 24rpx;
   border-radius: 30rpx;
-  background: #fff;
+  background: var(--mp-card);
   box-shadow: 0 10rpx 28rpx rgba(16, 24, 40, 0.04);
-  border: 1rpx solid #eef2f6;
+  border: 1rpx solid var(--mp-well-border);
 }
 
 .form-row {
@@ -28,7 +28,7 @@
 .form-label {
   flex-shrink: 0;
   width: 100rpx;
-  color: #475467;
+  color: var(--mp-text-2);
   font-size: 26rpx;
   font-weight: 600;
 }
@@ -38,15 +38,15 @@
   height: 76rpx;
   padding: 0 24rpx;
   border-radius: 16rpx;
-  background: #f7f8fa;
-  color: #101828;
+  background: var(--mp-bg);
+  color: var(--mp-text);
   font-size: 28rpx;
   box-sizing: border-box;
 }
 
 .form-unit {
   flex-shrink: 0;
-  color: #98a2b3;
+  color: var(--mp-text-3);
   font-size: 26rpx;
 }
 
@@ -115,7 +115,7 @@
 .gl {
   flex: 1;
   text-align: center;
-  color: #98a2b3;
+  color: var(--mp-text-3);
   font-size: 22rpx;
 }
 
@@ -135,13 +135,13 @@
 }
 
 .stat-num {
-  color: #101828;
+  color: var(--mp-text);
   font-size: 30rpx;
   font-weight: 700;
 }
 
 .stat-label {
-  color: #98a2b3;
+  color: var(--mp-text-3);
   font-size: 22rpx;
 }
 
@@ -155,7 +155,7 @@
 .note {
   display: block;
   margin-top: 16rpx;
-  color: #98a2b3;
+  color: var(--mp-text-3);
   font-size: 20rpx;
   text-align: center;
 }

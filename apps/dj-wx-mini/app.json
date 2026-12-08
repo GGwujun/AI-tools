@@ -33,23 +33,27 @@
     "pages/fun/color/color",
     "pages/daily/history/history",
     "pages/daily/rate/rate",
-    "pages/video/video"
+    "pages/video/video",
+    "pages/creator/banned-words/banned-words",
+    "pages/creator/cover-safe/cover-safe"
   ],
+  "darkmode": true,
+  "themeLocation": "theme.json",
   "window": {
     "navigationBarTitleText": "无水印助手",
-    "navigationBarTextStyle": "black",
-    "navigationBarBackgroundColor": "#f7f8fa",
-    "backgroundColor": "#f7f8fa",
-    "backgroundTextStyle": "light"
+    "navigationBarTextStyle": "@navTxtStyle",
+    "navigationBarBackgroundColor": "@navBgColor",
+    "backgroundColor": "@bgColor",
+    "backgroundTextStyle": "@bgTxtStyle"
   },
   "requiredPrivateInfos": [
     "chooseLocation"
   ],
   "tabBar": {
-    "color": "#97a0b5",
-    "selectedColor": "#2563ff",
-    "backgroundColor": "#ffffff",
-    "borderStyle": "white",
+    "color": "@tabColor",
+    "selectedColor": "@tabSelectedColor",
+    "backgroundColor": "@tabBgColor",
+    "borderStyle": "@tabBorderStyle",
     "list": [
       {
         "pagePath": "pages/home/home",

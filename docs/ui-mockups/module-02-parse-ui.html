@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>模块 2：解析结果 / 失败态 / 批量解析 · 高保真 UI 稿（日间/夜间）</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    /* ========== 全局双色系 Design Tokens v2（与模块 1 严格一致） ========== */
+    .phone-screen[data-theme="light"] {
+      --mp-bg: #F4F6FA;
+      --mp-card: #FFFFFF;
+      --mp-card-border: rgba(15, 23, 42, 0.06);
+      --mp-card-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+      --mp-well: #F8FAFC;
+      --mp-well-border: #E2E8F0;
+      --mp-divider: #F1F5F9;
+      --mp-text: #0F172A;
+      --mp-text-2: #475569;
+      --mp-text-3: #94A3B8;
+      --mp-brand: #165DFF;
+      --mp-brand-grad: linear-gradient(135deg, #2B7AFF 0%, #165DFF 100%);
+      --mp-brand-shadow: 0 8px 18px rgba(22, 93, 255, 0.24);
+      --mp-brand-soft: #EEF4FF;
+      --mp-bar: rgba(255, 255, 255, 0.94);
+      --mp-bar-border: rgba(226, 232, 240, 0.85);
+      --mp-capsule-bg: rgba(255, 255, 255, 0.72);
+      --mp-capsule-border: rgba(15, 23, 42, 0.12);
+      --mp-capsule-div: rgba(15, 23, 42, 0.16);
+      --mp-indicator: rgba(15, 23, 42, 0.82);
+
+      --s-ok-bg: #ECFDF5; --s-ok-fg: #059669;
+      --s-err-bg: #FEF2F2; --s-err-fg: #DC2626;
+      --s-warn-bg: #FFFBEB; --s-warn-fg: #D97706;
+      --t-indigo-bg: #EEF2FF; --t-indigo-fg: #4F46E5;
+      --t-orange-bg: #FFF7ED; --t-orange-fg: #EA580C;
+      --t-blue-bg:   #EFF6FF; --t-blue-fg:   #2563EB;
+      --t-purple-bg: #F5F3FF; --t-purple-fg: #7C3AED;
+      --t-rose-bg:   #FFF1F2; --t-rose-fg:   #E11D48;
+      --t-slate-bg:  #F1F5F9; --t-slate-fg:  #475569;
+    }
+
+    .phone-screen[data-theme="dark"] {
+      --mp-bg: #0B0F19;
+      --mp-card: #151B2B;
+      --mp-card-border: rgba(255, 255, 255, 0.07);
+      --mp-card-shadow: 0 8px 28px rgba(0, 0, 0, 0.34);
+      --mp-well: #0E1422;
+      --mp-well-border: rgba(255, 255, 255, 0.1);
+      --mp-divider: rgba(255, 255, 255, 0.06);
+      --mp-text: #F1F5F9;
+      --mp-text-2: #94A3B8;
+      --mp-text-3: #64748B;
+      --mp-brand: #4C8DFF;
+      --mp-brand-grad: linear-gradient(135deg, #4C8DFF 0%, #2563EB 100%);
+      --mp-brand-shadow: 0 8px 22px rgba(37, 99, 235, 0.38);
+      --mp-brand-soft: rgba(59, 130, 246, 0.16);
+      --mp-bar: rgba(21, 27, 43, 0.94);
+      --mp-bar-border: rgba(255, 255, 255, 0.08);
+      --mp-capsule-bg: rgba(255, 255, 255, 0.08);
+      --mp-capsule-border: rgba(255, 255, 255, 0.14);
+      --mp-capsule-div: rgba(255, 255, 255, 0.18);
+      --mp-indicator: rgba(248, 250, 252, 0.78);
+
+      --s-ok-bg: rgba(16, 185, 129, 0.16); --s-ok-fg: #34D399;
+      --s-err-bg: rgba(239, 68, 68, 0.16); --s-err-fg: #F87171;
+      --s-warn-bg: rgba(245, 158, 11, 0.16); --s-warn-fg: #FBBF24;
+      --t-indigo-bg: rgba(99, 102, 241, 0.16); --t-indigo-fg: #818CF8;
+      --t-orange-bg: rgba(249, 115, 22, 0.16); --t-orange-fg: #FB923C;
+      --t-blue-bg:   rgba(59, 130, 246, 0.16); --t-blue-fg:   #60A5FA;
+      --t-purple-bg: rgba(139, 92, 246, 0.16); --t-purple-fg: #A78BFA;
+      --t-rose-bg:   rgba(244, 63, 94, 0.16);  --t-rose-fg:   #FB7185;
+      --t-slate-bg:  rgba(148, 163, 184, 0.14);--t-slate-fg:  #CBD5E1;
+    }
+
+    .phone-frame {
+      width: 390px;
+      height: 844px;
+      border-radius: 48px;
+      background: #111318;
+      padding: 10px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.30), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .phone-screen {
+      width: 100%;
+      height: 100%;
+      border-radius: 38px;
+      background: var(--mp-bg);
+      color: var(--mp-text);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      transition: background 0.22s ease, color 0.22s ease;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    .screen-scroll {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scrollbar-width: none;
+    }
+    .screen-scroll::-webkit-scrollbar { display: none; }
+
+    .wx-capsule {
+      width: 87px; height: 32px; border-radius: 999px;
+      background: var(--mp-capsule-bg); border: 0.5px solid var(--mp-capsule-border);
+      backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: space-evenly;
+    }
+    .wx-capsule-div { width: 0.5px; height: 16px; background: var(--mp-capsule-div); }
+    .mp-card {
+      background: var(--mp-card); border-radius: 20px;
+      border: 1px solid var(--mp-card-border); box-shadow: var(--mp-card-shadow);
+    }
+    .mp-well { background: var(--mp-well); border: 1px solid var(--mp-well-border); }
+    .mp-btn-primary {
+      background: var(--mp-brand-grad); box-shadow: var(--mp-brand-shadow);
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    .mp-btn-primary:active { transform: scale(0.985); opacity: 0.92; }
+    .mp-dock {
+      background: var(--mp-bar); border-top: 1px solid var(--mp-bar-border);
+      backdrop-filter: blur(14px);
+    }
+    .pressable { transition: transform 0.12s ease, opacity 0.12s ease; }
+    .pressable:active { transform: scale(0.96); opacity: 0.8; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { scrollbar-width: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner { animation: spin 0.9s linear infinite; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-4 sm:p-6">
+  <div class="max-w-6xl mx-auto flex flex-col lg:flex-row gap-6 items-start justify-center">
+
+    <!-- 左侧：高保真手机画框 + 视图切换 -->
+    <div class="w-full lg:w-auto flex flex-col items-center gap-3">
+      <div class="w-full max-w-[390px] space-y-2">
+        <!-- 日间 / 夜间切换 -->
+        <div class="flex items-center justify-between gap-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-1.5 text-xs">
+          <span class="pl-2 font-semibold text-[var(--muted-foreground)]">小程序色系</span>
+          <div class="flex items-center gap-1">
+            <button onclick="setMpTheme('light')" id="theme-light" class="flex items-center gap-1.5 py-1.5 px-3 rounded-lg font-medium transition">日间模式</button>
+            <button onclick="setMpTheme('dark')" id="theme-dark" class="flex items-center gap-1.5 py-1.5 px-3 rounded-lg font-medium transition">夜间模式</button>
+          </div>
+        </div>
+
+        <!-- 4 个子页面/状态切换 -->
+        <div class="grid grid-cols-4 gap-1 bg-[var(--card)] border border-[var(--border)] rounded-xl p-1.5 text-xs">
+          <button onclick="setView('video')" id="tab-video" class="view-btn py-1.5 px-1.5 rounded-lg font-medium transition">视频结果</button>
+          <button onclick="setView('gallery')" id="tab-gallery" class="view-btn py-1.5 px-1.5 rounded-lg font-medium transition">图集结果</button>
+          <button onclick="setView('fail')" id="tab-fail" class="view-btn py-1.5 px-1.5 rounded-lg font-medium transition">解析失败</button>
+          <button onclick="setView('batch')" id="tab-batch" class="view-btn py-1.5 px-1.5 rounded-lg font-medium transition">批量解析</button>
+        </div>
+      </div>
+
+      <!-- 390x844 iPhone 画框 -->
+      <div class="phone-frame">
+        <div id="phone-screen" class="phone-screen" data-theme="light">
+
+          <!-- 状态栏 -->
+          <div class="h-[48px] px-6 pt-2 flex items-center justify-between shrink-0 relative z-20 select-none" style="color: var(--mp-text);">
+            <span class="text-[14px] font-semibold tracking-tight">09:41</span>
+            <div class="w-[104px] h-[28px] bg-[#05070B] rounded-full absolute left-1/2 -translate-x-1/2 top-[10px]"></div>
+            <div class="flex items-center gap-1.5">
+              <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13" y="0" width="3" height="11" rx="1"/></svg>
+              <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 8.8a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8zm-3.2-2a4.8 4.8 0 0 1 6.4 0l-1 1.1a3.2 3.2 0 0 0-4.4 0l-1-1.1zm-2.6-2.6a8.5 8.5 0 0 1 11.6 0l-1 1.1a7 7 0 0 0-9.6 0l-1-1.1z"/></svg>
+              <div class="w-[22px] h-[11px] rounded-[3px] p-[1.5px] flex items-center" style="border: 1px solid currentColor; opacity: 0.85;"><div class="w-full h-full rounded-[1.5px]" style="background: currentColor;"></div></div>
+            </div>
+          </div>
+
+          <!-- 微信小程序子页导航栏（返回 + 标题 + 胶囊） -->
+          <div class="h-[44px] px-3 flex items-center justify-between shrink-0 relative z-20">
+            <button onclick="showToast('返回首页')" class="w-8 h-8 rounded-full flex items-center justify-center pressable" style="color: var(--mp-text);">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <span id="nav-title" class="text-[16px] font-bold tracking-tight absolute left-1/2 -translate-x-1/2" style="color: var(--mp-text);">解析结果</span>
+            <div class="wx-capsule" style="color: var(--mp-text);">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2.4"/><circle cx="19" cy="12" r="2"/></svg>
+              <div class="wx-capsule-div"></div>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>
+            </div>
+          </div>
+
+          <!-- ==================== 视图 1：视频解析结果页 ==================== -->
+          <div id="view-video" class="flex-1 flex flex-col min-h-0">
+            <div class="screen-scroll px-4 pb-5 pt-1.5 space-y-3">
+              <!-- 视频沉浸预览卡 -->
+              <div class="mp-card overflow-hidden">
+                <div class="relative h-[220px] bg-gradient-to-br from-[#0F172A] via-[#1E3A8A] to-[#0284C7] flex items-center justify-center">
+                  <!-- 顶部状态徽标（取代原独立 status-bar） -->
+                  <div class="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur text-white text-[11px] font-medium">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#34D399]"></span>
+                    <span>抖音 · 1080P 无水印</span>
+                  </div>
+                  <div class="absolute top-3 right-3 px-2 py-1 rounded-full bg-black/50 backdrop-blur text-white text-[11px] font-mono">14.6 MB</div>
+
+                  <!-- 模拟播放按钮 -->
+                  <button onclick="showToast('播放无水印原片预览')" class="w-14 h-14 rounded-full bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center text-white pressable">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="8,5 20,12 8,19"/></svg>
+                  </button>
+
+                  <!-- 底部模拟进度条 -->
+                  <div class="absolute bottom-3 left-3 right-3 flex items-center gap-2 text-white/90 text-[10px] font-mono">
+                    <span>00:12</span>
+                    <div class="flex-1 h-1 rounded-full bg-white/25 overflow-hidden">
+                      <div class="w-1/3 h-full bg-white rounded-full"></div>
+                    </div>
+                    <span>00:42</span>
+                  </div>
+                </div>
+
+                <!-- 标题 + 作者 + 数据紧凑区 -->
+                <div class="p-3.5 space-y-2.5">
+                  <div class="text-[14px] font-semibold leading-snug line-clamp-2" style="color: var(--mp-text);">
+                    川西秋色航拍延时 4K 原片，雪山彩林太震撼了，附大疆参数设置
+                  </div>
+                  <!-- 话题标签 -->
+                  <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                    <button onclick="showToast('已复制标签 #川西航拍')" class="shrink-0 px-2 py-0.5 rounded-md text-[11px] font-medium pressable" style="background: var(--mp-brand-soft); color: var(--mp-brand);">#川西航拍</button>
+                    <button onclick="showToast('已复制标签 #延时摄影')" class="shrink-0 px-2 py-0.5 rounded-md text-[11px] font-medium pressable" style="background: var(--mp-brand-soft); color: var(--mp-brand);">#延时摄影</button>
+                    <button onclick="showToast('已复制标签 #秋色大片')" class="shrink-0 px-2 py-0.5 rounded-md text-[11px] font-medium pressable" style="background: var(--mp-brand-soft); color: var(--mp-brand);">#秋色大片</button>
+                  </div>
+                  <!-- 作者与互动一行收拢 -->
+                  <div class="flex items-center justify-between pt-2" style="border-top: 1px solid var(--mp-divider);">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <div class="w-6 h-6 rounded-full bg-gradient-to-br from-[#38BDF8] to-[#2563EB] text-white text-[11px] font-bold flex items-center justify-center shrink-0">风</div>
+                      <span class="text-[12px] font-medium truncate" style="color: var(--mp-text-2);">风行摄影师</span>
+                      <span class="text-[11px]" style="color: var(--mp-text-3);">· 2小时前</span>
+                    </div>
+                    <div class="flex items-center gap-2.5 text-[11px] shrink-0" style="color: var(--mp-text-3);">
+                      <span>赞 1.2w</span>
+                      <span>藏 3.4k</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 4 项轻量快捷提取（文案 / 封面 / 直链 / 分享） -->
+              <div class="mp-card p-3 grid grid-cols-4 gap-1.5">
+                <button onclick="showToast('已复制完整文案与标签')" class="flex flex-col items-center gap-1.5 py-1.5 rounded-xl pressable">
+                  <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background: var(--t-blue-bg); color: var(--t-blue-fg);">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  </div>
+                  <span class="text-[11px] font-medium" style="color: var(--mp-text-2);">复制文案</span>
+                </button>
+                <button onclick="showToast('正在保存高清封面...')" class="flex flex-col items-center gap-1.5 py-1.5 rounded-xl pressable">
+                  <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background: var(--t-purple-bg); color: var(--t-purple-fg);">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                  </div>
+                  <span class="text-[11px] font-medium" style="color: var(--mp-text-2);">保存封面</span>
+                </button>
+                <button onclick="showToast('已复制无水印直链（可浏览器下载）')" class="flex flex-col items-center gap-1.5 py-1.5 rounded-xl pressable">
+                  <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background: var(--t-orange-bg); color: var(--t-orange-fg);">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                  </div>
+                  <span class="text-[11px] font-medium" style="color: var(--mp-text-2);">复制直链</span>
+                </button>
+                <button onclick="showToast('唤起微信好友分享')" class="flex flex-col items-center gap-1.5 py-1.5 rounded-xl pressable">
+                  <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background: var(--s-ok-bg); color: var(--s-ok-fg);">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+                  </div>
+                  <span class="text-[11px] font-medium" style="color: var(--mp-text-2);">分享好友</span>
+                </button>
+              </div>
+
+              <!-- 场景化后续处理（视频专属） -->
+              <div class="mp-card p-3.5">
+                <div class="flex items-center justify-between mb-2.5">
+                  <span class="text-[13px] font-bold" style="color: var(--mp-text);">继续处理这条视频</span>
+                  <span class="text-[11px]" style="color: var(--mp-text-3);">免重新上传</span>
+                </div>
+                <div class="grid grid-cols-4 gap-2">
+                  <button onclick="showToast('带入视频 → 音频提取')" class="mp-well rounded-xl py-2.5 flex flex-col items-center gap-1 pressable">
+                    <span class="text-[12px] font-semibold" style="color: var(--mp-text);">提取音频</span>
+                    <span class="text-[10px]" style="color: var(--mp-text-3);">MP3</span>
+                  </button>
+                  <button onclick="showToast('带入视频 → 视频压缩')" class="mp-well rounded-xl py-2.5 flex flex-col items-center gap-1 pressable">
+                    <span class="text-[12px] font-semibold" style="color: var(--mp-text);">视频压缩</span>
+                    <span class="text-[10px]" style="color: var(--mp-text-3);">减小体积</span>
+                  </button>
+                  <button onclick="showToast('带入视频 → 视频裁剪')" class="mp-well rounded-xl py-2.5 flex flex-col items-center gap-1 pressable">
+                    <span class="text-[12px] font-semibold" style="color: var(--mp-text);">裁剪片段</span>
+                    <span class="text-[10px]" style="color: var(--mp-text-3);">截取</span>
+                  </button>
+                  <button onclick="showToast('带入视频 → 视频转 GIF')" class="mp-well rounded-xl py-2.5 flex flex-col items-center gap-1 pressable">
+                    <span class="text-[12px] font-semibold" style="color: var(--mp-text);">转 GIF</span>
+                    <span class="text-[10px]" style="color: var(--mp-text-3);">表情包</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- 轻量提示 -->
+              <p class="text-center text-[11px] px-2" style="color: var(--mp-text-3);">无水印直链有时效性，建议解析后及时保存至手机相册</p>
+            </div>
+
+            <!-- 底部吸底常驻主操作栏（核心 CTA 永远触手可及！） -->
+            <div class="mp-dock px-4 pt-3 pb-6 shrink-0 relative">
+              <div class="flex items-center gap-2.5">
+                <button id="fav-btn" onclick="toggleFav()" class="w-[46px] h-[46px] rounded-2xl mp-well flex flex-col items-center justify-center shrink-0 pressable" style="color: var(--mp-text-2);">
+                  <svg id="fav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                  <span id="fav-text" class="text-[9px] mt-0.5">收藏</span>
+                </button>
+                <button id="save-video-btn" onclick="simulateDownload()" class="mp-btn-primary flex-1 h-[46px] rounded-2xl text-white text-[15px] font-semibold flex items-center justify-center gap-2">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  <span id="save-video-label">保存无水印视频到相册</span>
+                </button>
+              </div>
+              <div class="w-[126px] h-[4.5px] rounded-full absolute bottom-[7px] left-1/2 -translate-x-1/2" style="background: var(--mp-indicator);"></div>
+            </div>
+          </div>
+
+          <!-- ==================== 视图 2：图集解析结果页 ==================== -->
+          <div id="view-gallery" class="hidden flex-1 flex flex-col min-h-0">
+            <div class="screen-scroll px-4 pb-5 pt-1.5 space-y-3">
+              <div class="mp-card overflow-hidden">
+                <!-- 主图预览 -->
+                <div id="gallery-stage" class="relative h-[240px] bg-gradient-to-br from-[#FB7185] via-[#E11D48] to-[#9F1239] flex items-center justify-center transition-all">
+                  <div class="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur text-white text-[11px] font-medium">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#34D399]"></span>
+                    <span>小红书 · 高清原图</span>
+                  </div>
+                  <div id="gallery-counter" class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur text-white text-[11px] font-mono">1 / 6</div>
+                  <div class="text-center text-white/90 px-6">
+                    <div id="gallery-caption" class="text-[15px] font-bold">图 1 · 京都鸭川清晨光影</div>
+                    <div class="text-[11px] text-white/75 mt-1">点击查看大图 · 下方缩略图可多选保存</div>
+                  </div>
+                </div>
+
+                <!-- 缩略图选片条（支持勾选单张/多张） -->
+                <div class="p-3 space-y-2.5">
+                  <div class="flex items-center justify-between text-[11px]">
+                    <span style="color: var(--mp-text-2);">已选 <strong id="sel-count" style="color: var(--mp-brand);">6</strong> / 6 张原图</span>
+                    <button onclick="toggleSelectAll()" class="font-semibold pressable" style="color: var(--mp-brand);">全选 / 反选</button>
+                  </div>
+                  <div id="thumb-strip" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+
+                  <div class="text-[13px] font-semibold leading-snug pt-1.5" style="color: var(--mp-text); border-top: 1px solid var(--mp-divider);">
+                    京都小众咖啡馆胶片色调分享｜富士 NC 滤镜参数直出
+                  </div>
+                </div>
+              </div>
+
+              <!-- 图集专属后续处理 -->
+              <div class="mp-card p-3.5">
+                <div class="flex items-center justify-between mb-2.5">
+                  <span class="text-[13px] font-bold" style="color: var(--mp-text);">图集后续处理</span>
+                  <span class="text-[11px]" style="color: var(--mp-text-3);">直接带入图片</span>
+                </div>
+                <div class="grid grid-cols-4 gap-2">
+                  <button onclick="showToast('带入图集 → 拼长图')" class="mp-well rounded-xl py-2.5 text-center text-[12px] font-semibold pressable" style="color: var(--mp-text);">拼长图</button>
+                  <button onclick="showToast('带入图集 → 模板拼贴')" class="mp-well rounded-xl py-2.5 text-center text-[12px] font-semibold pressable" style="color: var(--mp-text);">模板拼贴</button>
+                  <button onclick="showToast('带入图集 → 九宫格')" class="mp-well rounded-xl py-2.5 text-center text-[12px] font-semibold pressable" style="color: var(--mp-text);">九宫格</button>
+                  <button onclick="showToast('带入图集 → 压缩')" class="mp-well rounded-xl py-2.5 text-center text-[12px] font-semibold pressable" style="color: var(--mp-text);">图片压缩</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 图集吸底操作栏（支持单张保存 + 选中批量保存 + 收藏） -->
+            <div class="mp-dock px-4 pt-3 pb-6 shrink-0 relative">
+              <div class="flex items-center gap-2">
+                <button onclick="showToast('已收藏到素材库')" class="w-[44px] h-[46px] rounded-2xl mp-well flex flex-col items-center justify-center shrink-0 pressable" style="color: var(--mp-text-2);">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                  <span class="text-[9px] mt-0.5">收藏</span>
+                </button>
+                <button onclick="showToast('已复制图集文案')" class="px-3.5 h-[46px] rounded-2xl mp-well text-[13px] font-semibold shrink-0 pressable" style="color: var(--mp-text);">复制文案</button>
+                <button onclick="saveSelectedPics()" class="mp-btn-primary flex-1 h-[46px] rounded-2xl text-white text-[14px] font-semibold">
+                  <span id="save-pics-label">保存已选 6 张原图</span>
+                </button>
+              </div>
+              <div class="w-[126px] h-[4.5px] rounded-full absolute bottom-[7px] left-1/2 -translate-x-1/2" style="background: var(--mp-indicator);"></div>
+            </div>
+          </div>
+
+          <!-- ==================== 视图 3：统一解析失败态 ==================== -->
+          <div id="view-fail" class="hidden flex-1 flex flex-col min-h-0">
+            <div class="screen-scroll px-4 pb-8 pt-3 space-y-3.5">
+              <!-- 错误诊断卡 -->
+              <div class="mp-card p-5 text-center">
+                <div class="w-14 h-14 mx-auto rounded-2xl flex items-center justify-center" style="background: var(--s-err-bg); color: var(--s-err-fg);">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                </div>
+                <h2 class="text-[17px] font-bold mt-3.5" style="color: var(--mp-text);">这条链接暂时无法解析</h2>
+                <div class="inline-block mt-2 px-3 py-1 rounded-full text-[11px] font-medium" style="background: var(--s-err-bg); color: var(--s-err-fg);">
+                  原因：作品可能设为私密，或分享链接已过期
+                </div>
+
+                <!-- 原地可编辑链接框（不用退回首页！） -->
+                <div class="mt-4 text-left mp-well rounded-2xl p-3">
+                  <div class="flex items-center justify-between text-[11px] mb-1.5" style="color: var(--mp-text-3);">
+                    <span>当前链接（可直接修改或重新粘贴）</span>
+                    <button onclick="showToast('已从剪贴板替换新链接')" class="font-semibold" style="color: var(--mp-brand);">重贴</button>
+                  </div>
+                  <div class="text-[12px] font-mono break-all leading-relaxed" style="color: var(--mp-text-2);">https://v.douyin.com/iY8kExpired/</div>
+                </div>
+
+                <button onclick="showToast('切换备用线路重新解析...')" class="mp-btn-primary w-full h-[44px] mt-4 rounded-2xl text-white text-[14px] font-semibold">
+                  换线路重试解析
+                </button>
+              </div>
+
+              <!-- 排查建议 -->
+              <div class="mp-card p-4 space-y-2.5">
+                <div class="text-[13px] font-bold" style="color: var(--mp-text);">快速排查建议</div>
+                <div class="space-y-2 text-[12px]" style="color: var(--mp-text-2);">
+                  <div class="flex items-start gap-2"><span style="color: var(--mp-brand);">1.</span><span>确认作品为<strong>公开可见</strong>（私密/好友可见内容无法提取）。</span></div>
+                  <div class="flex items-start gap-2"><span style="color: var(--mp-brand);">2.</span><span>回到原 App 点击「分享 → 复制链接」，获取最新短链。</span></div>
+                  <div class="flex items-start gap-2"><span style="color: var(--mp-brand);">3.</span><span>若确认链接正常却持续失败，可一键上报链接给我们排查。</span></div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <button onclick="showToast('已自动携带失败链接进入反馈页')" class="mp-card h-[44px] text-[13px] font-semibold pressable" style="color: var(--mp-text);">上报此链接</button>
+                <button onclick="showToast('返回首页')" class="mp-card h-[44px] text-[13px] font-semibold pressable" style="color: var(--mp-text-2);">返回首页</button>
+              </div>
+            </div>
+            <div class="h-[22px] shrink-0 relative"><div class="w-[126px] h-[4.5px] rounded-full absolute bottom-[7px] left-1/2 -translate-x-1/2" style="background: var(--mp-indicator);"></div></div>
+          </div>
+
+          <!-- ==================== 视图 4：批量解析页 ==================== -->
+          <div id="view-batch" class="hidden flex-1 flex flex-col min-h-0">
+            <div class="screen-scroll px-4 pb-5 pt-1.5 space-y-3">
+              <!-- 多链接输入卡 -->
+              <div class="mp-card p-3.5">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-[14px] font-bold" style="color: var(--mp-text);">批量粘贴分享链接</span>
+                  <div class="flex items-center gap-2 text-[12px]">
+                    <button onclick="showToast('已粘贴 4 条混合平台链接')" class="font-semibold px-2 py-0.5 rounded-md pressable" style="background: var(--mp-brand-soft); color: var(--mp-brand);">粘贴</button>
+                    <button onclick="showToast('已清空')" style="color: var(--mp-text-3);">清空</button>
+                  </div>
+                </div>
+                <div class="mp-well rounded-xl p-2.5 text-[11px] font-mono leading-relaxed" style="color: var(--mp-text-2);">
+                  https://v.douyin.com/iY8kP2m/<br/>
+                  https://www.xiaohongshu.com/explore/6712a...<br/>
+                  https://www.bilibili.com/video/BV1xx411c7mD<br/>
+                  https://v.kuaishou.com/expiredLink
+                </div>
+                <div class="flex items-center justify-between mt-2.5 text-[11px]">
+                  <span style="color: var(--mp-text-2);">已识别 <strong style="color: var(--mp-brand);">4</strong> 条有效链接（自动去重）</span>
+                  <span style="color: var(--mp-text-3);">一次解锁整批</span>
+                </div>
+              </div>
+
+              <!-- 队列总进度卡 -->
+              <div class="mp-card p-3.5 space-y-3">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <span class="text-[14px] font-bold" style="color: var(--mp-text);">解析队列</span>
+                    <span class="text-[11px] px-2 py-0.5 rounded-full font-medium" style="background: var(--s-ok-bg); color: var(--s-ok-fg);">成功 2</span>
+                    <span class="text-[11px] px-2 py-0.5 rounded-full font-medium" style="background: var(--s-err-bg); color: var(--s-err-fg);">失败 1</span>
+                  </div>
+                  <button onclick="showToast('正在重试 1 条失败链接...')" class="text-[12px] font-semibold pressable" style="color: var(--mp-brand);">重试失败</button>
+                </div>
+
+                <!-- 总进度条 -->
+                <div class="space-y-1">
+                  <div class="h-1.5 rounded-full overflow-hidden" style="background: var(--mp-well);">
+                    <div class="h-full w-3/4 rounded-full" style="background: var(--mp-brand-grad);"></div>
+                  </div>
+                  <div class="flex justify-between text-[10px]" style="color: var(--mp-text-3);">
+                    <span>进度 3 / 4</span>
+                    <span>第 3 条正在提取...</span>
+                  </div>
+                </div>
+
+                <!-- 队列列表 -->
+                <div class="space-y-2">
+                  <!-- 成功项 1 -->
+                  <div onclick="setView('video')" class="mp-well rounded-2xl p-2.5 flex items-center gap-2.5 cursor-pointer pressable">
+                    <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-[#0EA5E9] to-[#2563EB] shrink-0 flex items-center justify-center text-white text-[11px] font-bold">抖</div>
+                    <div class="min-w-0 flex-1">
+                      <div class="text-[12px] font-semibold truncate" style="color: var(--mp-text);">川西秋色航拍延时 4K 原片</div>
+                      <div class="text-[10px] mt-0.5 flex items-center gap-1.5" style="color: var(--s-ok-fg);">
+                        <span>● 解析成功 · 视频</span>
+                      </div>
+                    </div>
+                    <button onclick="event.stopPropagation(); showToast('正在保存第 1 条视频...')" class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold" style="background: var(--mp-brand-soft); color: var(--mp-brand);">保存</button>
+                  </div>
+
+                  <!-- 成功项 2 -->
+                  <div onclick="setView('gallery')" class="mp-well rounded-2xl p-2.5 flex items-center gap-2.5 cursor-pointer pressable">
+                    <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-[#FB7185] to-[#E11D48] shrink-0 flex items-center justify-center text-white text-[11px] font-bold">红</div>
+                    <div class="min-w-0 flex-1">
+                      <div class="text-[12px] font-semibold truncate" style="color: var(--mp-text);">京都咖啡馆胶片色调参数（6图）</div>
+                      <div class="text-[10px] mt-0.5" style="color: var(--s-ok-fg);">● 解析成功 · 图集</div>
+                    </div>
+                    <button onclick="event.stopPropagation(); showToast('正在保存 6 张原图...')" class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold" style="background: var(--mp-brand-soft); color: var(--mp-brand);">保存</button>
+                  </div>
+
+                  <!-- 解析中项 3 -->
+                  <div class="mp-well rounded-2xl p-2.5 flex items-center gap-2.5">
+                    <div class="w-11 h-11 rounded-xl shrink-0 flex items-center justify-center" style="background: var(--t-blue-bg); color: var(--t-blue-fg);">
+                      <svg class="spinner" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                      <div class="text-[12px] font-medium truncate" style="color: var(--mp-text-2);">bilibili.com/video/BV1xx411c7mD</div>
+                      <div class="text-[10px] mt-0.5" style="color: var(--mp-brand);">正在解析 B 站高清流...</div>
+                    </div>
+                  </div>
+
+                  <!-- 失败项 4 -->
+                  <div class="mp-well rounded-2xl p-2.5 flex items-center gap-2.5">
+                    <div class="w-11 h-11 rounded-xl shrink-0 flex items-center justify-center text-[11px] font-bold" style="background: var(--s-err-bg); color: var(--s-err-fg);">快</div>
+                    <div class="min-w-0 flex-1">
+                      <div class="text-[12px] font-medium truncate" style="color: var(--mp-text-2);">v.kuaishou.com/expiredLink</div>
+                      <div class="text-[10px] mt-0.5" style="color: var(--s-err-fg);">链接已失效或设为私密</div>
+                    </div>
+                    <button onclick="showToast('单独重试第 4 条...')" class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold" style="background: var(--s-err-bg); color: var(--s-err-fg);">重试</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 批量吸底操作栏 -->
+            <div class="mp-dock px-4 pt-3 pb-6 shrink-0 relative">
+              <button onclick="showToast('依次保存 2 条成功素材到相册...')" class="mp-btn-primary w-full h-[46px] rounded-2xl text-white text-[15px] font-semibold">
+                一键保存全部成功项（2）
+              </button>
+              <div class="w-[126px] h-[4.5px] rounded-full absolute bottom-[7px] left-1/2 -translate-x-1/2" style="background: var(--mp-indicator);"></div>
+            </div>
+          </div>
+
+          <!-- Toast -->
+          <div id="wx-toast" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-40 bg-[#0F172A]/92 text-white text-[12px] font-medium px-4 py-2.5 rounded-xl shadow-xl whitespace-nowrap border border-white/10"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右侧：模块 2 审查与重构要点 -->
+    <div class="flex-1 min-w-0 w-full space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-3.5">
+        <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">Module 2 · 核心转化链路</span>
+            <h2 class="text-lg font-bold mt-0.5">解析结果页 / 失败态 / 批量解析页重构方案</h2>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)]">3 页合并审查</span>
+        </div>
+
+        <div class="space-y-3 text-xs text-[var(--muted-foreground)] leading-relaxed">
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1.5">
+            <div class="font-semibold text-[var(--foreground)]">1. 视频解析页（`pages/video/video`）：吸底主按钮 + 信息瘦身</div>
+            <p>• <strong>解决原痛点</strong>：原页面需往下滚过标题、标签、作者、数据、元数据 5 个区块才能点到「保存到相册」。</p>
+            <p>• <strong>新设计</strong>：将「收藏 + 保存无水印视频到相册」改为<strong>底部常驻吸底栏</strong>，进入即触手可及，点击保存实时展示下载百分比；顶部独立 `status-bar` 融入视频预览角标；下方按媒体类型智能推荐「继续处理（提取音频/压缩/裁剪/转GIF）」。</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1.5">
+            <div class="font-semibold text-[var(--foreground)]">2. 图集解析页：新增缩略图选片条 + 勾选保存</div>
+            <p>• <strong>解决原痛点</strong>：原图集页只能「全部保存」或「保存当前图」，且为了腾位置把「加入素材库」顶掉了。</p>
+            <p>• <strong>新设计</strong>：增加底部缩略图选片条，支持单张预览与勾选多张保存；吸底栏同时保留「收藏」「复制文案」「保存已选 N 张原图」；关联推荐改为图片工具（拼长图/拼贴/九宫格/压缩）。</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1.5">
+            <div class="font-semibold text-[var(--foreground)]">3. 统一解析失败态（合并 `parse-fail` 与 `video` 失败态）</div>
+            <p>• 消除两套割裂的失败 UI；在失败卡内提供<strong>原地可编辑链接槽 + 换线路重试 + 一键带链接上报</strong>，无需退回首页重新操作。</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1.5">
+            <div class="font-semibold text-[var(--foreground)]">4. 批量解析页（`pages/batch/batch`）：总进度条 + 快捷保存</div>
+            <p>• 补齐「一键粘贴」与自动去重计数；增加队列总进度条、成功/失败数统计徽标；单条成功项右侧提供直接「保存」按钮，底部提供「一键保存全部成功项」。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const NAV_TITLES = {
+      video: '解析结果',
+      gallery: '图集解析',
+      fail: '解析异常',
+      batch: '批量解析'
+    };
+
+    const GALLERY_ITEMS = [
+      { title: '图 1 · 京都鸭川清晨光影', bg: 'from-[#FB7185] via-[#E11D48] to-[#9F1239]', selected: true },
+      { title: '图 2 · 手冲咖啡特写', bg: 'from-[#F59E0B] via-[#D97706] to-[#92400E]', selected: true },
+      { title: '图 3 · 木质窗台胶片感', bg: 'from-[#10B981] via-[#059669] to-[#065F46]', selected: true },
+      { title: '图 4 · 巷口蓝调时刻', bg: 'from-[#38BDF8] via-[#2563EB] to-[#1E3A8A]', selected: true },
+      { title: '图 5 · 复古菜单排版', bg: 'from-[#A78BFA] via-[#7C3AED] to-[#4C1D95]', selected: true },
+      { title: '图 6 · 滤镜调色参数表', bg: 'from-[#64748B] via-[#334155] to-[#0F172A]', selected: true }
+    ];
+    let currentPic = 0;
+    let isFav = false;
+    let downloading = false;
+
+    function setMpTheme(theme) {
+      document.getElementById('phone-screen').setAttribute('data-theme', theme);
+      ['light', 'dark'].forEach(t => {
+        const btn = document.getElementById('theme-' + t);
+        btn.classList.toggle('bg-[var(--primary)]', t === theme);
+        btn.classList.toggle('text-[var(--primary-foreground)]', t === theme);
+        btn.classList.toggle('text-[var(--muted-foreground)]', t !== theme);
+      });
+    }
+
+    function setView(view) {
+      ['video', 'gallery', 'fail', 'batch'].forEach(v => {
+        document.getElementById('view-' + v).classList.toggle('hidden', v !== view);
+        const btn = document.getElementById('tab-' + v);
+        btn.classList.toggle('bg-[var(--primary)]', v === view);
+        btn.classList.toggle('text-[var(--primary-foreground)]', v === view);
+        btn.classList.toggle('text-[var(--muted-foreground)]', v !== view);
+      });
+      document.getElementById('nav-title').textContent = NAV_TITLES[view];
+    }
+
+    function renderThumbs() {
+      const strip = document.getElementById('thumb-strip');
+      strip.innerHTML = '';
+      GALLERY_ITEMS.forEach((item, idx) => {
+        const wrap = document.createElement('div');
+        wrap.className = `relative w-12 h-12 rounded-xl bg-gradient-to-br ${item.bg} shrink-0 cursor-pointer flex items-center justify-center transition`;
+        wrap.style.outline = idx === currentPic ? '2px solid var(--mp-brand)' : 'none';
+        wrap.style.outlineOffset = '2px';
+        wrap.onclick = () => {
+          currentPic = idx;
+          updateGalleryStage();
+          renderThumbs();
+        };
+
+        const check = document.createElement('button');
+        check.className = 'absolute -top-1 -right-1 w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold border border-white';
+        check.style.background = item.selected ? '#165DFF' : 'rgba(15,23,42,0.55)';
+        check.style.color = '#fff';
+        check.textContent = item.selected ? '✓' : '';
+        check.onclick = (e) => {
+          e.stopPropagation();
+          item.selected = !item.selected;
+          renderThumbs();
+          updateSelectedCount();
+        };
+        wrap.appendChild(check);
+        strip.appendChild(wrap);
+      });
+      updateSelectedCount();
+    }
+
+    function updateGalleryStage() {
+      const item = GALLERY_ITEMS[currentPic];
+      const stage = document.getElementById('gallery-stage');
+      stage.className = `relative h-[240px] bg-gradient-to-br ${item.bg} flex items-center justify-center transition-all`;
+      document.getElementById('gallery-counter').textContent = `${currentPic + 1} / ${GALLERY_ITEMS.length}`;
+      document.getElementById('gallery-caption').textContent = item.title;
+    }
+
+    function updateSelectedCount() {
+      const cnt = GALLERY_ITEMS.filter(i => i.selected).length;
+      document.getElementById('sel-count').textContent = cnt;
+      document.getElementById('save-pics-label').textContent = cnt ? `保存已选 ${cnt} 张原图` : '请至少选择 1 张';
+    }
+
+    function toggleSelectAll() {
+      const allSel = GALLERY_ITEMS.every(i => i.selected);
+      GALLERY_ITEMS.forEach(i => i.selected = !allSel);
+      renderThumbs();
+    }
+
+    function saveSelectedPics() {
+      const cnt = GALLERY_ITEMS.filter(i => i.selected).length;
+      if (!cnt) return showToast('请先勾选要保存的图片');
+      showToast(`正在保存 ${cnt} 张无水印原图到相册...`);
+    }
+
+    function toggleFav() {
+      isFav = !isFav;
+      const icon = document.getElementById('fav-icon');
+      const text = document.getElementById('fav-text');
+      const btn = document.getElementById('fav-btn');
+      icon.setAttribute('fill', isFav ? '#F59E0B' : 'none');
+      btn.style.color = isFav ? '#F59E0B' : 'var(--mp-text-2)';
+      text.textContent = isFav ? '已收藏' : '收藏';
+      showToast(isFav ? '已加入素材库收藏' : '已取消收藏');
+    }
+
+    function simulateDownload() {
+      if (downloading) return;
+      downloading = true;
+      const label = document.getElementById('save-video-label');
+      let p = 0;
+      const timer = setInterval(() => {
+        p += 25;
+        if (p < 100) {
+          label.textContent = `正在保存 ${p}%...`;
+        } else {
+          clearInterval(timer);
+          label.textContent = '已保存到相册 ✓';
+          showToast('无水印原片已存入手机相册');
+          setTimeout(() => {
+            label.textContent = '保存无水印视频到相册';
+            downloading = false;
+          }, 1600);
+        }
+      }, 260);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('wx-toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 1800);
+    }
+
+    renderThumbs();
+    setMpTheme('light');
+    setView('video');
+  </script>
+</body>
+</html>

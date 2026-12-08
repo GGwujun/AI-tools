@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>模块 1：首页（pages/home/home）高保真 UI 稿 · 日间/夜间双色系</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    /* ========== 小程序内部双色系 Design Tokens ========== */
+    .phone-screen[data-theme="light"] {
+      --mp-bg: #F4F6FA;
+      --mp-glow: radial-gradient(110% 65% at 50% -10%, rgba(22, 93, 255, 0.14) 0%, rgba(22, 93, 255, 0.03) 55%, rgba(244, 246, 250, 0) 100%);
+      --mp-card: #FFFFFF;
+      --mp-card-border: rgba(15, 23, 42, 0.06);
+      --mp-card-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+      --mp-well: #F8FAFC;
+      --mp-well-focus: #FFFFFF;
+      --mp-well-border: #E2E8F0;
+      --mp-divider: #F1F5F9;
+      --mp-text: #0F172A;
+      --mp-text-2: #475569;
+      --mp-text-3: #94A3B8;
+      --mp-brand: #165DFF;
+      --mp-brand-grad: linear-gradient(135deg, #2B7AFF 0%, #165DFF 100%);
+      --mp-brand-shadow: 0 8px 18px rgba(22, 93, 255, 0.24);
+      --mp-brand-soft: #EEF4FF;
+      --mp-tabbar: rgba(255, 255, 255, 0.94);
+      --mp-tabbar-border: rgba(226, 232, 240, 0.85);
+      --mp-capsule-bg: rgba(255, 255, 255, 0.72);
+      --mp-capsule-border: rgba(15, 23, 42, 0.12);
+      --mp-capsule-div: rgba(15, 23, 42, 0.16);
+      --mp-clip-bg: #0F172A;
+      --mp-clip-text: #FFFFFF;
+      --mp-clip-sub: rgba(255, 255, 255, 0.65);
+      --mp-hover: #F8FAFC;
+      --mp-sheet-bg: #FFFFFF;
+      --mp-handle: #E2E8F0;
+      --mp-indicator: rgba(15, 23, 42, 0.82);
+
+      /* 平台/工具柔色底盘（日间） */
+      --t-indigo-bg: #EEF2FF; --t-indigo-fg: #4F46E5;
+      --t-orange-bg: #FFF7ED; --t-orange-fg: #EA580C;
+      --t-blue-bg:   #EFF6FF; --t-blue-fg:   #2563EB;
+      --t-red-bg:    #FEF2F2; --t-red-fg:    #DC2626;
+      --t-green-bg:  #ECFDF5; --t-green-fg:  #059669;
+      --t-purple-bg: #F5F3FF; --t-purple-fg: #7C3AED;
+      --t-amber-bg:  #FEFCE8; --t-amber-fg:  #CA8A04;
+      --t-sky-bg:    #F0F9FF; --t-sky-fg:    #0284C7;
+      --t-rose-bg:   #FFF1F2; --t-rose-fg:   #E11D48;
+      --t-slate-bg:  #F1F5F9; --t-slate-fg:  #475569;
+    }
+
+    .phone-screen[data-theme="dark"] {
+      --mp-bg: #0B0F19;
+      --mp-glow: radial-gradient(110% 65% at 50% -10%, rgba(59, 130, 246, 0.22) 0%, rgba(59, 130, 246, 0.04) 55%, rgba(11, 15, 25, 0) 100%);
+      --mp-card: #151B2B;
+      --mp-card-border: rgba(255, 255, 255, 0.07);
+      --mp-card-shadow: 0 8px 28px rgba(0, 0, 0, 0.32);
+      --mp-well: #0E1422;
+      --mp-well-focus: #111827;
+      --mp-well-border: rgba(255, 255, 255, 0.1);
+      --mp-divider: rgba(255, 255, 255, 0.06);
+      --mp-text: #F1F5F9;
+      --mp-text-2: #94A3B8;
+      --mp-text-3: #64748B;
+      --mp-brand: #4C8DFF;
+      --mp-brand-grad: linear-gradient(135deg, #4C8DFF 0%, #2563EB 100%);
+      --mp-brand-shadow: 0 8px 22px rgba(37, 99, 235, 0.36);
+      --mp-brand-soft: rgba(59, 130, 246, 0.16);
+      --mp-tabbar: rgba(21, 27, 43, 0.92);
+      --mp-tabbar-border: rgba(255, 255, 255, 0.07);
+      --mp-capsule-bg: rgba(255, 255, 255, 0.08);
+      --mp-capsule-border: rgba(255, 255, 255, 0.14);
+      --mp-capsule-div: rgba(255, 255, 255, 0.18);
+      --mp-clip-bg: #1E293B;
+      --mp-clip-text: #F8FAFC;
+      --mp-clip-sub: rgba(248, 250, 252, 0.62);
+      --mp-hover: rgba(255, 255, 255, 0.04);
+      --mp-sheet-bg: #151B2B;
+      --mp-handle: rgba(255, 255, 255, 0.18);
+      --mp-indicator: rgba(248, 250, 252, 0.78);
+
+      /* 平台/工具柔色底盘（夜间低饱和通透态） */
+      --t-indigo-bg: rgba(99, 102, 241, 0.16); --t-indigo-fg: #818CF8;
+      --t-orange-bg: rgba(249, 115, 22, 0.16); --t-orange-fg: #FB923C;
+      --t-blue-bg:   rgba(59, 130, 246, 0.16); --t-blue-fg:   #60A5FA;
+      --t-red-bg:    rgba(239, 68, 68, 0.16);  --t-red-fg:    #F87171;
+      --t-green-bg:  rgba(16, 185, 129, 0.16); --t-green-fg:  #34D399;
+      --t-purple-bg: rgba(139, 92, 246, 0.16); --t-purple-fg: #A78BFA;
+      --t-amber-bg:  rgba(234, 179, 8, 0.16);  --t-amber-fg:  #FACC15;
+      --t-sky-bg:    rgba(14, 165, 233, 0.16); --t-sky-fg:    #38BDF8;
+      --t-rose-bg:   rgba(244, 63, 94, 0.16);  --t-rose-fg:   #FB7185;
+      --t-slate-bg:  rgba(148, 163, 184, 0.14);--t-slate-fg:  #CBD5E1;
+    }
+
+    .phone-frame {
+      width: 390px;
+      height: 844px;
+      border-radius: 48px;
+      background: #111318;
+      padding: 10px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.30), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .phone-screen {
+      width: 100%;
+      height: 100%;
+      border-radius: 38px;
+      background: var(--mp-glow), var(--mp-bg);
+      color: var(--mp-text);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      transition: background 0.25s ease, color 0.25s ease;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    .screen-scroll {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .screen-scroll::-webkit-scrollbar { display: none; }
+
+    .wx-capsule {
+      width: 87px;
+      height: 32px;
+      border-radius: 999px;
+      background: var(--mp-capsule-bg);
+      border: 0.5px solid var(--mp-capsule-border);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: space-evenly;
+    }
+    .wx-capsule-div { width: 0.5px; height: 16px; background: var(--mp-capsule-div); }
+
+    .mp-card {
+      background: var(--mp-card);
+      border-radius: 20px;
+      border: 1px solid var(--mp-card-border);
+      box-shadow: var(--mp-card-shadow);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+    .mp-well {
+      background: var(--mp-well);
+      border: 1px solid var(--mp-well-border);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .mp-well:focus-within {
+      background: var(--mp-well-focus);
+      border-color: var(--mp-brand);
+    }
+    .mp-btn-primary {
+      background: var(--mp-brand-grad);
+      box-shadow: var(--mp-brand-shadow);
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    .mp-btn-primary:active { transform: scale(0.985); opacity: 0.92; }
+
+    .mp-tabbar {
+      background: var(--mp-tabbar);
+      border-top: 1px solid var(--mp-tabbar-border);
+      backdrop-filter: blur(12px);
+    }
+    .mp-row-hover:hover { background: var(--mp-hover); }
+    .pressable { transition: transform 0.12s ease, opacity 0.12s ease; }
+    .pressable:active { transform: scale(0.97); opacity: 0.82; }
+
+    .clipboard-bar { animation: slideDown 0.26s cubic-bezier(0.16, 1, 0.3, 1); }
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .sheet-backdrop { background: rgba(2, 6, 23, 0.54); backdrop-filter: blur(2px); }
+    .toast-pill { animation: fadePop 0.2s ease; }
+    @keyframes fadePop {
+      from { opacity: 0; transform: translate(-50%, 6px) scale(0.96); }
+      to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-4 sm:p-6">
+  <div class="max-w-6xl mx-auto flex flex-col lg:flex-row gap-6 items-start justify-center">
+
+    <!-- 左侧：高保真手机画框 + 控制器 -->
+    <div class="w-full lg:w-auto flex flex-col items-center gap-3">
+
+      <!-- 日间 / 夜间主题切换 + 业务状态切换 -->
+      <div class="w-full max-w-[390px] space-y-2">
+        <div class="flex items-center justify-between gap-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-1.5 text-xs">
+          <span class="pl-2 font-semibold text-[var(--muted-foreground)]">小程序色系</span>
+          <div class="flex items-center gap-1">
+            <button onclick="setMpTheme('light')" id="theme-light" class="flex items-center gap-1.5 py-1.5 px-3 rounded-lg font-medium transition">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>
+              <span>日间模式</span>
+            </button>
+            <button onclick="setMpTheme('dark')" id="theme-dark" class="flex items-center gap-1.5 py-1.5 px-3 rounded-lg font-medium transition">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+              <span>夜间模式</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-1 bg-[var(--card)] border border-[var(--border)] rounded-xl p-1.5 text-xs">
+          <button onclick="setPreset('returning')" id="btn-returning" class="preset-btn flex-1 py-1.5 px-2 rounded-lg font-medium transition">老用户态</button>
+          <button onclick="setPreset('newuser')" id="btn-newuser" class="preset-btn flex-1 py-1.5 px-2 rounded-lg font-medium transition">新用户态</button>
+          <button onclick="setPreset('clipboard')" id="btn-clipboard" class="preset-btn flex-1 py-1.5 px-2 rounded-lg font-medium transition">剪贴板触发</button>
+          <button onclick="setPreset('batch')" id="btn-batch" class="preset-btn flex-1 py-1.5 px-2 rounded-lg font-medium transition">多链接批量</button>
+        </div>
+      </div>
+
+      <!-- 390x844 iPhone + 微信小程序画框 -->
+      <div class="phone-frame">
+        <div id="phone-screen" class="phone-screen" data-theme="light">
+
+          <!-- iOS 状态栏 + 灵动岛 -->
+          <div class="h-[48px] px-6 pt-2 flex items-center justify-between shrink-0 relative z-20 select-none" style="color: var(--mp-text);">
+            <span class="text-[14px] font-semibold tracking-tight">09:41</span>
+            <div class="w-[104px] h-[28px] bg-[#05070B] rounded-full absolute left-1/2 -translate-x-1/2 top-[10px]"></div>
+            <div class="flex items-center gap-1.5">
+              <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13" y="0" width="3" height="11" rx="1"/></svg>
+              <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 8.8a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8zm-3.2-2a4.8 4.8 0 0 1 6.4 0l-1 1.1a3.2 3.2 0 0 0-4.4 0l-1-1.1zm-2.6-2.6a8.5 8.5 0 0 1 11.6 0l-1 1.1a7 7 0 0 0-9.6 0l-1-1.1z"/></svg>
+              <div class="w-[22px] h-[11px] rounded-[3px] p-[1.5px] flex items-center" style="border: 1px solid currentColor; opacity: 0.85;">
+                <div class="w-full h-full rounded-[1.5px]" style="background: currentColor;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 微信小程序导航栏 -->
+          <div class="h-[44px] px-4 flex items-center justify-between shrink-0 relative z-20">
+            <div class="flex items-center gap-2">
+              <div class="w-7 h-7 rounded-[9px] flex items-center justify-center shadow-sm" style="background: var(--mp-brand-grad);">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M5 19h14"/>
+                </svg>
+              </div>
+              <span class="text-[17px] font-bold tracking-tight" style="color: var(--mp-text);">无水印助手</span>
+            </div>
+            <!-- 微信胶囊 -->
+            <div class="wx-capsule" style="color: var(--mp-text);">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2.4"/><circle cx="19" cy="12" r="2"/></svg>
+              <div class="wx-capsule-div"></div>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>
+            </div>
+          </div>
+
+          <!-- 主内容滚动区 -->
+          <div class="screen-scroll px-4 pb-6 pt-2 space-y-3.5">
+
+            <!-- 剪贴板智能识别浮条 -->
+            <div id="clipboard-banner" class="hidden clipboard-bar rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2.5 shadow-lg" style="background: var(--mp-clip-bg); color: var(--mp-clip-text); border: 1px solid var(--mp-card-border);">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-7 h-7 rounded-full flex items-center justify-center shrink-0" style="background: rgba(59,130,246,0.22); color: #60A5FA;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[12px] font-semibold leading-tight">检测到剪贴板中的抖音链接</div>
+                  <div class="text-[11px] truncate" style="color: var(--mp-clip-sub);">https://v.douyin.com/iY8kP2m/...</div>
+                </div>
+              </div>
+              <button onclick="applyClipboard()" class="shrink-0 text-white text-[12px] font-semibold px-3 py-1.5 rounded-full pressable" style="background: var(--mp-brand);">
+                一键解析
+              </button>
+            </div>
+
+            <!-- Hero 解析主卡片 -->
+            <div class="mp-card p-4">
+              <div class="flex items-start justify-between gap-2 mb-3">
+                <div>
+                  <h1 class="text-[19px] font-bold tracking-tight leading-snug" style="color: var(--mp-text);">粘贴链接，提取无水印原片</h1>
+                  <p class="text-[12px] mt-0.5" style="color: var(--mp-text-2);">支持视频、图集原图与文案一键保存</p>
+                </div>
+                <button onclick="showToast('进入「批量解析」页面')" class="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[12px] font-semibold pressable" style="background: var(--mp-brand-soft); color: var(--mp-brand);">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="3" y="10" width="18" height="4" rx="1"/><rect x="3" y="16" width="12" height="4" rx="1"/></svg>
+                  <span>批量</span>
+                </button>
+              </div>
+
+              <!-- 输入区（内凹槽） -->
+              <div class="mp-well rounded-2xl p-3">
+                <textarea
+                  id="link-input"
+                  rows="3"
+                  oninput="handleInputChange()"
+                  placeholder="粘贴抖音、小红书、快手、B站等分享口令或链接，支持多条换行批量解析…"
+                  class="w-full bg-transparent resize-none outline-none text-[13px] leading-relaxed"
+                  style="color: var(--mp-text);"
+                ></textarea>
+
+                <!-- 输入区底栏 -->
+                <div class="flex items-center justify-between pt-2 mt-1" style="border-top: 1px solid var(--mp-divider);">
+                  <div id="detect-badge" class="flex items-center gap-1.5 text-[11px]" style="color: var(--mp-text-3);">
+                    <span class="w-1.5 h-1.5 rounded-full" style="background: var(--mp-text-3);"></span>
+                    <span>自动识别平台与链接数</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button id="clear-btn" onclick="clearInput()" class="hidden text-[12px] px-2 py-1 rounded-lg pressable" style="color: var(--mp-text-2);">清空</button>
+                    <button onclick="pasteDemo()" class="flex items-center gap-1 text-[12px] font-semibold px-2.5 py-1 rounded-lg pressable" style="background: var(--mp-brand-soft); color: var(--mp-brand);">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+                      <span>粘贴</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 主 CTA 按钮 -->
+              <button id="parse-cta" onclick="triggerParse()" class="mp-btn-primary w-full h-[46px] mt-3 rounded-2xl text-white text-[15px] font-semibold flex items-center justify-center gap-1.5">
+                <span id="parse-cta-text">立即无水印解析</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M5 12h14m-6-6l6 6-6 6"/></svg>
+              </button>
+
+              <!-- 精简平台徽标条 -->
+              <div class="mt-3 pt-2.5 flex items-center justify-between gap-2" style="border-top: 1px solid var(--mp-divider);">
+                <div class="flex items-center gap-1.5 overflow-hidden">
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-medium" style="background: var(--t-slate-bg); color: var(--t-slate-fg);">抖音</span>
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-medium" style="background: var(--t-rose-bg); color: var(--t-rose-fg);">小红书</span>
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-medium" style="background: var(--t-orange-bg); color: var(--t-orange-fg);">快手</span>
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-medium" style="background: var(--t-blue-bg); color: var(--t-blue-fg);">B站</span>
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-medium" style="background: var(--t-amber-bg); color: var(--t-amber-fg);">微博</span>
+                </div>
+                <button onclick="togglePlatformSheet(true)" class="shrink-0 text-[11px] font-medium flex items-center gap-0.5 pressable" style="color: var(--mp-text-2);">
+                  <span>共 7 平台</span>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- 常用工具（满 8 格 4×2） -->
+            <div class="mp-card p-4">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-1.5">
+                  <h2 class="text-[15px] font-bold" style="color: var(--mp-text);">常用工具</h2>
+                  <span class="text-[11px]" style="color: var(--mp-text-3);">免费即用</span>
+                </div>
+                <button onclick="showToast('切换至「工具箱」Tab（40+ 工具）')" class="text-[12px] font-medium flex items-center gap-0.5 pressable" style="color: var(--mp-brand);">
+                  <span>全部 40+</span>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+                </button>
+              </div>
+
+              <div class="grid grid-cols-4 gap-y-3.5 gap-x-2">
+                <button onclick="showToast('打开：音频提取')" class="flex flex-col items-center gap-1.5 pressable">
+                  <div class="w-11 h-11 rounded-[14px] flex items-center justify-center" style="background: var(--t-indigo-bg); color: var(--t-indigo-fg);">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                  </div>
+                  <span class="text-[12px] font-medium" style="color: var(--mp-text-2);">音频提取</span>
+                </button>
+                <button onclick="showToast('打开：视频压缩')" class="flex flex-col items-center gap-1.5 pressable">
+                  <div class="w-11 h-11 rounded-[14px] flex items-center justify-center" style="background: var(--t-orange-bg); color: var(--t-orange-fg);">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>
+                  </div>
+                  <span class="text-[12px] font-medium" style="color: var(--mp-text-2);">视频压缩</span>
+                </button>
+                <button onclick="showToast('打开：视频转竖屏')" class="flex flex-col items-center gap-1.5 pressable">
+                  <div class="w-11 h-11 rounded-[14px] flex items-center justify-center" style="background: var(--t-blue-bg); color: var(--t-blue-fg);">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+                  </div>
+                  <span class="text-[12px] font-medium" style="color: var(--mp-text-2);">转竖屏</span>
+                </button>
+                <button onclick="showToast('打开：视频加字幕')" class="flex flex-col items-center gap-1.5 pressable">
+                  <div class="w-11 h-11 rounded-[14px] flex items-center justify-center" style="background: var(--t-red-bg); color: var(--t-red-fg);">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 15h4M15 15h2M7 11h2M13 11h4"/></svg>
+                  </div>
+                  <span class="text-[12px] font-medium" style="color: var(--mp-text-2);">加字幕</span>
+                </button>
+                <button onclick="showToast('打开：九宫格切图')" class="flex flex-col items-center gap-1.5 pressable">
+                  <div class="w-11 h-11 rounded-[14px] flex items-center justify-center" style="background: var(--t-green-bg); color: var(--t-green-fg);">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>
+                  </div>
+                  <span class="text-[12px] font-medium" style="color: var(--mp-text-2);">九宫格</span>
+                </button>
+                <button onclick="showToast('打开：图片拼接')" class="flex flex-col items-center gap-1.5 pressable">
+                  <div class="w-11 h-11 rounded-[14px] flex items-center justify-center" style="background: var(--t-purple-bg); color: var(--t-purple-fg);">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="8" rx="1.5"/><rect x="4" y="13" width="16" height="8" rx="1.5"/></svg>
+                  </div>
+                  <span class="text-[12px] font-medium" style="color: var(--mp-text-2);">拼长图</span>
+                </button>
+                <button onclick="showToast('打开：今日油价')" class="flex flex-col items-center gap-1.5 pressable">
+                  <div class="w-11 h-11 rounded-[14px] flex items-center justify-center" style="background: var(--t-amber-bg); color: var(--t-amber-fg);">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 22V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/><path d="M15 10h2a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2v0"/><path d="M7 10h4"/><path d="M2 22h14"/></svg>
+                  </div>
+                  <span class="text-[12px] font-medium" style="color: var(--mp-text-2);">今日油价</span>
+                </button>
+                <button onclick="showToast('打开：提词器')" class="flex flex-col items-center gap-1.5 pressable">
+                  <div class="w-11 h-11 rounded-[14px] flex items-center justify-center" style="background: var(--t-sky-bg); color: var(--t-sky-fg);">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h12M4 18h8"/></svg>
+                  </div>
+                  <span class="text-[12px] font-medium" style="color: var(--mp-text-2);">提词器</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 最近解析（老用户态） -->
+            <div id="section-recent" class="mp-card p-4">
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="text-[15px] font-bold" style="color: var(--mp-text);">最近解析</h2>
+                <button onclick="showToast('切换至「素材库」Tab')" class="text-[12px] font-medium flex items-center gap-0.5 pressable" style="color: var(--mp-text-2);">
+                  <span>素材库</span>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+                </button>
+              </div>
+
+              <div class="space-y-2.5">
+                <div onclick="showToast('打开解析结果：川西秋色航拍')" class="mp-row-hover flex items-center gap-3 p-2 -mx-2 rounded-2xl cursor-pointer pressable">
+                  <div class="w-[54px] h-[54px] rounded-xl bg-gradient-to-br from-[#0EA5E9] to-[#2563EB] shrink-0 relative overflow-hidden flex items-center justify-center">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="white"><polygon points="8,5 19,12 8,19"/></svg>
+                    <span class="absolute bottom-1 right-1 text-[9px] bg-black/55 text-white px-1 rounded">00:42</span>
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <div class="text-[13px] font-semibold truncate" style="color: var(--mp-text);">川西秋色航拍延时 4K 原片无水印素材</div>
+                    <div class="flex items-center gap-1.5 mt-1">
+                      <span class="text-[10px] font-medium px-1.5 py-0.5 rounded" style="background: var(--t-slate-bg); color: var(--t-slate-fg);">抖音</span>
+                      <span class="text-[11px]" style="color: var(--mp-text-3);">12 分钟前 · 视频</span>
+                    </div>
+                  </div>
+                  <svg class="shrink-0" style="color: var(--mp-text-3);" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+                </div>
+
+                <div onclick="showToast('打开解析结果：京都咖啡馆胶片色调')" class="mp-row-hover flex items-center gap-3 p-2 -mx-2 rounded-2xl cursor-pointer pressable">
+                  <div class="w-[54px] h-[54px] rounded-xl bg-gradient-to-br from-[#FB7185] to-[#E11D48] shrink-0 relative overflow-hidden flex items-center justify-center">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                    <span class="absolute bottom-1 right-1 text-[9px] bg-black/55 text-white px-1 rounded">9图</span>
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <div class="text-[13px] font-semibold truncate" style="color: var(--mp-text);">京都小众咖啡馆胶片色调调色参数分享</div>
+                    <div class="flex items-center gap-1.5 mt-1">
+                      <span class="text-[10px] font-medium px-1.5 py-0.5 rounded" style="background: var(--t-rose-bg); color: var(--t-rose-fg);">小红书</span>
+                      <span class="text-[11px]" style="color: var(--mp-text-3);">2 小时前 · 图集</span>
+                    </div>
+                  </div>
+                  <svg class="shrink-0" style="color: var(--mp-text-3);" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3 步上手引导（仅新用户态） -->
+            <div id="section-onboarding" class="hidden mp-card p-4">
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="text-[15px] font-bold" style="color: var(--mp-text);">3 步保存无水印原片</h2>
+                <button onclick="pasteDemo()" class="text-[12px] font-medium pressable" style="color: var(--mp-brand);">试一条示例</button>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <div class="rounded-2xl p-3 text-center" style="background: var(--mp-well);">
+                  <div class="w-7 h-7 mx-auto rounded-full text-[12px] font-bold flex items-center justify-center" style="background: var(--mp-brand-soft); color: var(--mp-brand);">1</div>
+                  <div class="text-[12px] font-semibold mt-2" style="color: var(--mp-text);">复制链接</div>
+                  <div class="text-[10px] mt-0.5" style="color: var(--mp-text-3);">在原 App 点分享</div>
+                </div>
+                <div class="rounded-2xl p-3 text-center" style="background: var(--mp-well);">
+                  <div class="w-7 h-7 mx-auto rounded-full text-[12px] font-bold flex items-center justify-center" style="background: var(--mp-brand-soft); color: var(--mp-brand);">2</div>
+                  <div class="text-[12px] font-semibold mt-2" style="color: var(--mp-text);">粘贴解析</div>
+                  <div class="text-[10px] mt-0.5" style="color: var(--mp-text-3);">自动识别平台</div>
+                </div>
+                <div class="rounded-2xl p-3 text-center" style="background: var(--mp-well);">
+                  <div class="w-7 h-7 mx-auto rounded-full text-[12px] font-bold flex items-center justify-center" style="background: var(--mp-brand-soft); color: var(--mp-brand);">3</div>
+                  <div class="text-[12px] font-semibold mt-2" style="color: var(--mp-text);">存至相册</div>
+                  <div class="text-[10px] mt-0.5" style="color: var(--mp-text-3);">原画质无水印</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 常见问题 -->
+            <div class="mp-card px-4 py-1">
+              <div class="py-3 cursor-pointer" onclick="toggleFaq(0)">
+                <div class="flex items-center justify-between">
+                  <span class="text-[13px] font-medium" style="color: var(--mp-text);">解析失败或链接失效怎么办？</span>
+                  <svg id="faq-icon-0" class="transition-transform" style="color: var(--mp-text-3);" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+                </div>
+                <p id="faq-body-0" class="hidden text-[12px] leading-relaxed mt-2" style="color: var(--mp-text-2);">
+                  请确认复制的是完整分享口令。部分平台直链有时效性，解析后建议尽快保存；偶发失败可稍后重试。
+                </p>
+              </div>
+              <div class="py-3 cursor-pointer" style="border-top: 1px solid var(--mp-divider);" onclick="toggleFaq(1)">
+                <div class="flex items-center justify-between">
+                  <span class="text-[13px] font-medium" style="color: var(--mp-text);">视频保存不到手机相册？</span>
+                  <svg id="faq-icon-1" class="transition-transform" style="color: var(--mp-text-3);" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+                </div>
+                <p id="faq-body-1" class="hidden text-[12px] leading-relaxed mt-2" style="color: var(--mp-text-2);">
+                  首次保存需允许「添加到相册」权限；若视频体积较大，可复制无水印直链在手机浏览器中下载。
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 底部 TabBar -->
+          <div class="mp-tabbar h-[80px] px-4 pt-2 pb-5 grid grid-cols-4 shrink-0 relative z-20">
+            <button class="flex flex-col items-center gap-1" style="color: var(--mp-brand);">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l8.5 7.2a1 1 0 0 1 .35.76V20a1 1 0 0 1-1 1h-5.35a.5.5 0 0 1-.5-.5v-5a2 2 0 0 0-4 0v5a.5.5 0 0 1-.5.5H4.15a1 1 0 0 1-1-1v-9.04a1 1 0 0 1 .35-.76L12 3z"/></svg>
+              <span class="text-[10px] font-semibold">首页</span>
+            </button>
+            <button onclick="showToast('切换至：素材库')" class="flex flex-col items-center gap-1" style="color: var(--mp-text-3);">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              <span class="text-[10px] font-medium">素材库</span>
+            </button>
+            <button onclick="showToast('切换至：工具箱')" class="flex flex-col items-center gap-1" style="color: var(--mp-text-3);">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+              <span class="text-[10px] font-medium">工具箱</span>
+            </button>
+            <button onclick="showToast('切换至：我的')" class="flex flex-col items-center gap-1" style="color: var(--mp-text-3);">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.6-3.6 4.4-5 8-5s6.4 1.4 8 5"/></svg>
+              <span class="text-[10px] font-medium">我的</span>
+            </button>
+            <div class="w-[126px] h-[4.5px] rounded-full absolute bottom-[7px] left-1/2 -translate-x-1/2" style="background: var(--mp-indicator);"></div>
+          </div>
+
+          <!-- 支持平台半屏弹窗 -->
+          <div id="platform-sheet" class="hidden absolute inset-0 z-30 flex flex-col justify-end sheet-backdrop" onclick="togglePlatformSheet(false)">
+            <div class="rounded-t-[26px] p-5 pb-8 space-y-4" style="background: var(--mp-sheet-bg); border-top: 1px solid var(--mp-card-border);" onclick="event.stopPropagation()">
+              <div class="w-9 h-1 rounded-full mx-auto" style="background: var(--mp-handle);"></div>
+              <div class="flex items-center justify-between">
+                <h3 class="text-[16px] font-bold" style="color: var(--mp-text);">支持解析的 7 大平台</h3>
+                <button onclick="togglePlatformSheet(false)" class="text-[12px]" style="color: var(--mp-text-2);">关闭</button>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5 text-[12px]">
+                <div class="p-3 rounded-xl flex items-center justify-between" style="background: var(--mp-well);"><span class="font-semibold" style="color: var(--mp-text);">抖音</span><span class="text-[11px]" style="color: var(--mp-text-2);">视频 / 图集</span></div>
+                <div class="p-3 rounded-xl flex items-center justify-between" style="background: var(--mp-well);"><span class="font-semibold" style="color: var(--mp-text);">小红书</span><span class="text-[11px]" style="color: var(--mp-text-2);">视频 / 实况 / 图集</span></div>
+                <div class="p-3 rounded-xl flex items-center justify-between" style="background: var(--mp-well);"><span class="font-semibold" style="color: var(--mp-text);">快手</span><span class="text-[11px]" style="color: var(--mp-text-2);">视频 / 图集</span></div>
+                <div class="p-3 rounded-xl flex items-center justify-between" style="background: var(--mp-well);"><span class="font-semibold" style="color: var(--mp-text);">B 站</span><span class="text-[11px]" style="color: var(--mp-text-2);">高清视频 / 封面</span></div>
+                <div class="p-3 rounded-xl flex items-center justify-between" style="background: var(--mp-well);"><span class="font-semibold" style="color: var(--mp-text);">微博</span><span class="text-[11px]" style="color: var(--mp-text-2);">视频 / 动图</span></div>
+                <div class="p-3 rounded-xl flex items-center justify-between" style="background: var(--mp-well);"><span class="font-semibold" style="color: var(--mp-text);">TikTok</span><span class="text-[11px]" style="color: var(--mp-text-2);">无水印视频</span></div>
+                <div class="p-3 rounded-xl flex items-center justify-between col-span-2" style="background: var(--mp-well);"><span class="font-semibold" style="color: var(--mp-text);">微信视频号</span><span class="text-[11px]" style="color: var(--mp-text-2);">分享链接解析</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 模拟微信 Toast -->
+          <div id="wx-toast" class="hidden toast-pill absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-40 bg-[#0F172A]/92 text-white text-[12px] font-medium px-4 py-2.5 rounded-xl shadow-xl whitespace-nowrap border border-white/10"></div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- 右侧：日间 / 夜间双色系 Token 规范与落地说明 -->
+    <div class="flex-1 min-w-0 w-full space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">Design System v2 · 双色系规范</span>
+            <h2 class="text-lg font-bold mt-0.5">日间 / 夜间双主题色板（原生跟随微信深色模式）</h2>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)]">theme.json + CSS Vars</span>
+        </div>
+
+        <!-- 双色系对照表 -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-2 pr-3 font-semibold">语义层级</th>
+                <th class="py-2 px-3 font-semibold">日间 Light</th>
+                <th class="py-2 px-3 font-semibold">夜间 Dark</th>
+                <th class="py-2 pl-3 font-semibold">设计意图</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[var(--border)]">
+              <tr>
+                <td class="py-2.5 pr-3 font-medium">画布背景</td>
+                <td class="py-2.5 px-3"><span class="inline-flex items-center gap-1.5 font-mono"><i class="w-3.5 h-3.5 rounded border border-black/15 inline-block bg-[#F4F6FA]"></i>#F4F6FA</span></td>
+                <td class="py-2.5 px-3"><span class="inline-flex items-center gap-1.5 font-mono"><i class="w-3.5 h-3.5 rounded border border-white/20 inline-block bg-[#0B0F19]"></i>#0B0F19</span></td>
+                <td class="py-2.5 pl-3 text-[var(--muted-foreground)]">深蓝炭黑替代纯黑，减轻 OLED 拖影与眩光</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-3 font-medium">卡片表面</td>
+                <td class="py-2.5 px-3"><span class="inline-flex items-center gap-1.5 font-mono"><i class="w-3.5 h-3.5 rounded border border-black/15 inline-block bg-[#FFFFFF]"></i>#FFFFFF</span></td>
+                <td class="py-2.5 px-3"><span class="inline-flex items-center gap-1.5 font-mono"><i class="w-3.5 h-3.5 rounded border border-white/20 inline-block bg-[#151B2B]"></i>#151B2B</span></td>
+                <td class="py-2.5 pl-3 text-[var(--muted-foreground)]">夜间通过亮度微抬升 + 7% 白描边区分层级</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-3 font-medium">内凹输入槽</td>
+                <td class="py-2.5 px-3"><span class="inline-flex items-center gap-1.5 font-mono"><i class="w-3.5 h-3.5 rounded border border-black/15 inline-block bg-[#F8FAFC]"></i>#F8FAFC</span></td>
+                <td class="py-2.5 px-3"><span class="inline-flex items-center gap-1.5 font-mono"><i class="w-3.5 h-3.5 rounded border border-white/20 inline-block bg-[#0E1422]"></i>#0E1422</span></td>
+                <td class="py-2.5 pl-3 text-[var(--muted-foreground)]">比卡片略深一档，形成自然可输入凹陷感</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-3 font-medium">品牌主色</td>
+                <td class="py-2.5 px-3"><span class="inline-flex items-center gap-1.5 font-mono"><i class="w-3.5 h-3.5 rounded inline-block bg-[#165DFF]"></i>#165DFF</span></td>
+                <td class="py-2.5 px-3"><span class="inline-flex items-center gap-1.5 font-mono"><i class="w-3.5 h-3.5 rounded inline-block bg-[#4C8DFF]"></i>#4C8DFF</span></td>
+                <td class="py-2.5 pl-3 text-[var(--muted-foreground)]">夜间提亮色阶，确保文字与按钮高对比度</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-3 font-medium">主/次文字</td>
+                <td class="py-2.5 px-3"><span class="inline-flex items-center gap-1.5 font-mono"><i class="w-3.5 h-3.5 rounded inline-block bg-[#0F172A]"></i>#0F172A</span></td>
+                <td class="py-2.5 px-3"><span class="inline-flex items-center gap-1.5 font-mono"><i class="w-3.5 h-3.5 rounded border border-black/15 inline-block bg-[#F1F5F9]"></i>#F1F5F9</span></td>
+                <td class="py-2.5 pl-3 text-[var(--muted-foreground)]">柔白替代 `#FFFFFF`，长时间阅读不刺眼</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-3 font-medium">图标底盘</td>
+                <td class="py-2.5 px-3 text-[var(--muted-foreground)]">浅粉彩实底（50 色阶）</td>
+                <td class="py-2.5 px-3 text-[var(--muted-foreground)]">16% 半透明彩底 + 400 亮图标</td>
+                <td class="py-2.5 pl-3 text-[var(--muted-foreground)]">避免夜间出现刺眼高饱和色块</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 微信小程序落地机制 -->
+        <div class="rounded-xl bg-[var(--background)] border border-[var(--border)] p-3.5 text-xs space-y-1.5">
+          <div class="font-semibold text-[var(--foreground)]">微信小程序双色系工程落地方式</div>
+          <p class="text-[var(--muted-foreground)] leading-relaxed">
+            1. `app.json` 开启 `"darkmode": true` 并配置 `"themeLocation": "theme.json"`，让导航栏、TabBar、下拉背景原生跟随微信深色模式。<br />
+            2. `app.wxss` 定义全局 CSS 变量（`page { --bg-page: ... }` 与 `@media (prefers-color-scheme: dark)` 覆写），并支持用户在「我的 → 外观设置」中手动切换 <strong>跟随系统 / 始终日间 / 始终夜间</strong>。
+          </p>
+        </div>
+      </div>
+
+      <!-- 首页改版摘要 -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-2.5">
+        <h3 class="text-sm font-bold">首页（`pages/home/home`）改版要点确认</h3>
+        <ul class="space-y-2 text-xs text-[var(--muted-foreground)] leading-relaxed">
+          <li>• <strong class="text-[var(--foreground)]">单一纯净解析卡</strong>：消除卡片套卡片，右上角放显式「批量」入口，输入槽底栏补齐「一键粘贴」与实时平台/链接数识别。</li>
+          <li>• <strong class="text-[var(--foreground)]">剪贴板非侵入浮条</strong>：识别到链接时顶部滑出浮条一键解析，不强制覆盖输入框。</li>
+          <li>• <strong class="text-[var(--foreground)]">精简平台条 + 满格 8 工具</strong>：支持平台折叠为徽标条 + 半屏详情；常用工具补齐 4×2 满格。</li>
+          <li>• <strong class="text-[var(--foreground)]">新老用户动态分区</strong>：无历史时展示「3 步引导」，有历史时直看「最近解析」；移除与 TabBar 重复的底部双卡。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SAMPLE_SINGLE = '8.96 abc:/ 复制打开抖音，看看【川西秋色航拍延时 4K】https://v.douyin.com/iY8kP2m/';
+    const SAMPLE_BATCH = 'https://v.douyin.com/iY8kP2m/\nhttps://www.xiaohongshu.com/explore/6712a9b000001\nhttps://www.bilibili.com/video/BV1xx411c7mD';
+
+    function setMpTheme(theme) {
+      document.getElementById('phone-screen').setAttribute('data-theme', theme);
+      ['light', 'dark'].forEach(t => {
+        const btn = document.getElementById('theme-' + t);
+        if (t === theme) {
+          btn.classList.add('bg-[var(--primary)]', 'text-[var(--primary-foreground)]');
+          btn.classList.remove('text-[var(--muted-foreground)]');
+        } else {
+          btn.classList.remove('bg-[var(--primary)]', 'text-[var(--primary-foreground)]');
+          btn.classList.add('text-[var(--muted-foreground)]');
+        }
+      });
+    }
+
+    function setPreset(mode) {
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.classList.remove('bg-[var(--primary)]', 'text-[var(--primary-foreground)]');
+        btn.classList.add('text-[var(--muted-foreground)]');
+      });
+      const active = document.getElementById('btn-' + mode);
+      if (active) {
+        active.classList.add('bg-[var(--primary)]', 'text-[var(--primary-foreground)]');
+        active.classList.remove('text-[var(--muted-foreground)]');
+      }
+
+      const input = document.getElementById('link-input');
+      const banner = document.getElementById('clipboard-banner');
+      const recent = document.getElementById('section-recent');
+      const onboarding = document.getElementById('section-onboarding');
+
+      banner.classList.add('hidden');
+      recent.classList.remove('hidden');
+      onboarding.classList.add('hidden');
+
+      if (mode === 'returning') {
+        input.value = '';
+      } else if (mode === 'newuser') {
+        input.value = '';
+        recent.classList.add('hidden');
+        onboarding.classList.remove('hidden');
+      } else if (mode === 'clipboard') {
+        input.value = '';
+        banner.classList.remove('hidden');
+      } else if (mode === 'batch') {
+        input.value = SAMPLE_BATCH;
+      }
+      handleInputChange();
+    }
+
+    function handleInputChange() {
+      const val = document.getElementById('link-input').value.trim();
+      const clearBtn = document.getElementById('clear-btn');
+      const badge = document.getElementById('detect-badge');
+      const ctaText = document.getElementById('parse-cta-text');
+
+      if (!val) {
+        clearBtn.classList.add('hidden');
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full" style="background: var(--mp-text-3);"></span><span>自动识别平台与链接数</span>';
+        ctaText.textContent = '立即无水印解析';
+        return;
+      }
+
+      clearBtn.classList.remove('hidden');
+      const urls = val.match(/https?:\/\/[^\s]+/g) || [];
+      if (urls.length > 1) {
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full" style="background: var(--mp-brand);"></span><span style="color: var(--mp-brand);" class="font-semibold">已识别 ${urls.length} 条链接 · 批量模式</span>`;
+        ctaText.textContent = `批量解析 ${urls.length} 条链接`;
+      } else if (val.includes('douyin')) {
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span><span class="text-[#10B981] font-semibold">已识别：抖音分享链接</span>';
+        ctaText.textContent = '立即解析抖音原片';
+      } else if (val.includes('xiaohongshu') || val.includes('xhslink')) {
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-[#F43F5E]"></span><span class="text-[#F43F5E] font-semibold">已识别：小红书链接</span>';
+        ctaText.textContent = '立即解析小红书内容';
+      } else if (val.includes('bilibili') || val.includes('b23.tv')) {
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-[#3B82F6]"></span><span class="text-[#3B82F6] font-semibold">已识别：B站链接</span>';
+        ctaText.textContent = '立即解析 B 站视频';
+      } else {
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-[#F59E0B]"></span><span class="text-[#F59E0B] font-medium">已输入内容，点击尝试解析</span>';
+        ctaText.textContent = '立即无水印解析';
+      }
+    }
+
+    function pasteDemo() {
+      document.getElementById('link-input').value = SAMPLE_SINGLE;
+      document.getElementById('clipboard-banner').classList.add('hidden');
+      handleInputChange();
+      showToast('已粘贴示例抖音口令');
+    }
+
+    function applyClipboard() {
+      document.getElementById('link-input').value = SAMPLE_SINGLE;
+      document.getElementById('clipboard-banner').classList.add('hidden');
+      handleInputChange();
+      showToast('已自动填入并开始解析...');
+    }
+
+    function clearInput() {
+      document.getElementById('link-input').value = '';
+      handleInputChange();
+    }
+
+    function triggerParse() {
+      const val = document.getElementById('link-input').value.trim();
+      if (!val) {
+        showToast('请先粘贴分享链接');
+        return;
+      }
+      const urls = val.match(/https?:\/\/[^\s]+/g) || [];
+      if (urls.length > 1) {
+        showToast(`跳转「批量解析页」处理 ${urls.length} 条链接`);
+      } else {
+        showToast('跳转「解析结果页」提取无水印原片');
+      }
+    }
+
+    function togglePlatformSheet(show) {
+      document.getElementById('platform-sheet').classList.toggle('hidden', !show);
+    }
+
+    function toggleFaq(idx) {
+      const body = document.getElementById('faq-body-' + idx);
+      const icon = document.getElementById('faq-icon-' + idx);
+      const isHidden = body.classList.contains('hidden');
+      body.classList.toggle('hidden', !isHidden);
+      icon.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('wx-toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 1800);
+    }
+
+    setMpTheme('dark');
+    setPreset('returning');
+  </script>
+</body>
+</html>

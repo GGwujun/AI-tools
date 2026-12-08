@@ -6,6 +6,7 @@ from app.api.models.APIResponseModel import ResponseModel, ErrorResponseModel  #
 
 # 爬虫/Crawler
 from crawlers.hybrid.hybrid_crawler import HybridCrawler  # 导入混合爬虫
+from app.api.overseas import should_route_parse_overseas, forward_hybrid_parse
 
 HybridCrawler = HybridCrawler()  # 实例化混合爬虫
 
@@ -40,8 +41,12 @@ async def hybrid_parsing_single_video(request: Request,
     url = "https://v.douyin.com/L4FJNR3/"
     """
     try:
-        # 解析视频/Parse video
-        data = await HybridCrawler.hybrid_parsing_single_video(url=url, minimal=minimal)
+        # 海外平台（TikTok / YouTube）自动路由到海外中转节点（如 204.152.221.172）
+        if should_route_parse_overseas(url, request):
+            data = await forward_hybrid_parse(url=url, minimal=minimal)
+        else:
+            # 解析视频/Parse video
+            data = await HybridCrawler.hybrid_parsing_single_video(url=url, minimal=minimal)
         # 返回数据/Return data
         return ResponseModel(code=200,
                              router=request.url.path,

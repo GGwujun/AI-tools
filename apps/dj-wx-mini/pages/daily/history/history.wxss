@@ -1,6 +1,6 @@
 .page {
   min-height: 100vh;
-  background: #f7f8fa;
+  background: var(--mp-bg);
 }
 
 .content {
@@ -25,7 +25,7 @@
   padding: 14rpx 20rpx;
   border-radius: 999rpx;
   background: rgba(255, 255, 255, 0.75);
-  color: #1565ff;
+  color: var(--mp-brand);
   font-size: 24rpx;
   font-weight: 600;
 }
@@ -37,13 +37,13 @@
 }
 
 .date-label {
-  color: #101828;
+  color: var(--mp-text);
   font-size: 40rpx;
   font-weight: 800;
 }
 
 .date-sub {
-  color: #667085;
+  color: var(--mp-text-2);
   font-size: 22rpx;
 }
 
@@ -52,9 +52,9 @@
   padding: 28rpx;
   margin-bottom: 24rpx;
   border-radius: 30rpx;
-  background: #fff;
+  background: var(--mp-card);
   box-shadow: 0 10rpx 28rpx rgba(16, 24, 40, 0.04);
-  border: 1rpx solid #eef2f6;
+  border: 1rpx solid var(--mp-well-border);
 }
 
 .card-head {
@@ -62,7 +62,7 @@
 }
 
 .card-title {
-  color: #101828;
+  color: var(--mp-text);
   font-size: 28rpx;
   font-weight: 700;
 }
@@ -72,7 +72,7 @@
   align-items: center;
   justify-content: center;
   gap: 18rpx;
-  color: #98a2b3;
+  color: var(--mp-text-3);
   font-size: 26rpx;
 }
 
@@ -117,8 +117,8 @@
   margin-right: 20rpx;
   padding: 8rpx 14rpx;
   border-radius: 12rpx;
-  background: #edf4ff;
-  color: #1565ff;
+  background: var(--mp-brand-soft);
+  color: var(--mp-brand);
   font-size: 24rpx;
   font-weight: 700;
   text-align: center;
@@ -130,7 +130,7 @@
 }
 
 .event-title {
-  color: #101828;
+  color: var(--mp-text);
   font-size: 26rpx;
   line-height: 1.7;
   font-weight: 600;
@@ -142,13 +142,13 @@
   -webkit-line-clamp: 2;
   overflow: hidden;
   margin-top: 6rpx;
-  color: #667085;
+  color: var(--mp-text-2);
   font-size: 22rpx;
   line-height: 1.6;
 }
 
 .source-note {
   margin-top: 18rpx;
-  color: #98a2b3;
+  color: var(--mp-text-3);
   font-size: 20rpx;
 }

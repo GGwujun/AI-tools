@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>模块 7：趣味日常与效率工具（16 页 / 3 大范式）· 高保真 UI 稿</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="number"] { -moz-appearance: textfield; }
+
+    /* ========== 全局双色系 Design Tokens v2 ========== */
+    .phone-screen[data-theme="light"] {
+      --mp-bg: #F4F6FA;
+      --mp-card: #FFFFFF;
+      --mp-card-border: rgba(15, 23, 42, 0.06);
+      --mp-card-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+      --mp-well: #F8FAFC;
+      --mp-well-border: #E2E8F0;
+      --mp-divider: #F1F5F9;
+      --mp-text: #0F172A;
+      --mp-text-2: #475569;
+      --mp-text-3: #94A3B8;
+      --mp-brand: #165DFF;
+      --mp-brand-grad: linear-gradient(135deg, #2B7AFF 0%, #165DFF 100%);
+      --mp-brand-soft: #EEF4FF;
+      --mp-capsule-bg: rgba(255, 255, 255, 0.72);
+      --mp-capsule-border: rgba(15, 23, 42, 0.12);
+      --mp-capsule-div: rgba(15, 23, 42, 0.16);
+      --mp-indicator: rgba(15, 23, 42, 0.82);
+      --t-rose-bg: #FFF1F2; --t-rose-fg: #E11D48;
+    }
+
+    .phone-screen[data-theme="dark"] {
+      --mp-bg: #0B0F19;
+      --mp-card: #151B2B;
+      --mp-card-border: rgba(255, 255, 255, 0.07);
+      --mp-card-shadow: 0 8px 26px rgba(0, 0, 0, 0.34);
+      --mp-well: #0E1422;
+      --mp-well-border: rgba(255, 255, 255, 0.1);
+      --mp-divider: rgba(255, 255, 255, 0.06);
+      --mp-text: #F1F5F9;
+      --mp-text-2: #94A3B8;
+      --mp-text-3: #64748B;
+      --mp-brand: #4C8DFF;
+      --mp-brand-grad: linear-gradient(135deg, #4C8DFF 0%, #2563EB 100%);
+      --mp-brand-soft: rgba(59, 130, 246, 0.16);
+      --mp-capsule-bg: rgba(255, 255, 255, 0.08);
+      --mp-capsule-border: rgba(255, 255, 255, 0.14);
+      --mp-capsule-div: rgba(255, 255, 255, 0.18);
+      --mp-indicator: rgba(248, 250, 252, 0.78);
+      --t-rose-bg: rgba(244, 63, 94, 0.16); --t-rose-fg: #FB7185;
+    }
+
+    /* 全屏提词器播放态：顶栏自动切沉浸暗黑 */
+    .phone-screen.immersive-dark {
+      background: #05070B !important;
+      color: #F8FAFC !important;
+    }
+    .phone-screen.immersive-dark #status-bar,
+    .phone-screen.immersive-dark #nav-bar,
+    .phone-screen.immersive-dark #nav-title,
+    .phone-screen.immersive-dark #nav-back {
+      color: #F8FAFC !important;
+    }
+    .phone-screen.immersive-dark .wx-capsule {
+      background: rgba(255, 255, 255, 0.10);
+      border-color: rgba(255, 255, 255, 0.18);
+      color: #F8FAFC !important;
+    }
+    .phone-screen.immersive-dark .wx-capsule-div {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .phone-frame {
+      width: 390px; height: 844px; border-radius: 48px; background: #111318; padding: 10px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.30), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+      position: relative; flex-shrink: 0;
+    }
+    .phone-screen {
+      width: 100%; height: 100%; border-radius: 38px; background: var(--mp-bg); color: var(--mp-text);
+      overflow: hidden; display: flex; flex-direction: column; position: relative;
+      transition: background 0.22s ease, color 0.22s ease;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    .screen-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
+    .screen-scroll::-webkit-scrollbar { display: none; }
+    .wx-capsule {
+      width: 87px; height: 32px; border-radius: 999px;
+      background: var(--mp-capsule-bg); border: 0.5px solid var(--mp-capsule-border);
+      backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: space-evenly;
+    }
+    .wx-capsule-div { width: 0.5px; height: 16px; background: var(--mp-capsule-div); }
+    .mp-card {
+      background: var(--mp-card); border-radius: 20px;
+      border: 1px solid var(--mp-card-border); box-shadow: var(--mp-card-shadow);
+    }
+    .mp-well { background: var(--mp-well); border: 1px solid var(--mp-well-border); }
+    .pressable { transition: transform 0.12s ease, opacity 0.12s ease; }
+    .pressable:active { transform: scale(0.96); opacity: 0.82; }
+    .tnum { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-4 sm:p-6">
+  <div class="max-w-6xl mx-auto flex flex-col lg:flex-row gap-6 items-start justify-center">
+
+    <!-- 左侧：高保真手机画框 -->
+    <div class="w-full lg:w-auto flex flex-col items-center gap-3">
+      <div class="w-full max-w-[390px] space-y-2">
+        <div class="flex items-center justify-between gap-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-1.5 text-xs">
+          <span class="pl-2 font-semibold text-[var(--muted-foreground)]">小程序色系</span>
+          <div class="flex items-center gap-1">
+            <button onclick="setMpTheme('light')" id="theme-light" class="py-1.5 px-3 rounded-lg font-medium transition">日间模式</button>
+            <button onclick="setMpTheme('dark')" id="theme-dark" class="py-1.5 px-3 rounded-lg font-medium transition">夜间模式</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1 bg-[var(--card)] border border-[var(--border)] rounded-xl p-1.5 text-xs">
+          <button onclick="setView('calc')" id="tab-calc" class="v-btn py-1.5 px-1.5 rounded-lg font-medium transition">范式A · 房贷</button>
+          <button onclick="setView('prompt')" id="tab-prompt" class="v-btn py-1.5 px-1.5 rounded-lg font-medium transition">范式B · 提词</button>
+          <button onclick="setView('days')" id="tab-days" class="v-btn py-1.5 px-1.5 rounded-lg font-medium transition">范式C · 倒数</button>
+        </div>
+      </div>
+
+      <div class="phone-frame">
+        <div id="phone-screen" class="phone-screen" data-theme="light">
+
+          <!-- 状态栏 -->
+          <div id="status-bar" class="h-[48px] px-6 pt-2 flex items-center justify-between shrink-0 relative z-20 select-none" style="color: var(--mp-text);">
+            <span class="text-[14px] font-semibold tracking-tight">09:41</span>
+            <div class="w-[104px] h-[28px] bg-[#05070B] rounded-full absolute left-1/2 -translate-x-1/2 top-[10px]"></div>
+            <div class="flex items-center gap-1.5">
+              <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13" y="0" width="3" height="11" rx="1"/></svg>
+              <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 8.8a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8zm-3.2-2a4.8 4.8 0 0 1 6.4 0l-1 1.1a3.2 3.2 0 0 0-4.4 0l-1-1.1zm-2.6-2.6a8.5 8.5 0 0 1 11.6 0l-1 1.1a7 7 0 0 0-9.6 0l-1-1.1z"/></svg>
+              <div class="w-[22px] h-[11px] rounded-[3px] p-[1.5px] flex items-center" style="border: 1px solid currentColor; opacity: 0.85;"><div class="w-full h-full rounded-[1.5px]" style="background: currentColor;"></div></div>
+            </div>
+          </div>
+
+          <!-- 导航栏 -->
+          <div id="nav-bar" class="h-[44px] px-3 flex items-center justify-between shrink-0 relative z-20">
+            <button id="nav-back" onclick="showToast('返回工具箱')" class="w-8 h-8 rounded-full flex items-center justify-center pressable" style="color: var(--mp-text);">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <span id="nav-title" class="text-[16px] font-bold tracking-tight absolute left-1/2 -translate-x-1/2" style="color: var(--mp-text);">房贷计算器</span>
+            <div class="wx-capsule" style="color: var(--mp-text);">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2.4"/><circle cx="19" cy="12" r="2"/></svg>
+              <div class="wx-capsule-div"></div>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>
+            </div>
+          </div>
+
+          <!-- ==================== 范式 A：计算 & 生成工具类（房贷计算器） ==================== -->
+          <div id="view-calc" class="screen-scroll px-4 pb-8 pt-2 space-y-3.5">
+            <!-- 顶部实时结果大卡（修复 p-5 内边距） -->
+            <div class="rounded-[22px] p-5 text-white space-y-3.5 shadow-lg" style="background: linear-gradient(135deg, #2B7AFF 0%, #165DFF 100%);">
+              <div class="flex items-center justify-between text-[12px] text-white/80">
+                <span id="m-mode-label">等额本息 · 每月应还</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-white/15 text-[11px] font-medium">实时测算</span>
+              </div>
+              <div class="flex items-baseline gap-1.5">
+                <span class="text-[18px] font-semibold">¥</span>
+                <span id="m-monthly" class="text-[38px] font-bold leading-none tracking-tight tnum">4,270</span>
+                <span class="text-[12px] text-white/80">/ 月</span>
+              </div>
+
+              <!-- 本金 vs 利息可视化占比条 -->
+              <div class="space-y-2 pt-2 border-t border-white/15">
+                <div class="h-2 rounded-full bg-white/20 overflow-hidden flex">
+                  <div id="bar-principal" class="h-full bg-white transition-all" style="width: 65%;"></div>
+                  <div id="bar-interest" class="h-full bg-[#FBBF24] transition-all" style="width: 35%;"></div>
+                </div>
+                <div class="flex items-center justify-between text-[11px] text-white/95 tnum">
+                  <span class="flex items-center gap-1.5"><i class="w-2 h-2 rounded-full bg-white inline-block"></i>贷款本金 <strong id="m-principal">100万</strong></span>
+                  <span class="flex items-center gap-1.5"><i class="w-2 h-2 rounded-full bg-[#FBBF24] inline-block"></i>利息总额 <strong id="m-interest">53.7万</strong></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 紧凑表单卡 -->
+            <div class="mp-card p-4 space-y-4">
+              <div class="mp-well p-1 rounded-xl grid grid-cols-2 text-[12px] text-center">
+                <button onclick="setLoanMode('eq-pay')" id="lm-pay" class="py-2 rounded-lg font-semibold transition">等额本息</button>
+                <button onclick="setLoanMode('eq-pri')" id="lm-pri" class="py-2 rounded-lg font-semibold transition">等额本金</button>
+              </div>
+
+              <div class="space-y-3.5">
+                <div class="flex items-center justify-between gap-3">
+                  <span class="text-[13px] font-medium" style="color: var(--mp-text-2);">贷款总额</span>
+                  <div class="mp-well rounded-xl px-3 h-[40px] w-[156px] flex items-center justify-between">
+                    <input id="loan-amt" type="number" value="100" oninput="calcMortgage()" class="w-full bg-transparent outline-none text-right font-bold text-[15px] tnum pr-1.5" style="color: var(--mp-text);" />
+                    <span class="text-[12px] shrink-0" style="color: var(--mp-text-3);">万</span>
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-3">
+                  <span class="text-[13px] font-medium" style="color: var(--mp-text-2);">年利率（LPR）</span>
+                  <div class="mp-well rounded-xl px-3 h-[40px] w-[156px] flex items-center justify-between">
+                    <input id="loan-rate" type="number" step="0.05" value="3.1" oninput="calcMortgage()" class="w-full bg-transparent outline-none text-right font-bold text-[15px] tnum pr-1.5" style="color: var(--mp-text);" />
+                    <span class="text-[12px] shrink-0" style="color: var(--mp-text-3);">%</span>
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-3">
+                  <span class="text-[13px] font-medium" style="color: var(--mp-text-2);">贷款年限</span>
+                  <div class="flex gap-1.5 text-[12px]">
+                    <button onclick="setYears(10)" id="yr-10" class="px-3 py-1.5 rounded-lg font-semibold transition pressable">10年</button>
+                    <button onclick="setYears(20)" id="yr-20" class="px-3 py-1.5 rounded-lg font-semibold transition pressable">20年</button>
+                    <button onclick="setYears(30)" id="yr-30" class="px-3 py-1.5 rounded-lg font-semibold transition pressable">30年</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 提前还款快捷入口 -->
+            <div onclick="showToast('切换至「提前还款省息对比」视图')" class="mp-card p-4 flex items-center justify-between cursor-pointer pressable">
+              <div>
+                <div class="text-[13px] font-bold" style="color: var(--mp-text);">提前还款能省多少利息？</div>
+                <div class="text-[11px] mt-0.5" style="color: var(--mp-text-3);">对比「缩短年限」与「减少月供」两种方案</div>
+              </div>
+              <svg style="color: var(--mp-text-3);" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+            </div>
+          </div>
+
+          <!-- ==================== 范式 B：全屏沉浸类（提词器） ==================== -->
+          <div id="view-prompt" class="hidden flex-1 flex flex-col bg-[#05070B] text-white relative">
+            <div class="px-4 py-2.5 flex items-center justify-between text-[12px] border-b border-white/10">
+              <span class="text-white/65">字数 128 · 约 38 秒</span>
+              <div class="flex items-center gap-2">
+                <button onclick="toggleMirror()" id="mirror-btn" class="px-2.5 py-1 rounded-lg bg-white/10 text-white/90 pressable">镜像</button>
+                <button onclick="togglePlay()" id="play-btn" class="px-3 py-1 rounded-lg bg-[#165DFF] text-white font-semibold pressable">暂停</button>
+              </div>
+            </div>
+
+            <!-- 提词视口（带阅读聚焦引导线） -->
+            <div class="flex-1 relative overflow-hidden px-6 flex flex-col justify-center">
+              <div class="absolute left-3 right-3 top-[38%] -translate-y-1/2 h-[54px] rounded-xl border border-[#3B82F6]/45 bg-[#3B82F6]/10 pointer-events-none flex items-center justify-between px-2.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#3B82F6]"></span>
+                <span class="w-1.5 h-1.5 rounded-full bg-[#3B82F6]"></span>
+              </div>
+
+              <div id="prompt-text" class="space-y-4 leading-relaxed transition-transform" style="font-size: 22px;">
+                <p class="text-white/35">大家好，欢迎来到今天的效率分享。</p>
+                <p class="text-white font-bold">如果你平时拍口播总忘词，</p>
+                <p class="text-white/80">试试把台词粘进这个全屏提词器，支持自由调速、字号缩放和专业镜像模式。</p>
+                <p class="text-white/40">屏幕会自动保持常亮，拍完直接导出无水印原片，一条视频省下一半时间。</p>
+              </div>
+            </div>
+
+            <!-- 底部控制坞 -->
+            <div class="px-4 pt-3 pb-7 bg-white/[0.06] backdrop-blur border-t border-white/10 space-y-3 relative">
+              <div class="h-1 rounded-full bg-white/15 overflow-hidden"><div class="w-2/5 h-full bg-[#3B82F6] rounded-full"></div></div>
+              <div class="flex items-center justify-between text-[12px]">
+                <div class="flex items-center gap-2">
+                  <span class="text-white/55">语速</span>
+                  <button onclick="showToast('语速减慢')" class="w-7 h-7 rounded-lg bg-white/10 pressable">−</button>
+                  <span class="font-mono w-9 text-center">1.0x</span>
+                  <button onclick="showToast('语速加快')" class="w-7 h-7 rounded-lg bg-white/10 pressable">+</button>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="text-white/55">字号</span>
+                  <button onclick="changePromptSize(-2)" class="w-7 h-7 rounded-lg bg-white/10 pressable">A-</button>
+                  <button onclick="changePromptSize(2)" class="w-7 h-7 rounded-lg bg-white/10 pressable">A+</button>
+                </div>
+              </div>
+              <div class="w-[126px] h-[4.5px] rounded-full absolute bottom-[7px] left-1/2 -translate-x-1/2 bg-white/75"></div>
+            </div>
+          </div>
+
+          <!-- ==================== 范式 C：卡片记录 & 互动类（倒数与纪念日） ==================== -->
+          <div id="view-days" class="hidden screen-scroll px-4 pb-8 pt-2 space-y-3.5">
+            <!-- 置顶主焦点卡 -->
+            <div class="rounded-[22px] p-5 text-white relative overflow-hidden shadow-lg" style="background: linear-gradient(135deg, #F43F5E 0%, #FB7185 55%, #F97316 100%);">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-semibold">置顶倒数</span>
+                <span class="text-[11px] text-white/85 font-mono">2027-02-06</span>
+              </div>
+              <div class="mt-3.5 flex items-end justify-between">
+                <div>
+                  <div class="text-[19px] font-bold">距离 2027 春节</div>
+                  <div class="text-[12px] text-white/85 mt-0.5">每年重复 · 已开启提醒</div>
+                </div>
+                <div class="flex items-baseline gap-1">
+                  <span class="text-[44px] font-bold leading-none tnum">61</span>
+                  <span class="text-[13px] text-white/90">天</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between px-0.5 pt-1">
+              <span class="text-[13px] font-bold" style="color: var(--mp-text);">全部日子（3）</span>
+              <button onclick="showToast('弹出「添加倒数日 / 纪念日」半屏面板')" class="text-[12px] font-semibold px-3 py-1 rounded-full pressable" style="background: var(--mp-brand-soft); color: var(--mp-brand);">+ 添加日子</button>
+            </div>
+
+            <div class="space-y-2.5">
+              <div class="mp-card p-4 flex items-center justify-between pressable">
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[14px] font-bold" style="color: var(--mp-text);">发工资日</span>
+                    <span class="text-[10px] px-1.5 py-0.5 rounded font-medium" style="background: var(--mp-brand-soft); color: var(--mp-brand);">每月</span>
+                  </div>
+                  <div class="text-[11px] mt-1" style="color: var(--mp-text-3);">2026-12-15 · 倒数</div>
+                </div>
+                <div class="text-right">
+                  <span class="text-[24px] font-bold tnum" style="color: var(--mp-brand);">8</span>
+                  <span class="text-[11px] ml-0.5" style="color: var(--mp-text-3);">天</span>
+                </div>
+              </div>
+
+              <div class="mp-card p-4 flex items-center justify-between pressable">
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[14px] font-bold" style="color: var(--mp-text);">在一起纪念日</span>
+                    <span class="text-[10px] px-1.5 py-0.5 rounded font-medium" style="background: var(--t-rose-bg); color: var(--t-rose-fg);">已过</span>
+                  </div>
+                  <div class="text-[11px] mt-1" style="color: var(--mp-text-3);">2023-05-20 · 正数累计</div>
+                </div>
+                <div class="text-right">
+                  <span class="text-[24px] font-bold tnum" style="color: var(--t-rose-fg);">1,297</span>
+                  <span class="text-[11px] ml-0.5" style="color: var(--mp-text-3);">天</span>
+                </div>
+              </div>
+
+              <div class="mp-card p-4 flex items-center justify-between pressable">
+                <div>
+                  <div class="text-[14px] font-bold" style="color: var(--mp-text);">元旦假期</div>
+                  <div class="text-[11px] mt-1" style="color: var(--mp-text-3);">2027-01-01 · 倒数</div>
+                </div>
+                <div class="text-right">
+                  <span class="text-[24px] font-bold tnum" style="color: var(--mp-text);">25</span>
+                  <span class="text-[11px] ml-0.5" style="color: var(--mp-text-3);">天</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="home-bar" class="h-[22px] shrink-0 relative"><div class="w-[126px] h-[4.5px] rounded-full absolute bottom-[7px] left-1/2 -translate-x-1/2" style="background: var(--mp-indicator);"></div></div>
+          <div id="wx-toast" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-40 bg-[#0F172A]/92 text-white text-[12px] font-medium px-4 py-2.5 rounded-xl shadow-xl whitespace-nowrap border border-white/10"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右侧：16 页归纳为 3 大交互范式说明 -->
+    <div class="flex-1 min-w-0 w-full space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-3.5">
+        <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">Module 7 · 16 页归纳为 3 大范式</span>
+            <h2 class="text-lg font-bold mt-0.5">告别 16 套零散样式，统一 3 类交互模板</h2>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)]">16 页全覆盖</span>
+        </div>
+
+        <div class="space-y-3 text-xs text-[var(--muted-foreground)] leading-relaxed">
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">范式 A：计算 & 生成工具类（7 页）</div>
+            <p class="text-[11px]">涵盖：房贷计算器、BMI、二维码生成、强密码、颜色转换、亲戚称呼、空白昵称。</p>
+            <p>• <strong>核心升级</strong>：改为<strong>顶部实时结果大卡 + 可视化比例条</strong>（如房贷本息占比条、BMI 健康区间色带），改参数即时联动出结果，取消多余的「开始计算」跳转感。</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">范式 B：全屏沉浸类（2 页）</div>
+            <p class="text-[11px]">涵盖：全屏提词器、手持弹幕。</p>
+            <p>• <strong>核心升级</strong>：提词器播放态顶部导航与状态栏自动切入纯黑沉浸模式；新增<strong>中央阅读聚焦引导线</strong>、<strong>预计朗读时长</strong>与<strong>专业镜像翻转</strong>。</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">范式 C：卡片记录 & 轻互动类（7 页）</div>
+            <p class="text-[11px]">涵盖：倒数日、纪念日、今天吃什么、随机决定器、MBTI 测试、字中找字、谐音梗。</p>
+            <p>• <strong>产品合并建议</strong>：「倒数日」与「纪念日」高度重叠，建议合并为<strong>「倒数与纪念日」</strong>（同时支持未来倒数 + 过去正数），用户置顶主卡放最上方，预设节日收进右上角「+ 添加」弹窗。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const NAV_TITLES = { calc: '房贷计算器', prompt: '全屏提词器', days: '倒数与纪念日' };
+    let loanMode = 'eq-pay';
+    let loanYears = 30;
+    let promptSize = 22;
+    let mirrored = false;
+    let playing = true;
+
+    function setMpTheme(theme) {
+      document.getElementById('phone-screen').setAttribute('data-theme', theme);
+      ['light', 'dark'].forEach(t => {
+        const btn = document.getElementById('theme-' + t);
+        btn.classList.toggle('bg-[var(--primary)]', t === theme);
+        btn.classList.toggle('text-[var(--primary-foreground)]', t === theme);
+        btn.classList.toggle('text-[var(--muted-foreground)]', t !== theme);
+      });
+    }
+
+    function setView(v) {
+      const screen = document.getElementById('phone-screen');
+      ['calc', 'prompt', 'days'].forEach(id => {
+        document.getElementById('view-' + id).classList.toggle('hidden', id !== v);
+        const btn = document.getElementById('tab-' + id);
+        btn.classList.toggle('bg-[var(--primary)]', id === v);
+        btn.classList.toggle('text-[var(--primary-foreground)]', id === v);
+        btn.classList.toggle('text-[var(--muted-foreground)]', id !== v);
+      });
+      document.getElementById('nav-title').textContent = NAV_TITLES[v];
+      const isPrompt = v === 'prompt';
+      screen.classList.toggle('immersive-dark', isPrompt);
+      document.getElementById('home-bar').classList.toggle('hidden', isPrompt);
+    }
+
+    function setLoanMode(m) {
+      loanMode = m;
+      const p = document.getElementById('lm-pay');
+      const r = document.getElementById('lm-pri');
+      p.style.background = m === 'eq-pay' ? 'var(--mp-brand)' : 'transparent';
+      p.style.color = m === 'eq-pay' ? '#fff' : 'var(--mp-text-2)';
+      r.style.background = m === 'eq-pri' ? 'var(--mp-brand)' : 'transparent';
+      r.style.color = m === 'eq-pri' ? '#fff' : 'var(--mp-text-2)';
+      document.getElementById('m-mode-label').textContent = m === 'eq-pay' ? '等额本息 · 每月应还' : '等额本金 · 首月应还';
+      calcMortgage();
+    }
+
+    function setYears(y) {
+      loanYears = y;
+      [10, 20, 30].forEach(n => {
+        const el = document.getElementById('yr-' + n);
+        el.style.background = n === y ? 'var(--mp-brand-soft)' : 'var(--mp-well)';
+        el.style.color = n === y ? 'var(--mp-brand)' : 'var(--mp-text-2)';
+      });
+      calcMortgage();
+    }
+
+    function calcMortgage() {
+      const amtWan = parseFloat(document.getElementById('loan-amt').value) || 0;
+      const annualRate = (parseFloat(document.getElementById('loan-rate').value) || 0) / 100;
+      const P = amtWan * 10000;
+      const n = loanYears * 12;
+      const r = annualRate / 12;
+      let monthly = 0, totalInt = 0;
+      if (P > 0 && n > 0) {
+        if (r === 0) {
+          monthly = P / n;
+        } else if (loanMode === 'eq-pay') {
+          monthly = P * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1);
+          totalInt = monthly * n - P;
+        } else {
+          monthly = P / n + P * r;
+          totalInt = (n + 1) * P * r / 2;
+        }
+      }
+      document.getElementById('m-monthly').textContent = Math.round(monthly).toLocaleString();
+      document.getElementById('m-principal').textContent = amtWan + '万';
+      document.getElementById('m-interest').textContent = (totalInt / 10000).toFixed(1) + '万';
+      const total = P + totalInt || 1;
+      const pPct = Math.round((P / total) * 100);
+      document.getElementById('bar-principal').style.width = pPct + '%';
+      document.getElementById('bar-interest').style.width = (100 - pPct) + '%';
+    }
+
+    function changePromptSize(d) {
+      promptSize = Math.max(16, Math.min(30, promptSize + d));
+      document.getElementById('prompt-text').style.fontSize = promptSize + 'px';
+    }
+    function toggleMirror() {
+      mirrored = !mirrored;
+      document.getElementById('prompt-text').style.transform = mirrored ? 'scaleX(-1)' : 'none';
+      document.getElementById('mirror-btn').style.background = mirrored ? '#165DFF' : 'rgba(255,255,255,0.1)';
+    }
+    function togglePlay() {
+      playing = !playing;
+      document.getElementById('play-btn').textContent = playing ? '暂停' : '继续';
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('wx-toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 1800);
+    }
+
+    setMpTheme('light');
+    setLoanMode('eq-pay');
+    setYears(30);
+    setView('calc');
+  </script>
+</body>
+</html>

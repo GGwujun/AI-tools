@@ -1,7 +1,86 @@
+/* ========== Design System v2 · 日间/夜间全局双色系 Token ========== */
 page {
-  background: #f7f8fa;
-  color: #111827;
+  --mp-bg: #F4F6FA;
+  --mp-glow: radial-gradient(110% 65% at 50% -10%, rgba(22, 93, 255, 0.14) 0%, rgba(22, 93, 255, 0.03) 55%, rgba(244, 246, 250, 0) 100%);
+  --mp-card: #FFFFFF;
+  --mp-card-border: rgba(15, 23, 42, 0.06);
+  --mp-card-shadow: 0 8rpx 32rpx rgba(15, 23, 42, 0.045);
+  --mp-well: #F8FAFC;
+  --mp-well-focus: #FFFFFF;
+  --mp-well-border: #E2E8F0;
+  --mp-divider: #F1F5F9;
+  --mp-text: #0F172A;
+  --mp-text-2: #475569;
+  --mp-text-3: #94A3B8;
+  --mp-brand: #165DFF;
+  --mp-brand-grad: linear-gradient(135deg, #2B7AFF 0%, #165DFF 100%);
+  --mp-brand-shadow: 0 14rpx 32rpx rgba(22, 93, 255, 0.24);
+  --mp-brand-soft: #EEF4FF;
+  --mp-bar: rgba(255, 255, 255, 0.96);
+  --mp-bar-border: rgba(226, 232, 240, 0.85);
+  --mp-clip-bg: #0F172A;
+  --mp-clip-text: #FFFFFF;
+  --mp-clip-sub: rgba(255, 255, 255, 0.68);
+  --mp-sheet-bg: #FFFFFF;
+
+  --s-ok-bg: #ECFDF5;    --s-ok-fg: #059669;
+  --s-err-bg: #FEF2F2;   --s-err-fg: #DC2626;
+  --s-warn-bg: #FFF7ED;  --s-warn-fg: #EA580C;
+
+  --t-blue-bg: #EFF6FF;   --t-blue-fg: #2563EB;
+  --t-indigo-bg: #EEF2FF; --t-indigo-fg: #4F46E5;
+  --t-orange-bg: #FFF7ED; --t-orange-fg: #EA580C;
+  --t-green-bg: #ECFDF5;  --t-green-fg: #059669;
+  --t-purple-bg: #F5F3FF; --t-purple-fg: #7C3AED;
+  --t-rose-bg: #FFF1F2;   --t-rose-fg: #E11D48;
+  --t-amber-bg: #FEFCE8;  --t-amber-fg: #CA8A04;
+  --t-sky-bg: #F0F9FF;    --t-sky-fg: #0284C7;
+  --t-slate-bg: #F1F5F9;  --t-slate-fg: #475569;
+
+  background: var(--mp-bg);
+  color: var(--mp-text);
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  page {
+    --mp-bg: #0B0F19;
+    --mp-glow: radial-gradient(110% 65% at 50% -10%, rgba(59, 130, 246, 0.22) 0%, rgba(59, 130, 246, 0.04) 55%, rgba(11, 15, 25, 0) 100%);
+    --mp-card: #151B2B;
+    --mp-card-border: rgba(255, 255, 255, 0.08);
+    --mp-card-shadow: 0 12rpx 40rpx rgba(0, 0, 0, 0.34);
+    --mp-well: #0E1422;
+    --mp-well-focus: #111827;
+    --mp-well-border: rgba(255, 255, 255, 0.11);
+    --mp-divider: rgba(255, 255, 255, 0.07);
+    --mp-text: #F1F5F9;
+    --mp-text-2: #94A3B8;
+    --mp-text-3: #64748B;
+    --mp-brand: #4C8DFF;
+    --mp-brand-grad: linear-gradient(135deg, #4C8DFF 0%, #2563EB 100%);
+    --mp-brand-shadow: 0 14rpx 36rpx rgba(37, 99, 235, 0.36);
+    --mp-brand-soft: rgba(59, 130, 246, 0.16);
+    --mp-bar: rgba(21, 27, 43, 0.96);
+    --mp-bar-border: rgba(255, 255, 255, 0.08);
+    --mp-clip-bg: #1E293B;
+    --mp-clip-text: #F8FAFC;
+    --mp-clip-sub: rgba(248, 250, 252, 0.64);
+    --mp-sheet-bg: #151B2B;
+
+    --s-ok-bg: rgba(16, 185, 129, 0.16);   --s-ok-fg: #34D399;
+    --s-err-bg: rgba(239, 68, 68, 0.16);   --s-err-fg: #F87171;
+    --s-warn-bg: rgba(249, 115, 22, 0.16); --s-warn-fg: #FB923C;
+
+    --t-blue-bg: rgba(59, 130, 246, 0.16);   --t-blue-fg: #60A5FA;
+    --t-indigo-bg: rgba(99, 102, 241, 0.16); --t-indigo-fg: #818CF8;
+    --t-orange-bg: rgba(249, 115, 22, 0.16); --t-orange-fg: #FB923C;
+    --t-green-bg: rgba(16, 185, 129, 0.16);  --t-green-fg: #34D399;
+    --t-purple-bg: rgba(139, 92, 246, 0.16); --t-purple-fg: #A78BFA;
+    --t-rose-bg: rgba(244, 63, 94, 0.16);    --t-rose-fg: #FB7185;
+    --t-amber-bg: rgba(234, 179, 8, 0.16);   --t-amber-fg: #FACC15;
+    --t-sky-bg: rgba(14, 165, 233, 0.16);    --t-sky-fg: #38BDF8;
+    --t-slate-bg: rgba(148, 163, 184, 0.14); --t-slate-fg: #CBD5E1;
+  }
 }
 
 button {
@@ -22,9 +101,49 @@ button::after {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 通用卡片、内凹槽与吸底操作栏 */
+.mp-card {
+  background: var(--mp-card);
+  border-radius: 36rpx;
+  border: 1rpx solid var(--mp-card-border);
+  box-shadow: var(--mp-card-shadow);
+}
+
+.mp-well {
+  background: var(--mp-well);
+  border: 1rpx solid var(--mp-well-border);
+  border-radius: 26rpx;
+}
+
+.mp-btn-primary {
+  height: 88rpx;
+  border-radius: 26rpx;
+  background: var(--mp-brand-grad);
+  box-shadow: var(--mp-brand-shadow);
+  color: #FFFFFF;
+  font-size: 28rpx;
+  font-weight: 600;
+}
+
+.mp-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  padding: 20rpx 28rpx calc(20rpx + env(safe-area-inset-bottom));
+  background: var(--mp-bar);
+  border-top: 1rpx solid var(--mp-bar-border);
+  box-sizing: border-box;
+}
+
 /* 统一按压反馈：可点击的 view 容器加 hover-class="press" */
 .press {
-  opacity: 0.65;
+  opacity: 0.72;
 }
 
 /* 选项 chip 选中态切换的平滑过渡 */

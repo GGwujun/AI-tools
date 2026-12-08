@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>模块 6：今日数据类页面（6 页）· 高保真 UI 稿（日间/夜间双色系）</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    /* ========== 全局双色系 Design Tokens v2 ========== */
+    .phone-screen[data-theme="light"] {
+      --mp-bg: #F4F6FA;
+      --mp-card: #FFFFFF;
+      --mp-card-border: rgba(15, 23, 42, 0.06);
+      --mp-card-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+      --mp-well: #F8FAFC;
+      --mp-well-border: #E2E8F0;
+      --mp-divider: #F1F5F9;
+      --mp-text: #0F172A;
+      --mp-text-2: #475569;
+      --mp-text-3: #94A3B8;
+      --mp-brand: #165DFF;
+      --mp-brand-grad: linear-gradient(135deg, #2B7AFF 0%, #165DFF 100%);
+      --mp-brand-soft: #EEF4FF;
+      --mp-capsule-bg: rgba(255, 255, 255, 0.72);
+      --mp-capsule-border: rgba(15, 23, 42, 0.12);
+      --mp-capsule-div: rgba(15, 23, 42, 0.16);
+      --mp-indicator: rgba(15, 23, 42, 0.82);
+
+      --up-bg: #FEF2F2; --up-fg: #DC2626;     /* 国内行情：红涨 */
+      --down-bg: #ECFDF5; --down-fg: #059669; /* 国内行情：绿跌 */
+      --warn-bg: #FFF7ED; --warn-fg: #EA580C;
+    }
+
+    .phone-screen[data-theme="dark"] {
+      --mp-bg: #0B0F19;
+      --mp-card: #151B2B;
+      --mp-card-border: rgba(255, 255, 255, 0.07);
+      --mp-card-shadow: 0 8px 26px rgba(0, 0, 0, 0.34);
+      --mp-well: #0E1422;
+      --mp-well-border: rgba(255, 255, 255, 0.1);
+      --mp-divider: rgba(255, 255, 255, 0.06);
+      --mp-text: #F1F5F9;
+      --mp-text-2: #94A3B8;
+      --mp-text-3: #64748B;
+      --mp-brand: #4C8DFF;
+      --mp-brand-grad: linear-gradient(135deg, #4C8DFF 0%, #2563EB 100%);
+      --mp-brand-soft: rgba(59, 130, 246, 0.16);
+      --mp-capsule-bg: rgba(255, 255, 255, 0.08);
+      --mp-capsule-border: rgba(255, 255, 255, 0.14);
+      --mp-capsule-div: rgba(255, 255, 255, 0.18);
+      --mp-indicator: rgba(248, 250, 252, 0.78);
+
+      --up-bg: rgba(239, 68, 68, 0.16); --up-fg: #F87171;
+      --down-bg: rgba(16, 185, 129, 0.16); --down-fg: #34D399;
+      --warn-bg: rgba(249, 115, 22, 0.16); --warn-fg: #FB923C;
+    }
+
+    .phone-frame {
+      width: 390px; height: 844px; border-radius: 48px; background: #111318; padding: 10px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.30), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+      position: relative; flex-shrink: 0;
+    }
+    .phone-screen {
+      width: 100%; height: 100%; border-radius: 38px; background: var(--mp-bg); color: var(--mp-text);
+      overflow: hidden; display: flex; flex-direction: column; position: relative;
+      transition: background 0.22s ease, color 0.22s ease;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    .screen-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
+    .screen-scroll::-webkit-scrollbar { display: none; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { scrollbar-width: none; }
+
+    .wx-capsule {
+      width: 87px; height: 32px; border-radius: 999px;
+      background: var(--mp-capsule-bg); border: 0.5px solid var(--mp-capsule-border);
+      backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: space-evenly;
+    }
+    .wx-capsule-div { width: 0.5px; height: 16px; background: var(--mp-capsule-div); }
+    .mp-card {
+      background: var(--mp-card); border-radius: 20px;
+      border: 1px solid var(--mp-card-border); box-shadow: var(--mp-card-shadow);
+    }
+    .mp-well { background: var(--mp-well); border: 1px solid var(--mp-well-border); }
+    .pressable { transition: transform 0.12s ease, opacity 0.12s ease; }
+    .pressable:active { transform: scale(0.96); opacity: 0.82; }
+    .tnum { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-4 sm:p-6">
+  <div class="max-w-6xl mx-auto flex flex-col lg:flex-row gap-6 items-start justify-center">
+
+    <!-- 左侧：高保真手机画框 -->
+    <div class="w-full lg:w-auto flex flex-col items-center gap-3">
+      <div class="w-full max-w-[390px] space-y-2">
+        <div class="flex items-center justify-between gap-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-1.5 text-xs">
+          <span class="pl-2 font-semibold text-[var(--muted-foreground)]">小程序色系</span>
+          <div class="flex items-center gap-1">
+            <button onclick="setMpTheme('light')" id="theme-light" class="py-1.5 px-3 rounded-lg font-medium transition">日间模式</button>
+            <button onclick="setMpTheme('dark')" id="theme-dark" class="py-1.5 px-3 rounded-lg font-medium transition">夜间模式</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-4 gap-1 bg-[var(--card)] border border-[var(--border)] rounded-xl p-1.5 text-xs">
+          <button onclick="setView('oil')" id="tab-oil" class="v-btn py-1.5 px-1.5 rounded-lg font-medium transition">今日油价</button>
+          <button onclick="setView('gold')" id="tab-gold" class="v-btn py-1.5 px-1.5 rounded-lg font-medium transition">今日金价</button>
+          <button onclick="setView('sunset')" id="tab-sunset" class="v-btn py-1.5 px-1.5 rounded-lg font-medium transition">朝霞预测</button>
+          <button onclick="setView('wallpaper')" id="tab-wallpaper" class="v-btn py-1.5 px-1.5 rounded-lg font-medium transition">每日壁纸</button>
+        </div>
+      </div>
+
+      <div class="phone-frame">
+        <div id="phone-screen" class="phone-screen" data-theme="light">
+
+          <!-- 状态栏 -->
+          <div class="h-[48px] px-6 pt-2 flex items-center justify-between shrink-0 relative z-20 select-none" style="color: var(--mp-text);">
+            <span class="text-[14px] font-semibold tracking-tight">09:41</span>
+            <div class="w-[104px] h-[28px] bg-[#05070B] rounded-full absolute left-1/2 -translate-x-1/2 top-[10px]"></div>
+            <div class="flex items-center gap-1.5">
+              <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13" y="0" width="3" height="11" rx="1"/></svg>
+              <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 8.8a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8zm-3.2-2a4.8 4.8 0 0 1 6.4 0l-1 1.1a3.2 3.2 0 0 0-4.4 0l-1-1.1zm-2.6-2.6a8.5 8.5 0 0 1 11.6 0l-1 1.1a7 7 0 0 0-9.6 0l-1-1.1z"/></svg>
+              <div class="w-[22px] h-[11px] rounded-[3px] p-[1.5px] flex items-center" style="border: 1px solid currentColor; opacity: 0.85;"><div class="w-full h-full rounded-[1.5px]" style="background: currentColor;"></div></div>
+            </div>
+          </div>
+
+          <!-- 子页导航栏 -->
+          <div class="h-[44px] px-3 flex items-center justify-between shrink-0 relative z-20">
+            <button onclick="showToast('返回工具箱')" class="w-8 h-8 rounded-full flex items-center justify-center pressable" style="color: var(--mp-text);">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <span id="nav-title" class="text-[16px] font-bold tracking-tight absolute left-1/2 -translate-x-1/2" style="color: var(--mp-text);">今日油价</span>
+            <div class="wx-capsule" style="color: var(--mp-text);">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2.4"/><circle cx="19" cy="12" r="2"/></svg>
+              <div class="wx-capsule-div"></div>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>
+            </div>
+          </div>
+
+          <!-- ==================== 视图 1：今日油价 ==================== -->
+          <div id="view-oil" class="screen-scroll px-4 pb-8 pt-1.5 space-y-3">
+            <!-- 调价窗口提醒条 -->
+            <div class="mp-card p-3.5 flex items-center justify-between" style="background: linear-gradient(135deg, rgba(249,115,22,0.12), rgba(245,158,11,0.06)); border-color: rgba(249,115,22,0.22);">
+              <div>
+                <div class="text-[11px] font-semibold" style="color: var(--warn-fg);">下次调价窗口</div>
+                <div class="text-[14px] font-bold mt-0.5" style="color: var(--mp-text);">12月18日 24:00 <span class="text-[12px] font-medium" style="color: var(--warn-fg);">· 还有 11 天</span></div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold" style="background: var(--down-bg); color: var(--down-fg);">预计下调</span>
+            </div>
+
+            <!-- 省份切换 + 3 大油号主数据卡 -->
+            <div class="mp-card p-4 space-y-3.5">
+              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="prov-strip"></div>
+
+              <div class="grid grid-cols-3 gap-2.5 text-center">
+                <div class="mp-well rounded-2xl py-3 px-2">
+                  <div class="text-[11px] font-semibold" style="color: var(--mp-text-2);">92# 汽油</div>
+                  <div id="oil-92" class="text-[22px] font-bold tnum mt-1" style="color: var(--mp-brand);">7.42</div>
+                  <div class="text-[10px]" style="color: var(--mp-text-3);">元 / 升</div>
+                </div>
+                <div class="mp-well rounded-2xl py-3 px-2">
+                  <div class="text-[11px] font-semibold" style="color: var(--mp-text-2);">95# 汽油</div>
+                  <div id="oil-95" class="text-[22px] font-bold tnum mt-1" style="color: var(--mp-text);">7.96</div>
+                  <div class="text-[10px]" style="color: var(--mp-text-3);">元 / 升</div>
+                </div>
+                <div class="mp-well rounded-2xl py-3 px-2">
+                  <div class="text-[11px] font-semibold" style="color: var(--mp-text-2);">0# 柴油</div>
+                  <div id="oil-0" class="text-[22px] font-bold tnum mt-1" style="color: var(--mp-text);">7.08</div>
+                  <div class="text-[10px]" style="color: var(--mp-text-3);">元 / 升</div>
+                </div>
+              </div>
+
+              <!-- 新增：50L 加满一箱体感测算 -->
+              <div class="rounded-xl px-3 py-2 flex items-center justify-between text-[12px]" style="background: var(--mp-brand-soft); color: var(--mp-brand);">
+                <span>按 50L 家用油箱加满 92# 估算</span>
+                <strong id="tank-cost" class="tnum text-[14px]">¥371.0</strong>
+              </div>
+            </div>
+
+            <!-- 全国对比表 -->
+            <div class="mp-card p-4 space-y-2">
+              <div class="text-[14px] font-bold mb-1" style="color: var(--mp-text);">全国油价一览</div>
+              <div class="grid grid-cols-4 text-[11px] pb-1.5" style="color: var(--mp-text-3); border-bottom: 1px solid var(--mp-divider);">
+                <span>省份</span><span class="text-right">92#</span><span class="text-right">95#</span><span class="text-right">0#柴</span>
+              </div>
+              <div id="oil-table" class="divide-y" style="border-color: var(--mp-divider);"></div>
+            </div>
+          </div>
+
+          <!-- ==================== 视图 2：今日金价 ==================== -->
+          <div id="view-gold" class="hidden screen-scroll px-4 pb-8 pt-1.5 space-y-3">
+            <!-- 上海金主卡 -->
+            <div class="mp-card p-4 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[13px] font-bold" style="color: var(--mp-text);">上海黄金 Au99.99</span>
+                <span class="text-[11px]" style="color: var(--mp-text-3);">实时行情</span>
+              </div>
+              <div class="flex items-baseline justify-between">
+                <div class="flex items-baseline gap-1">
+                  <span class="text-[32px] font-bold tnum tracking-tight" style="color: var(--up-fg);">628.40</span>
+                  <span class="text-[12px]" style="color: var(--mp-text-2);">元/克</span>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold tnum" style="background: var(--up-bg); color: var(--up-fg);">▲ +4.80 (+0.77%)</span>
+              </div>
+            </div>
+
+            <!-- 国际金副卡 -->
+            <div class="mp-card p-4 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[13px] font-bold" style="color: var(--mp-text);">伦敦现货黄金 XAU</span>
+                <span class="text-[11px]" style="color: var(--mp-text-3);">折合 ≈ 621.2 元/克</span>
+              </div>
+              <div class="flex items-baseline justify-between">
+                <div class="flex items-baseline gap-1">
+                  <span class="text-[24px] font-bold tnum" style="color: var(--mp-text);">2,684.5</span>
+                  <span class="text-[12px]" style="color: var(--mp-text-2);">美元/盎司</span>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold tnum" style="background: var(--down-bg); color: var(--down-fg);">▼ -6.20 (-0.23%)</span>
+              </div>
+            </div>
+
+            <!-- 金价克重换算器（新增快捷克数芯片） -->
+            <div class="mp-card p-4 space-y-3">
+              <div class="text-[14px] font-bold" style="color: var(--mp-text);">克重估算换算</div>
+              <div class="flex items-center gap-2">
+                <div class="mp-well flex-1 rounded-xl px-3 h-[42px] flex items-center justify-between">
+                  <input id="gold-gram" type="number" value="10" oninput="calcGold()" class="w-full bg-transparent outline-none text-[16px] font-bold tnum" style="color: var(--mp-text);" />
+                  <span class="text-[12px] shrink-0" style="color: var(--mp-text-3);">克</span>
+                </div>
+                <span style="color: var(--mp-text-3);">≈</span>
+                <div class="mp-well flex-1 rounded-xl px-3 h-[42px] flex items-center justify-between">
+                  <span id="gold-total" class="text-[16px] font-bold tnum" style="color: var(--mp-brand);">6,284</span>
+                  <span class="text-[12px] shrink-0" style="color: var(--mp-text-3);">元</span>
+                </div>
+              </div>
+              <div class="grid grid-cols-4 gap-2 text-[12px]">
+                <button onclick="setGram(5)" class="mp-well py-1.5 rounded-lg font-medium pressable" style="color: var(--mp-text-2);">5 克</button>
+                <button onclick="setGram(10)" class="mp-well py-1.5 rounded-lg font-medium pressable" style="color: var(--mp-text-2);">10 克</button>
+                <button onclick="setGram(30)" class="mp-well py-1.5 rounded-lg font-medium pressable" style="color: var(--mp-text-2);">30 克</button>
+                <button onclick="setGram(50)" class="mp-well py-1.5 rounded-lg font-medium pressable" style="color: var(--mp-text-2);">50 克</button>
+              </div>
+              <p class="text-[11px]" style="color: var(--mp-text-3);">按上海金实时克价估算，不含首饰品牌工费与溢价</p>
+            </div>
+          </div>
+
+          <!-- ==================== 视图 3：朝霞晚霞预测 ==================== -->
+          <div id="view-sunset" class="hidden screen-scroll px-4 pb-8 pt-1.5 space-y-3">
+            <!-- 地点与朝晚霞切换 -->
+            <div class="mp-card p-3.5 space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="text-[11px]" style="color: var(--mp-text-3);">观测位置</div>
+                  <div class="text-[15px] font-bold mt-0.5" style="color: var(--mp-text);">上海市 · 外滩江畔</div>
+                </div>
+                <button onclick="showToast('调用微信地图选择观测点')" class="px-3 py-1.5 rounded-full text-[12px] font-semibold pressable" style="background: var(--mp-brand-soft); color: var(--mp-brand);">更换定位</button>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="mp-well p-1 rounded-xl grid grid-cols-2 text-[12px] text-center">
+                  <button onclick="setSunMode('sunrise')" id="sun-sunrise" class="py-1.5 rounded-lg font-semibold transition">朝霞</button>
+                  <button onclick="setSunMode('sunset')" id="sun-sunset" class="py-1.5 rounded-lg font-semibold transition">晚霞</button>
+                </div>
+                <div class="mp-well p-1 rounded-xl grid grid-cols-2 text-[12px] text-center">
+                  <span class="py-1.5 rounded-lg font-semibold text-white" style="background: var(--mp-brand);">今天</span>
+                  <span class="py-1.5 rounded-lg" style="color: var(--mp-text-2);">明天</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 沉浸式火烧云指数卡 -->
+            <div id="sunset-hero" class="rounded-[22px] p-5 text-white space-y-3.5 shadow-lg" style="background: linear-gradient(135deg, #F97316 0%, #E11D48 58%, #4C1D95 100%);">
+              <div class="flex items-start justify-between">
+                <div>
+                  <div class="text-[12px] text-white/80">火烧云出片指数</div>
+                  <div class="flex items-baseline gap-1 mt-1">
+                    <span id="sun-score" class="text-[44px] font-bold leading-none tnum">84</span>
+                    <span class="text-[14px] text-white/75">/ 100</span>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <span class="inline-block px-3 py-1 rounded-full bg-white/20 backdrop-blur text-[12px] font-bold">强烈推荐拍摄</span>
+                  <div class="text-[11px] text-white/80 mt-1.5">距最佳窗口 2小时18分</div>
+                </div>
+              </div>
+              <p class="text-[12px] text-white/90 leading-relaxed">中高云层比例理想，低云稀薄不遮挡落日余晖，大概率出现通透红紫晚霞。</p>
+              <div class="grid grid-cols-3 gap-2 pt-2.5 border-t border-white/20 text-center">
+                <div><div class="text-[10px] text-white/70">日出</div><div class="text-[13px] font-bold tnum mt-0.5">06:38</div></div>
+                <div><div class="text-[10px] text-white/70">日落</div><div class="text-[13px] font-bold tnum mt-0.5">16:54</div></div>
+                <div><div class="text-[10px] text-white/70">黄金时段</div><div class="text-[13px] font-bold tnum mt-0.5">16:40-17:15</div></div>
+              </div>
+            </div>
+
+            <!-- 逐小时三层云量 -->
+            <div class="mp-card p-4 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[13px] font-bold" style="color: var(--mp-text);">逐小时云量分布</span>
+                <div class="flex items-center gap-2 text-[10px]" style="color: var(--mp-text-3);">
+                  <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-[#64748B] inline-block"></i>低</span>
+                  <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-[#F97316] inline-block"></i>中</span>
+                  <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-[#38BDF8] inline-block"></i>高</span>
+                </div>
+              </div>
+              <div class="space-y-2 text-[11px] tnum">
+                <div class="flex items-center gap-2.5"><span class="w-10" style="color: var(--mp-text-2);">16:00</span><div class="flex-1 h-2 rounded-full overflow-hidden flex" style="background: var(--mp-well);"><div class="bg-[#64748B]" style="width:12%"></div><div class="bg-[#F97316]" style="width:45%"></div><div class="bg-[#38BDF8]" style="width:20%"></div></div><span class="w-7 text-right font-bold" style="color: var(--mp-text);">76</span></div>
+                <div class="flex items-center gap-2.5"><span class="w-10 font-bold" style="color: var(--mp-brand);">17:00</span><div class="flex-1 h-2 rounded-full overflow-hidden flex" style="background: var(--mp-well);"><div class="bg-[#64748B]" style="width:8%"></div><div class="bg-[#F97316]" style="width:58%"></div><div class="bg-[#38BDF8]" style="width:22%"></div></div><span class="w-7 text-right font-bold" style="color: var(--mp-brand);">84</span></div>
+                <div class="flex items-center gap-2.5"><span class="w-10" style="color: var(--mp-text-2);">18:00</span><div class="flex-1 h-2 rounded-full overflow-hidden flex" style="background: var(--mp-well);"><div class="bg-[#64748B]" style="width:15%"></div><div class="bg-[#F97316]" style="width:36%"></div><div class="bg-[#38BDF8]" style="width:18%"></div></div><span class="w-7 text-right font-bold" style="color: var(--mp-text);">68</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ==================== 视图 4：每日壁纸 ==================== -->
+          <div id="view-wallpaper" class="hidden screen-scroll px-4 pb-8 pt-1.5 space-y-3">
+            <div class="mp-card overflow-hidden">
+              <div id="wp-hero" class="h-[320px] bg-gradient-to-br from-[#0F172A] via-[#1D4ED8] to-[#06B6D4] relative flex flex-col justify-between p-4 text-white">
+                <div class="flex items-center justify-between">
+                  <span class="px-2.5 py-1 rounded-full bg-black/40 backdrop-blur text-[11px] font-medium">Bing 每日 4K</span>
+                  <span id="wp-date" class="px-2.5 py-1 rounded-full bg-black/40 backdrop-blur text-[11px] font-mono">12-07</span>
+                </div>
+                <div class="space-y-1">
+                  <div id="wp-title" class="text-[18px] font-bold leading-snug">冰岛蓝冰洞的冬日极光</div>
+                  <div class="text-[11px] text-white/75">瓦特纳冰川国家公园 · 点击画面全屏预览</div>
+                </div>
+              </div>
+              <div class="p-3.5 flex items-center gap-2.5">
+                <button onclick="showToast('全屏沉浸预览壁纸')" class="mp-well flex-1 h-[42px] rounded-xl text-[13px] font-semibold pressable" style="color: var(--mp-text);">锁屏预览</button>
+                <button onclick="showToast('已保存 4K 高清壁纸到相册')" class="flex-1 h-[42px] rounded-xl text-[13px] font-semibold text-white pressable" style="background: var(--mp-brand-grad);">保存高清原图</button>
+              </div>
+            </div>
+
+            <div class="mp-card p-3.5 space-y-2.5">
+              <div class="text-[13px] font-bold" style="color: var(--mp-text);">近 8 天壁纸归档</div>
+              <div class="grid grid-cols-4 gap-2" id="wp-grid"></div>
+            </div>
+          </div>
+
+          <div class="h-[22px] shrink-0 relative"><div class="w-[126px] h-[4.5px] rounded-full absolute bottom-[7px] left-1/2 -translate-x-1/2" style="background: var(--mp-indicator);"></div></div>
+          <div id="wx-toast" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-40 bg-[#0F172A]/92 text-white text-[12px] font-medium px-4 py-2.5 rounded-xl shadow-xl whitespace-nowrap border border-white/10"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右侧：模块 6 审查与 6 页统一规范 -->
+    <div class="flex-1 min-w-0 w-full space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-3.5">
+        <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">Module 6 · 今日数据家族（6 页）</span>
+            <h2 class="text-lg font-bold mt-0.5">统一数据美学：去 Emoji、等宽数字、骨架屏</h2>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)]">6 页统一范式</span>
+        </div>
+
+        <div class="space-y-3 text-xs text-[var(--muted-foreground)] leading-relaxed">
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">1. 全局去系统 Emoji + 金融级 `tabular-nums` 排版</div>
+            <p>原 6 个页面大量混用 `⏰🌍🇨🇳💰📍🌅💾` 系统 Emoji，跨平台渲染参差不齐；重构为统一的矢量图标、语义色块和等宽数字（金额/油价/汇率对齐不跳动），加载态全部改用骨架屏。</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">2. 今日油价（`oil`）& 今日金价（`gold`）</div>
+            <p>• <strong>油价</strong>：新增「预计涨跌」调价方向标签 + <strong>50L 家用油箱加满估算</strong>（点击左侧省份可实时联动计算）。<br/>• <strong>金价</strong>：明确红涨绿跌国内视觉习惯；换算器增加 <strong>5g / 10g / 30g / 50g</strong> 快捷克重按钮。</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">3. 朝霞预测（`sunset`）& 每日壁纸（`wallpaper`）</div>
+            <p>• <strong>朝霞预测</strong>：用火烧云大气渐变主卡突出指数、推荐等级与黄金拍摄倒计时，云量条升级为三层堆叠条。<br/>• <strong>每日壁纸</strong>：大图无边框沉浸式画廊 + 新增「锁屏预览」与高清原图一键保存。</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">4. 今日汇率（`rate`）& 历史今天（`history`）复用规范</div>
+            <p>• <strong>汇率页</strong>：复用金价同款双向大字换算槽 + 常用 8 币种等宽对齐列表，点击币种行即设为主换算币种。<br/>• <strong>历史今天</strong>：采用「年份胶囊 + 左侧竖线时间轴 + 老照片圆角配图」轻阅读卡片，支持一键分享当日历史卡片。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PROVS = [
+      { name: '上海', p92: 7.42, p95: 7.96, p0: 7.08 },
+      { name: '北京', p92: 7.45, p95: 7.93, p0: 7.12 },
+      { name: '广东', p92: 7.48, p95: 8.10, p0: 7.11 },
+      { name: '浙江', p92: 7.43, p95: 7.90, p0: 7.09 },
+      { name: '江苏', p92: 7.43, p95: 7.90, p0: 7.07 },
+      { name: '四川', p92: 7.56, p95: 8.08, p0: 7.17 }
+    ];
+    let curProv = 0;
+
+    const WALLPAPERS = [
+      { date: '12-07', title: '冰岛蓝冰洞的冬日极光', bg: 'from-[#0F172A] via-[#1D4ED8] to-[#06B6D4]' },
+      { date: '12-06', title: '阿尔卑斯山谷晨雾', bg: 'from-[#334155] via-[#475569] to-[#94A3B8]' },
+      { date: '12-05', title: '京都岚山红叶小径', bg: 'from-[#9F1239] via-[#EA580C] to-[#F59E0B]' },
+      { date: '12-04', title: '纳米布沙漠日落沙丘', bg: 'from-[#7C2D12] via-[#D97706] to-[#FDE047]' },
+      { date: '12-03', title: '挪威罗弗敦渔村夜景', bg: 'from-[#0B1120] via-[#0F766E] to-[#2DD4BF]' },
+      { date: '12-02', title: '新西兰蒂卡波星空', bg: 'from-[#1E1B4B] via-[#4338CA] to-[#818CF8]' },
+      { date: '12-01', title: '瑞士采尔马特雪峰', bg: 'from-[#0C4A6E] via-[#0284C7] to-[#BAE6FD]' },
+      { date: '11-30', title: '北海道美瑛冬日孤树', bg: 'from-[#475569] via-[#94A3B8] to-[#E2E8F0]' }
+    ];
+    let curWp = 0;
+
+    const NAV_TITLES = { oil: '今日油价', gold: '今日金价', sunset: '朝霞预测', wallpaper: '每日壁纸' };
+
+    function setMpTheme(theme) {
+      document.getElementById('phone-screen').setAttribute('data-theme', theme);
+      ['light', 'dark'].forEach(t => {
+        const btn = document.getElementById('theme-' + t);
+        btn.classList.toggle('bg-[var(--primary)]', t === theme);
+        btn.classList.toggle('text-[var(--primary-foreground)]', t === theme);
+        btn.classList.toggle('text-[var(--muted-foreground)]', t !== theme);
+      });
+    }
+
+    function setView(v) {
+      ['oil', 'gold', 'sunset', 'wallpaper'].forEach(id => {
+        document.getElementById('view-' + id).classList.toggle('hidden', id !== v);
+        const btn = document.getElementById('tab-' + id);
+        btn.classList.toggle('bg-[var(--primary)]', id === v);
+        btn.classList.toggle('text-[var(--primary-foreground)]', id === v);
+        btn.classList.toggle('text-[var(--muted-foreground)]', id !== v);
+      });
+      document.getElementById('nav-title').textContent = NAV_TITLES[v];
+    }
+
+    function renderOil() {
+      const p = PROVS[curProv];
+      document.getElementById('oil-92').textContent = p.p92.toFixed(2);
+      document.getElementById('oil-95').textContent = p.p95.toFixed(2);
+      document.getElementById('oil-0').textContent = p.p0.toFixed(2);
+      document.getElementById('tank-cost').textContent = '¥' + (p.p92 * 50).toFixed(1);
+
+      document.getElementById('prov-strip').innerHTML = PROVS.map((item, idx) => `
+        <button onclick="selectProv(${idx})" class="shrink-0 px-3 py-1.5 rounded-full text-[12px] font-semibold transition pressable"
+          style="${idx === curProv ? 'background: var(--mp-brand); color: #fff;' : 'background: var(--mp-well); color: var(--mp-text-2);'}">${item.name}</button>
+      `).join('');
+
+      document.getElementById('oil-table').innerHTML = PROVS.map((item, idx) => `
+        <div onclick="selectProv(${idx})" class="grid grid-cols-4 py-2.5 text-[12px] tnum cursor-pointer"
+          style="color: ${idx === curProv ? 'var(--mp-brand)' : 'var(--mp-text)'}; font-weight: ${idx === curProv ? '700' : '400'};">
+          <span>${item.name}</span><span class="text-right">${item.p92.toFixed(2)}</span><span class="text-right">${item.p95.toFixed(2)}</span><span class="text-right">${item.p0.toFixed(2)}</span>
+        </div>
+      `).join('');
+    }
+    function selectProv(idx) { curProv = idx; renderOil(); }
+
+    function calcGold() {
+      const g = parseFloat(document.getElementById('gold-gram').value) || 0;
+      document.getElementById('gold-total').textContent = Math.round(g * 628.4).toLocaleString();
+    }
+    function setGram(g) { document.getElementById('gold-gram').value = g; calcGold(); }
+
+    function setSunMode(m) {
+      const sr = document.getElementById('sun-sunrise');
+      const ss = document.getElementById('sun-sunset');
+      const hero = document.getElementById('sunset-hero');
+      const score = document.getElementById('sun-score');
+      if (m === 'sunrise') {
+        sr.style.background = 'var(--mp-brand)'; sr.style.color = '#fff';
+        ss.style.background = 'transparent'; ss.style.color = 'var(--mp-text-2)';
+        hero.style.background = 'linear-gradient(135deg, #38BDF8 0%, #FB7185 55%, #F59E0B 100%)';
+        score.textContent = '72';
+      } else {
+        ss.style.background = 'var(--mp-brand)'; ss.style.color = '#fff';
+        sr.style.background = 'transparent'; sr.style.color = 'var(--mp-text-2)';
+        hero.style.background = 'linear-gradient(135deg, #F97316 0%, #E11D48 58%, #4C1D95 100%)';
+        score.textContent = '84';
+      }
+    }
+
+    function renderWp() {
+      const w = WALLPAPERS[curWp];
+      document.getElementById('wp-hero').className = `h-[320px] bg-gradient-to-br ${w.bg} relative flex flex-col justify-between p-4 text-white transition-all`;
+      document.getElementById('wp-date').textContent = w.date;
+      document.getElementById('wp-title').textContent = w.title;
+
+      document.getElementById('wp-grid').innerHTML = WALLPAPERS.map((item, idx) => `
+        <button onclick="selectWp(${idx})" class="rounded-xl overflow-hidden text-left pressable" style="outline: ${idx === curWp ? '2px solid var(--mp-brand)' : 'none'}; outline-offset: 1px;">
+          <div class="h-14 bg-gradient-to-br ${item.bg}"></div>
+          <div class="text-[10px] text-center py-1 tnum" style="background: var(--mp-well); color: var(--mp-text-2);">${item.date}</div>
+        </button>
+      `).join('');
+    }
+    function selectWp(idx) { curWp = idx; renderWp(); }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('wx-toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 1800);
+    }
+
+    setMpTheme('light');
+    renderOil();
+    calcGold();
+    setSunMode('sunset');
+    renderWp();
+    setView('oil');
+  </script>
+</body>
+</html>

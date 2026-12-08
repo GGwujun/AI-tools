@@ -1,0 +1,63 @@
+<view class="page">
+  <scroll-view scroll-y class="scroll with-dock">
+    <!-- 平台比例切换 -->
+    <view class="mp-card ctrl-card">
+      <view class="seg-row">
+        <view
+          wx:for="{{platforms}}"
+          wx:key="id"
+          class="seg-item {{activePlat === item.id ? 'active' : ''}}"
+          bindtap="switchPlatform"
+          data-id="{{item.id}}"
+        >
+          {{item.name}}
+        </view>
+      </view>
+      <view class="ctrl-foot">
+        <text class="ctrl-desc">{{currentPlatform.desc}}</text>
+        <view class="toggle-mask" bindtap="toggleGuide">
+          <text>{{showGuide ? '隐藏遮挡层' : '显示遮挡层'}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 封面安全区画布预览 -->
+    <view class="mp-card stage-card">
+      <view class="stage-wrap {{activePlat}}" bindtap="chooseCover">
+        <image wx:if="{{imagePath}}" class="cover-img" src="{{imagePath}}" mode="aspectFill"></image>
+        <view wx:else class="empty-stage">
+          <text class="empty-plus">+</text>
+          <text class="empty-title">点此上传封面图预览安全区</text>
+          <text class="empty-sub">检查标题字是否会被点赞栏、底部文案遮挡</text>
+        </view>
+
+        <!-- 抖音 9:16 遮挡安全区 -->
+        <block wx:if="{{showGuide && activePlat === 'douyin'}}">
+          <view class="zone top-zone"><text class="zone-txt">顶部状态栏与搜索区（避开）</text></view>
+          <view class="zone right-zone"><text class="zone-txt-v">右侧互动栏</text></view>
+          <view class="zone bottom-zone"><text class="zone-txt">底部作者名、标题文案与导航栏（避开）</text></view>
+          <view class="safe-frame douyin-safe"><text class="safe-label">安全区（建议标题放此框内）</text></view>
+        </block>
+
+        <!-- 小红书 3:4 遮挡安全区 -->
+        <block wx:elif="{{showGuide && activePlat === 'xhs'}}">
+          <view class="zone top-zone xhs-top"><text class="zone-txt">顶部标签 / 角标区</text></view>
+          <view class="zone bottom-zone xhs-bottom"><text class="zone-txt">底部圆点指示器与信息流标题区</text></view>
+          <view class="safe-frame xhs-safe"><text class="safe-label">3:4 推荐安全区</text></view>
+        </block>
+
+        <!-- B 站 16:9 遮挡安全区 -->
+        <block wx:elif="{{showGuide && activePlat === 'bili'}}">
+          <view class="zone bottom-zone bili-bottom"><text class="zone-txt">底部播放量、弹幕数与时长角标（避开）</text></view>
+          <view class="safe-frame bili-safe"><text class="safe-label">16:9 主视觉安全区</text></view>
+        </block>
+      </view>
+    </view>
+  </scroll-view>
+
+  <view class="mp-dock">
+    <button class="mp-btn-primary dock-btn" hover-class="press" bindtap="chooseCover">
+      {{imagePath ? '更换封面图' : '从相册选择封面图'}}
+    </button>
+  </view>
+</view>

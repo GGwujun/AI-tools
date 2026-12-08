@@ -38,7 +38,6 @@ function detectPlatform(url) {
   if (/b23\.tv|bilibili\.com/i.test(url)) return 'bilibili';
   if (/weibo\.com|weibocdn\.com/i.test(url)) return 'weibo';
   if (/weixin\.qq\.com\/sph|channels\.weixin\.qq\.com/i.test(url)) return 'wechatChannel';
-  if (/weishi\.qq\.com|video\.qq\.com/i.test(url)) return 'weishi';
   return null;
 }
 
@@ -50,14 +49,13 @@ function getPlatformLabel(platform) {
     xiaohongshu: '小红书',
     bilibili: 'B站',
     weibo: '微博',
-    wechatChannel: '视频号',
-    weishi: '微视'
+    wechatChannel: '视频号'
   };
   return map[platform] || '未知平台';
 }
 
 function isParseSupportedPlatform(platform) {
-  return ['douyin', 'kuaishou', 'tiktok', 'xiaohongshu', 'bilibili', 'weibo', 'weishi', 'wechatChannel'].includes(platform);
+  return ['douyin', 'kuaishou', 'tiktok', 'xiaohongshu', 'bilibili', 'weibo', 'wechatChannel'].includes(platform);
 }
 
 function extractSupportedLinks(text) {

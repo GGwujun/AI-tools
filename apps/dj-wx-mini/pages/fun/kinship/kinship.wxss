@@ -1,6 +1,6 @@
 .page {
   min-height: 100vh;
-  background: #f7f8fa;
+  background: var(--mp-bg);
 }
 
 .content {
@@ -20,23 +20,23 @@
 }
 
 .path {
-  color: #667085;
+  color: var(--mp-text-2);
   font-size: 26rpx;
   line-height: 1.8;
   word-break: break-all;
 }
 
 .path.placeholder {
-  color: #98a2b3;
+  color: var(--mp-text-3);
 }
 
 .path-item {
-  color: #1565ff;
+  color: var(--mp-brand);
   font-weight: 600;
 }
 
 .path-me {
-  color: #667085;
+  color: var(--mp-text-2);
 }
 
 .answer {
@@ -47,7 +47,7 @@
 }
 
 .answer-text {
-  color: #101828;
+  color: var(--mp-text);
   font-size: 64rpx;
   font-weight: 800;
 }
@@ -60,8 +60,8 @@
 
 .copy-btn {
   margin: 0;
-  background: #fff;
-  color: #1565ff;
+  background: var(--mp-card);
+  color: var(--mp-brand);
   font-size: 24rpx;
   border-radius: 999rpx;
   padding: 0 30rpx;
@@ -72,9 +72,9 @@
   padding: 28rpx;
   margin-bottom: 24rpx;
   border-radius: 30rpx;
-  background: #fff;
+  background: var(--mp-card);
   box-shadow: 0 10rpx 28rpx rgba(16, 24, 40, 0.04);
-  border: 1rpx solid #eef2f6;
+  border: 1rpx solid var(--mp-well-border);
 }
 
 .card-head {
@@ -85,7 +85,7 @@
 }
 
 .card-title {
-  color: #101828;
+  color: var(--mp-text);
   font-size: 28rpx;
   font-weight: 700;
 }
@@ -96,7 +96,7 @@
 }
 
 .link-btn {
-  color: #1565ff;
+  color: var(--mp-brand);
   font-size: 24rpx;
   font-weight: 600;
 }
@@ -112,8 +112,8 @@
   padding: 20rpx 0;
   text-align: center;
   border-radius: 18rpx;
-  background: #f2f4f7;
-  color: #101828;
+  background: var(--mp-well);
+  color: var(--mp-text);
   font-size: 26rpx;
   font-weight: 600;
   border: 1rpx solid transparent;
@@ -127,7 +127,7 @@
 .tip {
   display: block;
   margin-top: 22rpx;
-  color: #98a2b3;
+  color: var(--mp-text-3);
   font-size: 22rpx;
   line-height: 1.6;
 }

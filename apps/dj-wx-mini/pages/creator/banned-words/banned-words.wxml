@@ -1,0 +1,64 @@
+<view class="page">
+  <scroll-view scroll-y class="scroll with-dock">
+    <!-- 输入卡片 -->
+    <view class="mp-card card-pad">
+      <view class="card-head">
+        <text class="card-title">发布前文案自检</text>
+        <view class="head-ops">
+          <view class="op-paste" hover-class="press" bindtap="pasteText">粘贴</view>
+          <text wx:if="{{text}}" class="op-clear" bindtap="clearText">清空</text>
+        </view>
+      </view>
+      <view class="mp-well input-well">
+        <textarea
+          class="input-area"
+          value="{{text}}"
+          placeholder="粘贴抖音、小红书标题或口播文案，本地极速检测广告法极限词与平台限流敏感词…"
+          placeholder-class="input-ph"
+          maxlength="3000"
+          auto-height
+          bindinput="onInput"
+        ></textarea>
+      </view>
+      <view class="meta-row tnum">
+        <text class="meta-sub">已输入 {{text.length}} 字 · 预计口播约 {{readSeconds}} 秒</text>
+        <text class="meta-demo" bindtap="fillDemo">试一条示例</text>
+      </view>
+    </view>
+
+    <!-- 检测结果总览 -->
+    <view wx:if="{{checked}}" class="mp-card card-pad result-card">
+      <view class="score-row">
+        <view>
+          <text class="card-title">检测结果</text>
+          <text class="score-sub">{{hits.length ? '发现 ' + hits.length + ' 处风险词，建议替换后再发布' : '未命中常见极限词与限流词，可放心发布'}}</text>
+        </view>
+        <view class="status-pill {{hits.length ? 'warn' : 'ok'}}">
+          <text>{{hits.length ? '需修改' : '安全'}}</text>
+        </view>
+      </view>
+
+      <!-- 命中词列表 -->
+      <view wx:if="{{hits.length}}" class="hit-list">
+        <view wx:for="{{hits}}" wx:key="word" class="mp-well hit-item">
+          <view class="hit-left">
+            <view class="hit-word-row">
+              <text class="hit-word">{{item.word}}</text>
+              <text class="hit-tag {{item.level}}">{{item.category}}</text>
+            </view>
+            <text class="hit-suggest">建议替换为：{{item.suggest}}</text>
+          </view>
+          <view class="hit-btn" hover-class="press" bindtap="replaceOne" data-word="{{item.word}}" data-replace="{{item.replace}}">替换</view>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+
+  <!-- 吸底操作栏 -->
+  <view class="mp-dock dock-row">
+    <view wx:if="{{hits.length}}" class="mp-well dock-sub-btn" hover-class="press" bindtap="replaceAll">一键净化</view>
+    <button class="mp-btn-primary dock-main-btn" hover-class="press" bindtap="runCheck">
+      {{checked && !hits.length ? '复制安全文案' : '立即检测违禁词'}}
+    </button>
+  </view>
+</view>

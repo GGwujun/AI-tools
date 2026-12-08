@@ -1,27 +1,101 @@
 <view class="page">
-  <scroll-view scroll-y class="scroll safe-bottom">
-    <view wx:for="{{sections}}" wx:key="id" wx:for-item="section" class="tool-section">
-      <view class="section-head">
-        <text class="section-title">{{section.title}}</text>
-        <text class="section-subtitle">{{section.subtitle}}</text>
-      </view>
-      <view class="grid">
+  <!-- 顶部吸顶区：标题 + 搜索 + 4 大分类胶囊 -->
+  <view class="top-bar">
+    <view class="head-row">
+      <text class="head-title">工具箱</text>
+      <text class="head-sub tnum">{{totalToolCount}} 款免费工具</text>
+    </view>
+
+    <view class="mp-card search-box">
+      <image class="search-icon" src="/images/icons_svg/search.svg" mode="aspectFit"></image>
+      <input
+        class="search-input"
+        placeholder="搜工具：压缩 / MP3 / 证件照 / 油价 / 房贷…"
+        placeholder-class="search-placeholder"
+        value="{{keyword}}"
+        bindinput="onKeywordInput"
+      />
+      <view wx:if="{{keyword}}" class="search-clear" bindtap="clearKeyword">×</view>
+    </view>
+
+    <scroll-view scroll-x class="cat-scroll" enhanced show-scrollbar="{{false}}">
+      <view class="cat-row">
         <view
-          wx:for="{{section.tools}}"
-          wx:key="key"
-          class="tool-card"
+          wx:for="{{categories}}"
+          wx:key="id"
+          class="cat-chip {{activeCat === item.id ? 'active' : ''}}"
           hover-class="press"
-          bindtap="onToolTap"
-          data-tool="{{item.key}}"
+          bindtap="switchCat"
+          data-id="{{item.id}}"
         >
-          <view class="tool-icon {{item.color}}">
-            <image class="tool-icon-image" src="{{item.icon}}" mode="aspectFit"></image>
+          {{item.label}}
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <scroll-view scroll-y class="scroll safe-bottom">
+    <!-- 最近使用横向快捷条 -->
+    <view wx:if="{{!keyword && activeCat === 'all' && recentTools.length}}" class="recent-wrap">
+      <view class="section-head">
+        <text class="recent-title">最近使用</text>
+        <text class="section-subtitle">自动记录常用项</text>
+      </view>
+      <scroll-view scroll-x class="recent-scroll" enhanced show-scrollbar="{{false}}">
+        <view class="recent-row">
+          <view
+            wx:for="{{recentTools}}"
+            wx:key="key"
+            class="mp-card recent-pill"
+            hover-class="press"
+            bindtap="onToolTap"
+            data-tool="{{item.key}}"
+          >
+            <view class="recent-icon {{item.color}}">
+              <image class="recent-icon-img" src="{{item.icon}}" mode="aspectFit"></image>
+            </view>
+            <text class="recent-name">{{item.name}}</text>
           </view>
-          <text class="tool-name">{{item.name}}</text>
-          <text class="tool-desc">{{item.desc}}</text>
+        </view>
+      </scroll-view>
+    </view>
+
+    <!-- 分组工具区（左图右文高密度双列卡） -->
+    <view wx:if="{{visibleSections.length}}" class="sections-wrap">
+      <view wx:for="{{visibleSections}}" wx:key="id" wx:for-item="section" class="tool-section">
+        <view class="section-head">
+          <text class="section-title">{{section.title}}</text>
+          <text class="section-subtitle">{{section.subtitle}}</text>
+        </view>
+        <view class="grid">
+          <view
+            wx:for="{{section.tools}}"
+            wx:key="key"
+            class="mp-card tool-card"
+            hover-class="press"
+            bindtap="onToolTap"
+            data-tool="{{item.key}}"
+          >
+            <view class="tool-icon {{item.color}}">
+              <image class="tool-icon-image" src="{{item.icon}}" mode="aspectFit"></image>
+            </view>
+            <view class="tool-info">
+              <text class="tool-name">{{item.name}}</text>
+              <text class="tool-desc">{{item.desc}}</text>
+            </view>
+            <text wx:if="{{item.badge}}" class="tool-badge {{item.color}}">{{item.badge}}</text>
+          </view>
         </view>
       </view>
     </view>
+
+    <!-- 搜索无结果 -->
+    <view wx:else class="mp-card empty-card">
+      <text class="empty-title">没有找到「{{keyword}}」相关工具</text>
+      <text class="empty-desc">试试搜：压缩、音频、证件照、油价、房贷</text>
+      <view class="reset-btn" hover-class="press" bindtap="clearKeyword">清空搜索</view>
+    </view>
+
     <banner-ad />
   </scroll-view>
 </view>

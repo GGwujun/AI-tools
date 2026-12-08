@@ -1,4 +1,5 @@
 ﻿const storage = require('../../utils/safe-storage');
+const adQuota = require('../../utils/ad-quota');
 const { inferPlatformLabelFromUrl, detectPlatform } = require('../../utils/parse-link');
 const { parseVideo, inferFailureReason } = require('../../utils/parse-runner');
 const api = require('../../config/api');
@@ -130,6 +131,9 @@ Page({
     summaryItems: [],
     resourceNotes: [],
     currentPicIndex: 0,
+    selectedPicFlags: [],
+    selectedPicCount: 0,
+    quotaSummary: adQuota.getQuotaSummary(),
     downloadList: [
       'https://49-79-134-222.volcsiriusbd.com',
       'https://ali-ky.video.yximgs.com',
@@ -379,24 +383,87 @@ Page({
   },
 
   applyResultData(resultData) {
-    const quickTools = (resultData.pics && resultData.pics.length)
-      ? [{ id: 'grid', name: '九宫格切图' }]
+    const pics = resultData.pics || [];
+    const quickTools = pics.length
+      ? [
+          { id: 'grid', name: '九宫格切图', page: 'video-tool' },
+          { id: 'image_stitch', name: '拼长图', page: 'image-tool' },
+          { id: 'image_collage', name: '模板拼贴', page: 'image-tool' },
+          { id: 'image_compress', name: '图片压缩', page: 'image-tool' }
+        ]
       : [
-          // asr 属 AI 功能已下架（个人主体不允许深度合成类目），入口注释隐藏
-          // { id: 'asr', name: '转文字' },
-          { id: 'extract_audio', name: '提取音频' },
-          { id: 'screenshot', name: '截图' },
-          { id: 'clip', name: '裁剪' },
-          { id: 'compress', name: '压缩' },
-          { id: 'gif', name: '转GIF' },
-          { id: 'watermark', name: '加水印' },
-          { id: 'convert', name: '转MP4' }
+          { id: 'extract_audio', name: '提取音频', page: 'video-tool' },
+          { id: 'compress', name: '视频压缩', page: 'video-tool' },
+          { id: 'clip', name: '裁剪片段', page: 'video-tool' },
+          { id: 'frames', name: '分镜抽帧', page: 'video-tool' },
+          { id: 'gif', name: '转 GIF', page: 'video-tool' },
+          { id: 'screenshot', name: '高清截图', page: 'video-tool' }
         ];
 
-    this.setData({ resultData, currentPicIndex: 0, quickTools });
+    const selectedPicFlags = pics.map(() => true);
+    this.setData({
+      resultData,
+      currentPicIndex: 0,
+      quickTools,
+      selectedPicFlags,
+      selectedPicCount: pics.length,
+      quotaSummary: adQuota.getQuotaSummary()
+    });
     this.prepareResultState(resultData);
     this.saveToHistory(resultData);
     this.checkFavoriteStatus(resultData);
+  },
+
+  selectPicThumb(e) {
+    const idx = Number(e.currentTarget.dataset.index);
+    if (!Number.isNaN(idx)) {
+      this.setData({ currentPicIndex: idx });
+    }
+  },
+
+  togglePicSelect(e) {
+    const idx = Number(e.currentTarget.dataset.index);
+    const flags = (this.data.selectedPicFlags || []).slice();
+    if (idx < 0 || idx >= flags.length) return;
+    flags[idx] = !flags[idx];
+    const count = flags.filter(Boolean).length;
+    this.setData({ selectedPicFlags: flags, selectedPicCount: count });
+  },
+
+  toggleSelectAllPics() {
+    const flags = this.data.selectedPicFlags || [];
+    const allOn = flags.length > 0 && flags.every(Boolean);
+    const next = flags.map(() => !allOn);
+    this.setData({ selectedPicFlags: next, selectedPicCount: allOn ? 0 : next.length });
+  },
+
+  onFailedInput(e) {
+    this.setData({ pendingInput: e.detail.value || '' });
+  },
+
+  pasteFailedInput() {
+    wx.getClipboardData({
+      success: (res) => {
+        const text = (res.data || '').trim();
+        if (text) this.setData({ pendingInput: text });
+      }
+    });
+  },
+
+  goReportFailed() {
+    wx.navigateTo({ url: '/pages/about/complaint/complaint' });
+  },
+
+  goExtractBgm() {
+    const resultData = this.data.resultData;
+    const sourceUrl = resultData?.videourl || this.data.resultMeta?.sourceUrl || '';
+    if (!sourceUrl) {
+      wx.showToast({ title: '缺少来源链接', icon: 'none' });
+      return;
+    }
+    wx.navigateTo({
+      url: `/pages/tools/video-tool?tool=extract_audio&url=${encodeURIComponent(sourceUrl)}`
+    });
   },
 
   // 结果页快捷工具入口：把原分享链接带给工具页复用
@@ -405,6 +472,11 @@ Page({
     if (!resultData) return;
 
     const toolId = e.currentTarget.dataset.id;
+    const targetPage = e.currentTarget.dataset.page || 'video-tool';
+    if (targetPage === 'image-tool') {
+      wx.navigateTo({ url: `/pages/tools/image-tool?tool=${toolId}` });
+      return;
+    }
     const sourceUrl = resultData.videourl || resultData.pics?.[0] || '';
     if (!sourceUrl) {
       wx.showToast({ title: '缺少来源链接', icon: 'none' });
@@ -418,43 +490,36 @@ Page({
 
   confirmAdWatch: function (e) {
     const action = e.currentTarget.dataset.action;
-    const currentTime = new Date().getTime();
-    const twelveHours = 12 * 60 * 60 * 1000;
-
-    // 如果 adUnitId 存在
-    if (this.data.adUnitId) {
-      // 检查是否在冷却时间内
-      const lastWatchedTime = this.data.adWatchedTimestamp;
-      if (this.data.hasWatchedAd && lastWatchedTime && (currentTime - lastWatchedTime) < twelveHours) {
-        // 如果已经看过广告并且在冷却时间内，直接执行操作
-        this.setData({
-          currentAction: action
-        });
-        this.handleAction();
-      } else {
-        // 需要观看广告，弹出提示框
-        wx.showModal({
-          title: '提示',
-          content: '需观看一段广告，即可获取资源',
-          success: (res) => {
-            if (res.confirm) {
-              this.setData({
-                currentAction: action
-              });
-              this.watchAd(() => {
-                this.handleAction();
-              });
-            }
-          }
-        });
-      }
-    } else {
-      // 如果 adUnitId 不存在，直接执行操作
-      this.setData({
-        currentAction: action
-      });
+    if (!this.data.adUnitId) {
+      this.setData({ currentAction: action });
       this.handleAction();
+      return;
     }
+
+    // 阶梯免费 + 激励配额：每日免费 3 次 + 激励奖励额度
+    if (adQuota.hasAvailableQuota()) {
+      const nextQuota = adQuota.consumeQuota(1);
+      this.setData({ currentAction: action, quotaSummary: nextQuota });
+      this.handleAction();
+      return;
+    }
+
+    wx.showModal({
+      title: '免费额度已用完',
+      content: `观看一段激励视频，即可立即解锁 ${adQuota.AD_REWARD_CREDITS} 次无水印保存额度`,
+      confirmText: '观看解锁',
+      success: (res) => {
+        if (res.confirm) {
+          this.setData({ currentAction: action });
+          this.watchAd(() => {
+            adQuota.grantAdReward(adQuota.AD_REWARD_CREDITS);
+            const nextQuota = adQuota.consumeQuota(1);
+            this.setData({ quotaSummary: nextQuota });
+            this.handleAction();
+          });
+        }
+      }
+    });
   },
 
   handleAction: function () {
@@ -1017,10 +1082,14 @@ Page({
 
   onDownloadAllPics: function () {
     var log = wx.getRealtimeLogManager ? wx.getRealtimeLogManager() : null
-    const pics = this.data.resultData.pics;
+    const allPics = this.data.resultData.pics || [];
+    const flags = this.data.selectedPicFlags || [];
+    const pics = flags.length === allPics.length
+      ? allPics.filter((_, idx) => flags[idx])
+      : allPics;
     if (!pics || pics.length === 0) {
       wx.showToast({
-        title: '没有图片可下载',
+        title: '请至少选择 1 张图片',
         icon: 'none'
       });
       log?.info.apply(log, ['没有图片可下载', pics])

@@ -1,6 +1,6 @@
 .page {
   min-height: 100vh;
-  background: #f7f8fa;
+  background: var(--mp-bg);
   padding-bottom: 60rpx;
   box-sizing: border-box;
 }
@@ -37,7 +37,7 @@
 }
 
 .q-card {
-  background: #fff;
+  background: var(--mp-card);
   border-radius: 24rpx;
   padding: 50rpx 36rpx;
   box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.06);
@@ -147,7 +147,7 @@
 }
 
 .card {
-  background: #fff;
+  background: var(--mp-card);
   border-radius: 20rpx;
   padding: 30rpx;
   margin: 0 24rpx 24rpx;
@@ -307,11 +307,11 @@
 .restart-btn {
   width: 420rpx;
   height: 92rpx;
-  background: #fff;
+  background: var(--mp-card);
   color: #666;
   font-size: 30rpx;
   border-radius: 46rpx;
-  border: 2rpx solid #e5e7eb;
+  border: 2rpx solid var(--mp-well-border);
   display: flex;
   align-items: center;
   justify-content: center;

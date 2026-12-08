@@ -787,6 +787,68 @@ async def process_tool(request: Request):
     return {'code': 200, 'message': 'ok', 'tip': TOOL_TIPS.get(tool, ''), 'data': data}
 
 
+MAX_UPLOAD_VIDEO_BYTES = 50 * 1024 * 1024  # 本地上传视频上限 50MB
+
+
+@router.post('/process_upload', summary='视频小工具本地上传处理入口（multipart ≤50MB）')
+async def process_tool_upload(
+    request: Request,
+    file: UploadFile = File(...),
+    tool: str = Form(...),
+    params: str = Form('{}'),
+):
+    if tool not in TOOL_HANDLERS:
+        raise HTTPException(status_code=400, detail=f'未知工具: {tool}')
+    if tool == 'asr' and os.getenv('ASR_ENABLED', '0') != '1':
+        raise HTTPException(status_code=403, detail='功能已下线')
+
+    try:
+        parsed_params = json.loads(params) if params else {}
+        if not isinstance(parsed_params, dict):
+            parsed_params = {}
+    except Exception:
+        raise HTTPException(status_code=400, detail='params 不是合法 JSON')
+
+    if tool in ('watermark', 'subtitle'):
+        await wx_sec.ensure_text_ok(request, str(parsed_params.get('text') or ''))
+
+    os.makedirs(TOOLS_DIR, exist_ok=True)
+    if _cleanup_outputs() > MAX_DIR_BYTES:
+        raise HTTPException(status_code=503, detail='服务器繁忙，请稍后再试')
+
+    ext = os.path.splitext(file.filename or '')[1].lstrip('.').lower()
+    if ext not in ('mp4', 'mov', 'webm', 'm4v', 'mp3', 'wav', 'aac', 'm4a', 'jpg', 'jpeg', 'png', 'webp'):
+        ext = 'mp4'
+    src_path = _out_path('_up', ext)
+
+    total = 0
+    try:
+        async with aiofiles.open(src_path, 'wb') as out:
+            while True:
+                chunk = await file.read(65536)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > MAX_UPLOAD_VIDEO_BYTES:
+                    raise HTTPException(status_code=413, detail='本地文件不能超过 50MB')
+                await out.write(chunk)
+
+        async with _semaphore:
+            meta = await _probe(src_path)
+            if not meta['has_video'] and tool not in AUDIO_ONLY_TOOLS:
+                raise HTTPException(status_code=400, detail='上传文件不是有效的视频/图片，无法处理')
+            if tool in SLOW_TOOLS and meta['duration'] > MAX_ASSESS_SECONDS:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f'该工具最长支持 {MAX_ASSESS_SECONDS // 60} 分钟内的视频')
+            data = await TOOL_HANDLERS[tool](src_path, parsed_params, meta)
+    finally:
+        await file.close()
+        _quiet_remove(src_path)
+
+    return {'code': 200, 'message': 'ok', 'tip': TOOL_TIPS.get(tool, ''), 'data': data}
+
+
 @router.get('/file/{filename}', summary='下载工具产物文件')
 async def serve_tool_file(filename: str):
     if not FILENAME_PATTERN.match(filename):

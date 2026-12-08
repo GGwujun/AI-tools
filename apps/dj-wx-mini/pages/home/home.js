@@ -7,12 +7,6 @@ const {
 const { getParseTasks, getParseTaskResult } = require('../../utils/task-store');
 const storage = require('../../utils/safe-storage');
 
-function formatDateText() {
-  const now = new Date();
-  const week = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
-  return `${now.getMonth() + 1}月${now.getDate()}日 ${week[now.getDay()]}`;
-}
-
 function formatRecentTime(dateString) {
   if (!dateString) return '刚刚';
 
@@ -57,65 +51,82 @@ function buildRecentItems(history, taskResults, fallbackCover) {
     url: item.url,
     type: item.type,
     timeText: formatRecentTime(item.createdAt),
-    platformText: item.meta?.platformLabel || inferPlatformLabelFromUrl(item.url),
-    desc: item.type === 'video' ? '可继续保存、复制文案或加入素材库' : `图集素材，共 ${(item.pics || []).length} 张`
+    platformText: item.meta?.platformLabel || inferPlatformLabelFromUrl(item.url)
   }));
+}
+
+function computeDetectState(rawInput) {
+  const text = String(rawInput || '').trim();
+  if (!text) {
+    return {
+      detectState: { tone: 'muted', label: '自动识别平台与链接数' },
+      ctaText: '立即无水印解析'
+    };
+  }
+
+  const links = extractSupportedLinks(text);
+  if (links.length > 1) {
+    return {
+      detectState: { tone: 'brand', label: `已识别 ${links.length} 条链接 · 批量模式` },
+      ctaText: `批量解析 ${links.length} 条链接`
+    };
+  }
+  if (links.length === 1) {
+    const label = getPlatformLabel(detectPlatform(links[0]));
+    return {
+      detectState: { tone: 'ok', label: `已识别：${label}分享链接` },
+      ctaText: `立即解析${label}原片`
+    };
+  }
+  return {
+    detectState: { tone: 'warn', label: '已输入内容，点击尝试解析' },
+    ctaText: '立即无水印解析'
+  };
 }
 
 Page({
   data: {
     fallbackCover: '/images/gfgzh.jpeg',
-    dateText: '',
     draftInput: '',
-    platforms: [
-      { name: '抖音', icon: '/images/icons_svg/platform-douyin.svg' },
-      { name: '小红书', icon: '/images/icons_svg/platform-xiaohongshu.svg' },
-      { name: '快手', icon: '/images/icons_svg/platform-kuaishou.svg' },
-      { name: 'B站', icon: '/images/icons_svg/platform-bilibili.svg' },
-      { name: '更多平台', icon: '/images/icons_svg/platform-more.svg' }
+    detectState: { tone: 'muted', label: '自动识别平台与链接数' },
+    ctaText: '立即无水印解析',
+    clipboardBanner: null,
+    showPlatformSheet: false,
+    platformDetails: [
+      { name: '抖音', desc: '无水印视频 / 图集 / BGM' },
+      { name: '小红书', desc: '高清视频 / 实况 / 图集' },
+      { name: '快手', desc: '无水印视频 / 图集' },
+      { name: 'B 站', desc: '高清视频 / 原图封面' },
+      { name: '微博', desc: '高清视频 / 动图图集' }
+    ],
+    hotTools: [
+      { key: 'extract_audio', name: '音频提取', color: 'indigo', icon: '/images/icons_svg/extract-audio.svg', url: '/pages/tools/video-tool?tool=extract_audio' },
+      { key: 'compress', name: '视频压缩', color: 'orange', icon: '/images/icons_svg/package.svg', url: '/pages/tools/video-tool?tool=compress' },
+      { key: 'vertical', name: '转竖屏', color: 'blue', icon: '/images/icons_svg/video.svg', url: '/pages/tools/video-tool?tool=vertical' },
+      { key: 'subtitle', name: '加字幕', color: 'rose', icon: '/images/icons_svg/copy-text.svg', url: '/pages/tools/video-tool?tool=subtitle' },
+      { key: 'grid', name: '九宫格', color: 'green', icon: '/images/icons_svg/thumbnail.svg', url: '/pages/tools/video-tool?tool=grid' },
+      { key: 'image_stitch', name: '拼长图', color: 'purple', icon: '/images/icons_svg/thumbnail.svg', url: '/pages/tools/image-tool?tool=image_stitch' },
+      { key: 'oil', name: '今日油价', color: 'amber', icon: '/images/icons_svg/wallet.svg', url: '/pages/daily/oil/oil' },
+      { key: 'teleprompter', name: '提词器', color: 'sky', icon: '/images/icons_svg/copy-text.svg', url: '/pages/fun/teleprompter/teleprompter' }
+    ],
+    steps: [
+      { index: '1', title: '复制链接', desc: '原 App 点分享' },
+      { index: '2', title: '粘贴解析', desc: '自动识别平台' },
+      { index: '3', title: '存至相册', desc: '原画质无水印' }
     ],
     faqs: [
       {
         id: 'parse-fail',
-        q: '解析失败怎么办？',
-        a: '请确认复制的是完整分享链接（在视频分享页点「复制链接」）。部分链接有时效性，过期后重新分享一次即可；偶发失败稍后重试或换个线路。',
+        q: '解析失败或链接失效怎么办？',
+        a: '请确认复制的是完整分享口令（在视频分享页点「复制链接」）。部分直链有时效性，解析后建议尽快保存；偶发失败可稍后重试。',
         open: false
       },
       {
         id: 'save-fail',
-        q: '视频保存不到相册？',
-        a: '首次保存需要授权「保存到相册」权限，拒绝过后可在微信设置中重新开启。大视频建议复制链接用浏览器下载。',
-        open: false
-      },
-      {
-        id: 'link-expire',
-        q: '提示链接已失效？',
-        a: '无水印直链通常有时效，解析成功后建议立即保存；已过期的素材重新解析一次即可。',
-        open: false
-      },
-      {
-        id: 'feedback',
-        q: '如何反馈问题？',
-        a: '在「我的」页面点击意见反馈，描述问题和链接一并提交，会尽快处理。',
+        q: '视频保存不到手机相册？',
+        a: '首次保存需允许「添加到相册」权限，拒绝后可在微信设置中重新开启；大体积视频可复制直链用手机浏览器下载。',
         open: false
       }
-    ],
-    steps: [
-      { index: '1', title: '复制链接' },
-      { index: '2', title: '粘贴解析' },
-      { index: '3', title: '保存到相册' }
-    ],
-    hotTools: [
-      // AI 功能已下架（个人主体不允许深度合成类目），入口注释隐藏，恢复时取消注释
-      // { key: 'asr', name: '视频转文字', icon: '/images/icons_svg/tool-video-to-text.svg', url: '/pages/tools/video-tool?tool=asr' },
-      { key: 'extract_audio', name: '音频提取', icon: '/images/icons_svg/extract-audio.svg', url: '/pages/tools/video-tool?tool=extract_audio' },
-      { key: 'compress', name: '视频压缩', icon: '/images/icons_svg/package.svg', url: '/pages/tools/video-tool?tool=compress' },
-      { key: 'grid', name: '九宫格切图', icon: '/images/icons_svg/thumbnail.svg', url: '/pages/tools/video-tool?tool=grid' },
-      // { key: 'eraser', name: '图片去水印', icon: '/images/icons_svg/tool-image-remove-watermark.svg', url: '/pages/ai/eraser/eraser' },
-      { key: 'vertical', name: '视频转竖屏', icon: '/images/icons_svg/video.svg', url: '/pages/tools/video-tool?tool=vertical' },
-      { key: 'subtitle', name: '视频加字幕', icon: '/images/icons_svg/copy-text.svg', url: '/pages/tools/video-tool?tool=subtitle' },
-      { key: 'oil', name: '今日油价', icon: '/images/icons_svg/wallet.svg', url: '/pages/daily/oil/oil' },
-      { key: 'countdown', name: '倒数日', icon: '/images/icons_svg/calendar.svg', url: '/pages/fun/countdown/countdown' }
     ],
     recentItems: []
   },
@@ -129,13 +140,13 @@ Page({
   },
 
   refreshPage() {
-    this.setData({ dateText: formatDateText() });
     this.loadRecentItems();
     this.checkClipboard();
   },
 
-  // 检测剪贴板里的平台分享链接，自动填入输入框（同一条链接只提示一次）
+  // 非侵入剪贴板检测：滑出顶部浮条，不强制覆盖输入框
   checkClipboard() {
+    if (storage.get('autoClipboardEnabled', true) === false) return;
     if (this.data.draftInput && this.data.draftInput.trim()) return;
 
     wx.getClipboardData({
@@ -145,13 +156,51 @@ Page({
 
         const link = links[0];
         if (link === storage.get('lastClipboardLink', '')) return;
-        storage.set('lastClipboardLink', link);
 
-        this.setData({ draftInput: link });
         const platform = detectPlatform(link);
-        wx.showToast({
-          title: `已识别${getPlatformLabel(platform)}链接，点击解析`,
-          icon: 'none'
+        this.setData({
+          clipboardBanner: {
+            url: link,
+            rawText: res.data || link,
+            platformLabel: getPlatformLabel(platform)
+          }
+        });
+      }
+    });
+  },
+
+  applyClipboard() {
+    const banner = this.data.clipboardBanner;
+    if (!banner) return;
+    storage.set('lastClipboardLink', banner.url);
+    const nextState = computeDetectState(banner.rawText);
+    this.setData({
+      draftInput: banner.rawText,
+      clipboardBanner: null,
+      ...nextState
+    }, () => this.goToParse());
+  },
+
+  dismissClipboard() {
+    if (this.data.clipboardBanner) {
+      storage.set('lastClipboardLink', this.data.clipboardBanner.url);
+    }
+    this.setData({ clipboardBanner: null });
+  },
+
+  pasteFromClipboard() {
+    wx.getClipboardData({
+      success: (res) => {
+        const content = (res.data || '').trim();
+        if (!content) {
+          wx.showToast({ title: '剪贴板为空', icon: 'none' });
+          return;
+        }
+        const nextState = computeDetectState(content);
+        this.setData({
+          draftInput: content,
+          clipboardBanner: null,
+          ...nextState
         });
       }
     });
@@ -181,7 +230,6 @@ Page({
     });
   },
 
-  // 封面防盗链/签名过期加载失败 → 换本地占位图
   onCoverError(e) {
     const index = e.currentTarget.dataset.index;
     if (index == null || !this.data.recentItems[index]) return;
@@ -189,11 +237,24 @@ Page({
   },
 
   onInput(e) {
-    this.setData({ draftInput: e.detail.value || '' });
+    const val = e.detail.value || '';
+    this.setData({
+      draftInput: val,
+      ...computeDetectState(val)
+    });
   },
 
   clearInput() {
-    this.setData({ draftInput: '' });
+    this.setData({
+      draftInput: '',
+      ...computeDetectState('')
+    });
+  },
+
+  goToBatch() {
+    const input = (this.data.draftInput || '').trim();
+    const query = input ? `?input=${encodeURIComponent(input)}` : '';
+    wx.navigateTo({ url: `/pages/batch/batch${query}` });
   },
 
   goToParse() {
@@ -203,7 +264,6 @@ Page({
       return;
     }
 
-    // 多条链接 → 批量解析页
     const links = extractSupportedLinks(input);
     if (links.length > 1) {
       wx.navigateTo({
@@ -225,7 +285,6 @@ Page({
     if (historyTarget) {
       const taskResult = historyTarget.meta?.taskId ? getParseTaskResult(historyTarget.meta.taskId) : null;
       const resultData = taskResult || buildResultDataFromItem(historyTarget, this.data.fallbackCover);
-
       wx.navigateTo({
         url: `/pages/video/video?data=${encodeURIComponent(JSON.stringify(resultData))}`
       });
@@ -247,6 +306,16 @@ Page({
       url: `/pages/video/video?input=${encodeURIComponent(task.rawInput || task.url || '')}`
     });
   },
+
+  openPlatformSheet() {
+    this.setData({ showPlatformSheet: true });
+  },
+
+  closePlatformSheet() {
+    this.setData({ showPlatformSheet: false });
+  },
+
+  noop() {},
 
   goToLibrary() {
     wx.switchTab({ url: '/pages/kj/kj' });
@@ -270,13 +339,9 @@ Page({
     if (url) wx.navigateTo({ url });
   },
 
-  goToProfile() {
-    wx.switchTab({ url: '/pages/about/about' });
-  },
-
   onShareAppMessage() {
     return {
-      title: '无水印视频提取，粘贴链接一键保存',
+      title: '无水印视频提取，粘贴链接一键保存原片与BGM',
       path: '/pages/home/home'
     };
   }

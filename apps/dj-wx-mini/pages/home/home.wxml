@@ -1,50 +1,82 @@
 <view class="page">
   <scroll-view scroll-y class="scroll safe-bottom">
-    <view class="hero-card">
+
+    <!-- 剪贴板非侵入识别浮条 -->
+    <view wx:if="{{clipboardBanner}}" class="clip-banner">
+      <view class="clip-main">
+        <text class="clip-title">检测到剪贴板中的{{clipboardBanner.platformLabel}}链接</text>
+        <text class="clip-url">{{clipboardBanner.url}}</text>
+      </view>
+      <view class="clip-actions">
+        <text class="clip-close" bindtap="dismissClipboard">忽略</text>
+        <view class="clip-go" hover-class="press" bindtap="applyClipboard">一键解析</view>
+      </view>
+    </view>
+
+    <!-- 单一纯净解析主卡片 -->
+    <view class="mp-card hero-card">
       <view class="hero-top">
         <view class="hero-copy">
-          <text class="hero-title">无水印视频提取</text>
-          <text class="hero-subtitle">复制分享链接，粘贴后即可解析并保存</text>
+          <text class="hero-title">粘贴链接，提取无水印原片</text>
+          <text class="hero-subtitle">支持视频、图集原图、原声 BGM 与文案一键保存</text>
         </view>
-        <view class="hero-badge">
-          <text class="hero-badge-text">{{dateText}}</text>
+        <view class="batch-pill" hover-class="press" bindtap="goToBatch">
+          <text class="batch-pill-text">批量</text>
         </view>
       </view>
 
-      <view class="input-card">
-        <view class="input-bar">
-          <text class="input-placeholder-title">请输入或粘贴视频 / 图集分享链接</text>
-          <text class="clear-text" bindtap="clearInput">清空</text>
-        </view>
+      <!-- 内凹输入槽 -->
+      <view class="mp-well input-well">
         <textarea
           class="input-box"
           value="{{draftInput}}"
-          placeholder="请输入或粘贴视频 / 图集分享链接"
-          maxlength="800"
+          placeholder="粘贴抖音、小红书、快手、B站、微博分享口令或链接，支持多条换行批量解析…"
+          placeholder-class="input-placeholder"
+          maxlength="2000"
           auto-height
           bindinput="onInput"
         ></textarea>
-        <button class="primary-btn" bindtap="goToParse">立即解析</button>
-        <text class="helper-text">支持主流短视频与图文平台分享内容解析</text>
-      </view>
-    </view>
 
-    <view class="section-card">
-      <view class="section-head">
-        <text class="section-title">当前支持平台</text>
+        <view class="input-foot">
+          <view class="detect-badge">
+            <view class="detect-dot {{detectState.tone}}"></view>
+            <text class="detect-text {{detectState.tone}}">{{detectState.label}}</text>
+          </view>
+          <view class="input-ops">
+            <text wx:if="{{draftInput}}" class="op-clear" bindtap="clearInput">清空</text>
+            <view class="op-paste" hover-class="press" bindtap="pasteFromClipboard">粘贴</view>
+          </view>
+        </view>
       </view>
-      <view class="platform-grid">
-        <view wx:for="{{platforms}}" wx:key="name" class="platform-item">
-          <image class="platform-icon-image" src="{{item.icon}}" mode="aspectFit"></image>
-          <text class="platform-name">{{item.name}}</text>
+
+      <!-- 主 CTA 按钮 -->
+      <button class="mp-btn-primary parse-btn" hover-class="press" bindtap="goToParse">
+        {{ctaText}}
+      </button>
+
+      <!-- 精简 5 大平台徽标条 -->
+      <view class="platform-bar">
+        <view class="platform-tags">
+          <text class="plat-tag slate">抖音</text>
+          <text class="plat-tag rose">小红书</text>
+          <text class="plat-tag orange">快手</text>
+          <text class="plat-tag blue">B站</text>
+          <text class="plat-tag amber">微博</text>
+        </view>
+        <view class="platform-more" hover-class="press" bindtap="openPlatformSheet">
+          <text>共 5 平台 ›</text>
         </view>
       </view>
     </view>
 
-    <view class="section-card">
-      <view class="section-head between">
-        <text class="section-title">热门工具</text>
-        <text class="link-text" bindtap="goToTools">全部工具</text>
+    <!-- 常用工具（满 8 格 4×2） -->
+    <view class="mp-card section-card">
+      <view class="section-head">
+        <view class="section-title-group">
+          <text class="section-title">常用工具</text>
+          <text class="section-sub">免费即用</text>
+        </view>
+        <text class="link-brand" bindtap="goToTools">全部 47+ ›</text>
       </view>
       <view class="hot-grid">
         <view
@@ -55,31 +87,21 @@
           bindtap="openHotTool"
           data-url="{{item.url}}"
         >
-          <image class="hot-icon" src="{{item.icon}}" mode="aspectFit"></image>
+          <view class="hot-icon-wrap {{item.color}}">
+            <image class="hot-icon" src="{{item.icon}}" mode="aspectFit"></image>
+          </view>
           <text class="hot-name">{{item.name}}</text>
         </view>
       </view>
     </view>
 
-    <view class="section-card">
+    <!-- 老用户态：最近解析 -->
+    <view wx:if="{{recentItems.length}}" class="mp-card section-card">
       <view class="section-head">
-        <text class="section-title">3 步完成保存</text>
+        <text class="section-title">最近解析</text>
+        <text class="link-muted" bindtap="goToLibrary">素材库 ›</text>
       </view>
-      <view class="steps-row">
-        <view wx:for="{{steps}}" wx:key="index" class="step-item">
-          <view class="step-index">{{item.index}}</view>
-          <text class="step-title">{{item.title}}</text>
-        </view>
-      </view>
-    </view>
-
-    <view class="section-card">
-      <view class="section-head between">
-        <text class="section-title">最近记录</text>
-        <text class="link-text" bindtap="goToLibrary">查看全部</text>
-      </view>
-
-      <view wx:if="{{recentItems.length}}" class="history-list">
+      <view class="history-list">
         <view
           wx:for="{{recentItems}}"
           wx:key="id"
@@ -92,49 +114,66 @@
           <image class="history-cover" src="{{item.cover}}" mode="aspectFill" data-index="{{index}}" binderror="onCoverError"></image>
           <view class="history-main">
             <text class="history-title">{{item.title}}</text>
-            <text class="history-meta">{{item.platformText}} · {{item.timeText}}</text>
-            <text class="history-desc">{{item.desc}}</text>
+            <view class="history-meta-row">
+              <text class="history-plat">{{item.platformText}}</text>
+              <text class="history-time">{{item.timeText}} · {{item.type === 'video' ? '视频' : '图集'}}</text>
+            </view>
           </view>
+          <text class="history-arrow">›</text>
         </view>
-      </view>
-
-      <view wx:else class="empty-box">
-        <text class="empty-title">还没有保存的素材</text>
-        <text class="empty-desc">解析成功后会自动收录到这里，后续复查会更方便</text>
       </view>
     </view>
 
-    <view class="section-card">
+    <!-- 新用户态：3 步上手引导（仅无解析记录时展示） -->
+    <view wx:else class="mp-card section-card">
       <view class="section-head">
-        <text class="section-title">热点问题</text>
+        <text class="section-title">3 步保存无水印原片</text>
+        <text class="link-brand" bindtap="goToBatch">批量解析</text>
       </view>
-      <view class="faq-list">
-        <view
-          wx:for="{{faqs}}"
-          wx:key="id"
-          class="faq-item"
-          hover-class="press"
-          bindtap="toggleFaq"
-          data-id="{{item.id}}"
-        >
-          <view class="faq-q-row">
-            <text class="faq-q">{{item.q}}</text>
-            <text class="faq-arrow {{item.open ? 'open' : ''}}">›</text>
-          </view>
-          <text wx:if="{{item.open}}" class="faq-a">{{item.a}}</text>
+      <view class="steps-row">
+        <view wx:for="{{steps}}" wx:key="index" class="step-item">
+          <view class="step-index">{{item.index}}</view>
+          <text class="step-title">{{item.title}}</text>
+          <text class="step-desc">{{item.desc}}</text>
         </view>
       </view>
     </view>
 
-    <view class="footer-nav-row">
-      <view class="footer-shortcut" hover-class="press" bindtap="goToTools">
-        <text class="footer-shortcut-title">工具箱</text>
-        <text class="footer-shortcut-desc">50+ 个小工具：视频、图片、日常</text>
-      </view>
-      <view class="footer-shortcut" hover-class="press" bindtap="goToProfile">
-        <text class="footer-shortcut-title">我的</text>
-        <text class="footer-shortcut-desc">记录、协议、反馈与设置</text>
+    <!-- 常见问题（轻量折叠行） -->
+    <view class="mp-card faq-card">
+      <view
+        wx:for="{{faqs}}"
+        wx:key="id"
+        class="faq-item"
+        hover-class="press"
+        bindtap="toggleFaq"
+        data-id="{{item.id}}"
+      >
+        <view class="faq-q-row">
+          <text class="faq-q">{{item.q}}</text>
+          <text class="faq-arrow {{item.open ? 'open' : ''}}">›</text>
+        </view>
+        <text wx:if="{{item.open}}" class="faq-a">{{item.a}}</text>
       </view>
     </view>
+
   </scroll-view>
+
+  <!-- 支持平台半屏说明弹窗 -->
+  <view wx:if="{{showPlatformSheet}}" class="sheet-mask" bindtap="closePlatformSheet">
+    <view class="sheet-panel" catchtap="noop">
+      <view class="sheet-handle"></view>
+      <view class="sheet-head">
+        <text class="sheet-title">支持解析的主流平台</text>
+        <text class="sheet-close" bindtap="closePlatformSheet">关闭</text>
+      </view>
+      <view class="sheet-grid">
+        <view wx:for="{{platformDetails}}" wx:key="name" class="sheet-item">
+          <text class="sheet-item-name">{{item.name}}</text>
+          <text class="sheet-item-desc">{{item.desc}}</text>
+        </view>
+      </view>
+      <text class="sheet-note">直接复制分享口令粘贴即可自动提取链接，多条换行将自动进入批量解析。</text>
+    </view>
+  </view>
 </view>

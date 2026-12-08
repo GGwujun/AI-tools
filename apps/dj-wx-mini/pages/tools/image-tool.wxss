@@ -1,6 +1,6 @@
 .page {
   min-height: 100vh;
-  background: #f7f8fa;
+  background: var(--mp-bg);
 }
 
 .scroll {
@@ -25,12 +25,12 @@
   height: 88rpx;
   margin-right: 24rpx;
   border-radius: 22rpx;
-  background: #fff;
+  background: var(--mp-card);
 }
 
 .tool-header-name {
   display: block;
-  color: #101828;
+  color: var(--mp-text);
   font-size: 34rpx;
   font-weight: 700;
 }
@@ -38,7 +38,7 @@
 .tool-header-desc {
   display: block;
   margin-top: 8rpx;
-  color: #667085;
+  color: var(--mp-text-2);
   font-size: 24rpx;
   line-height: 1.5;
 }
@@ -48,9 +48,9 @@
   padding: 28rpx;
   margin-bottom: 24rpx;
   border-radius: 30rpx;
-  background: #fff;
+  background: var(--mp-card);
   box-shadow: 0 10rpx 28rpx rgba(16, 24, 40, 0.04);
-  border: 1rpx solid #eef2f6;
+  border: 1rpx solid var(--mp-well-border);
 }
 
 .card-head {
@@ -58,7 +58,7 @@
 }
 
 .card-title {
-  color: #101828;
+  color: var(--mp-text);
   font-size: 28rpx;
   font-weight: 700;
 }
@@ -103,26 +103,26 @@
   align-items: center;
   justify-content: center;
   gap: 6rpx;
-  background: #f7f8fa;
+  background: var(--mp-bg);
   border: 1rpx dashed #cbd5e1;
   box-sizing: border-box;
 }
 
 .add-sign {
-  color: #98a2b3;
+  color: var(--mp-text-3);
   font-size: 56rpx;
   line-height: 1;
 }
 
 .add-text {
-  color: #98a2b3;
+  color: var(--mp-text-3);
   font-size: 22rpx;
 }
 
 .image-tip {
   display: block;
   margin-top: 18rpx;
-  color: #98a2b3;
+  color: var(--mp-text-3);
   font-size: 20rpx;
 }
 
@@ -138,7 +138,7 @@
 .field-label {
   display: block;
   margin-bottom: 14rpx;
-  color: #475467;
+  color: var(--mp-text-2);
   font-size: 24rpx;
   font-weight: 600;
 }
@@ -147,8 +147,8 @@
   height: 72rpx;
   padding: 0 24rpx;
   border-radius: 16rpx;
-  background: #f7f8fa;
-  color: #101828;
+  background: var(--mp-bg);
+  color: var(--mp-text);
   font-size: 26rpx;
 }
 
@@ -161,15 +161,15 @@
 .choice-chip {
   padding: 12rpx 28rpx;
   border-radius: 999rpx;
-  background: #f2f4f7;
-  color: #475467;
+  background: var(--mp-well);
+  color: var(--mp-text-2);
   font-size: 24rpx;
   border: 1rpx solid transparent;
 }
 
 .choice-chip.active {
-  background: #edf4ff;
-  color: #1565ff;
+  background: var(--mp-brand-soft);
+  color: var(--mp-brand);
   border-color: rgba(21, 101, 255, 0.35);
   font-weight: 600;
 }
@@ -196,7 +196,7 @@
   display: inline-block;
   padding: 16rpx;
   border-radius: 20rpx;
-  background: #f7f8fa;
+  background: var(--mp-bg);
 }
 
 .position-row {
@@ -208,8 +208,8 @@
   height: 92rpx;
   margin: 6rpx;
   border-radius: 14rpx;
-  background: #fff;
-  border: 1rpx solid #e4e7ec;
+  background: var(--mp-card);
+  border: 1rpx solid var(--mp-well-border);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -224,7 +224,7 @@
 
 .position-cell.active {
   border-color: #1565ff;
-  background: #edf4ff;
+  background: var(--mp-brand-soft);
 }
 
 .position-cell.active .position-dot {
@@ -272,7 +272,7 @@
 
 .status-title {
   display: block;
-  color: #101828;
+  color: var(--mp-text);
   font-size: 28rpx;
   font-weight: 600;
 }
@@ -280,7 +280,7 @@
 .status-meta {
   display: block;
   margin-top: 8rpx;
-  color: #98a2b3;
+  color: var(--mp-text-3);
   font-size: 22rpx;
 }
 
@@ -300,7 +300,7 @@
 .error-detail {
   display: block;
   margin-top: 12rpx;
-  color: #667085;
+  color: var(--mp-text-2);
   font-size: 24rpx;
   line-height: 1.6;
   word-break: break-all;
@@ -324,7 +324,7 @@
 .result-image {
   width: 100%;
   border-radius: 18rpx;
-  background: #f7f8fa;
+  background: var(--mp-bg);
   margin-bottom: 18rpx;
 }
 
@@ -337,7 +337,7 @@
 }
 
 .file-name2 {
-  color: #101828;
+  color: var(--mp-text);
   font-size: 24rpx;
   font-weight: 600;
   word-break: break-all;
@@ -345,7 +345,7 @@
 
 .file-sub2 {
   flex-shrink: 0;
-  color: #98a2b3;
+  color: var(--mp-text-3);
   font-size: 22rpx;
 }
 
@@ -378,8 +378,8 @@
 }
 
 .ghost-btn {
-  background: #f2f4f7;
-  color: #475467;
+  background: var(--mp-well);
+  color: var(--mp-text-2);
 }
 
 .primary-btn {
@@ -390,7 +390,7 @@
 .result-tip {
   display: block;
   margin-top: 18rpx;
-  color: #98a2b3;
+  color: var(--mp-text-3);
   font-size: 20rpx;
   text-align: center;
 }

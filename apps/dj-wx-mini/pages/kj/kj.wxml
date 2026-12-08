@@ -1,20 +1,34 @@
 <view class="page">
-  <view class="search-box">
-    <image class="search-icon" src="/images/icons_svg/search.svg" mode="aspectFit"></image>
-    <input
-      class="search-input"
-      placeholder="搜索标题、平台或标签"
-      value="{{keyword}}"
-      bindinput="onKeywordInput"
-    />
-  </view>
+  <!-- 顶部固定：管理头 + 搜索 + 双层筛选 -->
+  <view class="top-bar">
+    <view class="head-row">
+      <view class="head-left">
+        <text class="head-title">素材库</text>
+        <text class="head-count tnum">{{allItems.length}} 条记录</text>
+      </view>
+      <view wx:if="{{allItems.length}}" class="manage-btn" hover-class="press" bindtap="toggleManageMode">
+        <text>{{manageMode ? '完成' : '管理'}}</text>
+      </view>
+    </view>
 
-  <scroll-view scroll-y class="scroll safe-bottom">
+    <view class="mp-card search-box">
+      <image class="search-icon" src="/images/icons_svg/search.svg" mode="aspectFit"></image>
+      <input
+        class="search-input"
+        placeholder="搜索标题、平台或标签"
+        placeholder-class="search-placeholder"
+        value="{{keyword}}"
+        bindinput="onKeywordInput"
+      />
+      <view wx:if="{{keyword}}" class="search-clear" bindtap="clearKeyword">×</view>
+    </view>
+
     <view class="filter-row">
       <view
         wx:for="{{filters}}"
         wx:key="id"
         class="filter-chip {{activeFilter === item.id ? 'active' : ''}}"
+        hover-class="press"
         bindtap="switchFilter"
         data-id="{{item.id}}"
       >
@@ -22,53 +36,86 @@
       </view>
     </view>
 
-    <view wx:if="{{platformChips.length > 2}}" class="filter-row platform-row">
-      <view
-        wx:for="{{platformChips}}"
-        wx:key="id"
-        class="filter-chip platform-chip {{activePlatform === item.id ? 'active' : ''}}"
-        bindtap="switchPlatform"
-        data-id="{{item.id}}"
-      >
-        {{item.name}}
+    <scroll-view wx:if="{{platformChips.length > 2}}" scroll-x class="platform-scroll" enhanced show-scrollbar="{{false}}">
+      <view class="platform-row">
+        <view
+          wx:for="{{platformChips}}"
+          wx:key="id"
+          class="platform-chip {{activePlatform === item.id ? 'active' : ''}}"
+          bindtap="switchPlatform"
+          data-id="{{item.id}}"
+        >
+          {{item.name}}
+        </view>
       </view>
-    </view>
+    </scroll-view>
+  </view>
 
+  <!-- 列表滚动区 -->
+  <scroll-view scroll-y class="scroll {{manageMode ? 'with-dock' : 'safe-bottom'}}">
     <view wx:if="{{displayItems.length > 0}}" class="material-list">
       <view
         wx:for="{{displayItems}}"
         wx:key="itemKey"
-        class="material-card"
+        class="mp-card material-card"
         hover-class="press"
         bindtap="handleItemTap"
-        data-kind="{{item.kind}}"
-        data-id="{{item.id}}"
+        data-key="{{item.itemKey}}"
       >
-        <image class="material-cover" src="{{item.cover}}" mode="aspectFill" data-index="{{index}}" binderror="onCoverError"></image>
+        <view wx:if="{{manageMode}}" class="check-circle {{item.selected ? 'checked' : ''}}">
+          <text wx:if="{{item.selected}}">✓</text>
+        </view>
+
+        <view class="cover-wrap">
+          <image class="material-cover" src="{{item.cover}}" mode="aspectFill" data-index="{{index}}" binderror="onCoverError"></image>
+          <text class="cover-badge">{{item.type === 'video' ? '视频' : item.picsCount + '图'}}</text>
+        </view>
+
         <view class="material-main">
-          <view class="material-head">
-            <text class="material-platform">{{item.platformText}}</text>
-            <text class="material-time">{{item.timeText}}</text>
-          </view>
           <text class="material-title">{{item.title}}</text>
-          <text class="material-desc">{{item.desc}}</text>
           <view class="material-foot">
-            <text class="material-meta">{{item.metaText}}</text>
-            <view class="material-tools">
-              <image class="tool-mark" src="/images/icons_svg/favorite.svg" mode="aspectFit"></image>
-              <image class="tool-mark" src="/images/icons_svg/share.svg" mode="aspectFit"></image>
-              <text class="material-status {{item.status}}">{{item.statusText}}</text>
+            <view class="meta-left">
+              <text class="plat-pill">{{item.platformText}}</text>
+              <text class="time-text">{{item.timeText}}</text>
+              <text wx:if="{{item.maybeExpired}}" class="expired-pill">可能过期</text>
+            </view>
+
+            <view wx:if="{{!manageMode}}" class="item-ops">
+              <view class="op-icon-btn {{item.isFavorite ? 'fav-on' : ''}}" catchtap="toggleFavorite" data-key="{{item.itemKey}}">
+                <text>{{item.isFavorite ? '★' : '☆'}}</text>
+              </view>
+              <view class="op-icon-btn" catchtap="openActionSheet" data-key="{{item.itemKey}}">
+                <text>···</text>
+              </view>
             </view>
           </view>
         </view>
       </view>
     </view>
 
-    <view wx:else class="empty-card">
-      <view class="empty-illus">🗂️</view>
-      <text class="empty-title">还没有保存的素材</text>
-      <text class="empty-desc">解析成功后加入素材库，后续复查会更方便</text>
-      <button class="empty-btn" bindtap="goHome">去解析视频</button>
+    <!-- 空状态 1：库里完全没有素材 -->
+    <view wx:elif="{{!allItems.length}}" class="mp-card empty-card">
+      <text class="empty-title">还没有收录的素材</text>
+      <text class="empty-desc">去首页解析视频或图集，会自动去重归档到这里</text>
+      <button class="mp-btn-primary empty-btn" bindtap="goHome">去解析第一条</button>
+    </view>
+
+    <!-- 空状态 2：搜索/筛选无匹配 -->
+    <view wx:else class="mp-card empty-card">
+      <text class="empty-title">未找到匹配的素材</text>
+      <text class="empty-desc">换个关键词或重置筛选条件试试</text>
+      <view class="reset-btn" hover-class="press" bindtap="resetFilters">重置筛选</view>
     </view>
   </scroll-view>
+
+  <!-- 批量管理吸底栏 -->
+  <view wx:if="{{manageMode}}" class="mp-dock manage-dock">
+    <view class="manage-select-all" bindtap="toggleSelectAll">
+      <view class="check-circle {{allSelected ? 'checked' : ''}}">
+        <text wx:if="{{allSelected}}">✓</text>
+      </view>
+      <text class="manage-all-text">全选（已选 {{selectedCount}}）</text>
+    </view>
+    <view class="manage-del-btn" hover-class="press" bindtap="deleteSelected">删除所选</view>
+  </view>
 </view>

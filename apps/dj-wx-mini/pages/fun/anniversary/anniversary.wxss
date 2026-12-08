@@ -1,6 +1,6 @@
 .page {
   min-height: 100vh;
-  background: #f7f8fa;
+  background: var(--mp-bg);
 }
 
 .content {
@@ -17,7 +17,7 @@
 }
 
 .today-label {
-  color: #101828;
+  color: var(--mp-text);
   font-size: 30rpx;
   font-weight: 700;
 }
@@ -35,9 +35,9 @@
   padding: 28rpx;
   margin-bottom: 20rpx;
   border-radius: 30rpx;
-  background: #fff;
+  background: var(--mp-card);
   box-shadow: 0 10rpx 28rpx rgba(16, 24, 40, 0.04);
-  border: 1rpx solid #eef2f6;
+  border: 1rpx solid var(--mp-well-border);
 }
 
 .form-row {
@@ -50,7 +50,7 @@
 .form-label {
   flex-shrink: 0;
   width: 90rpx;
-  color: #475467;
+  color: var(--mp-text-2);
   font-size: 26rpx;
   font-weight: 600;
 }
@@ -60,18 +60,18 @@
   height: 72rpx;
   padding: 0 24rpx;
   border-radius: 16rpx;
-  background: #f7f8fa;
-  color: #101828;
+  background: var(--mp-bg);
+  color: var(--mp-text);
   font-size: 26rpx;
   box-sizing: border-box;
 }
 
 .picker-value {
-  color: #101828;
+  color: var(--mp-text);
 }
 
 .form-note {
-  color: #98a2b3;
+  color: var(--mp-text-3);
   font-size: 24rpx;
 }
 
@@ -98,13 +98,13 @@
 }
 
 .empty-text {
-  color: #101828;
+  color: var(--mp-text);
   font-size: 28rpx;
   font-weight: 600;
 }
 
 .empty-sub {
-  color: #98a2b3;
+  color: var(--mp-text-3);
   font-size: 24rpx;
 }
 
@@ -121,7 +121,7 @@
 
 .item-name {
   display: block;
-  color: #101828;
+  color: var(--mp-text);
   font-size: 30rpx;
   font-weight: 700;
 }
@@ -129,7 +129,7 @@
 .item-date {
   display: block;
   margin-top: 8rpx;
-  color: #98a2b3;
+  color: var(--mp-text-3);
   font-size: 22rpx;
 }
 
@@ -144,8 +144,8 @@
 .item-badge {
   padding: 10rpx 22rpx;
   border-radius: 999rpx;
-  background: #edf4ff;
-  color: #1565ff;
+  background: var(--mp-brand-soft);
+  color: var(--mp-brand);
   font-size: 26rpx;
   font-weight: 700;
 }
@@ -156,7 +156,7 @@
 }
 
 .item-del {
-  color: #98a2b3;
+  color: var(--mp-text-3);
   font-size: 22rpx;
 }
 

@@ -22,6 +22,10 @@ services:
       - /opt/jiu9/config/crawlers/douyin/web/config.yaml:/app/crawlers/douyin/web/config.yaml:ro
       - /opt/jiu9/config/crawlers/tiktok/web/config.yaml:/app/crawlers/tiktok/web/config.yaml:ro
       - /opt/jiu9/config/crawlers/tiktok/app/config.yaml:/app/crawlers/tiktok/app/config.yaml:ro
+      - /opt/jiu9/config/crawlers/bilibili/web/config.yaml:/app/crawlers/bilibili/web/config.yaml:ro
+      - /opt/jiu9/config/crawlers/kuaishou/web/config.yaml:/app/crawlers/kuaishou/web/config.yaml:ro
+      - /opt/jiu9/config/crawlers/xiaohongshu/web/config.yaml:/app/crawlers/xiaohongshu/web/config.yaml:ro
+      - /opt/jiu9/config/crawlers/weibo/web/config.yaml:/app/crawlers/weibo/web/config.yaml:ro
       # 下载文件持久化
       - crawler-download:/app/download
     environment:
@@ -49,6 +53,9 @@ services:
       PROBE_TOKEN: "${PROBE_TOKEN:-}"
       # 连续失败告警 webhook（企业微信机器人 / Server酱 / 通用 {"text"}）
       ALERT_WEBHOOK: "${ALERT_WEBHOOK:-}"
+      # ---- 海外中转节点分流（TikTok / YouTube 解析与媒体流式透传，如 http://204.152.221.172:8091） ----
+      OVERSEAS_BASE_URL: "${OVERSEAS_BASE_URL:-}"
+      OVERSEAS_TOKEN: "${OVERSEAS_TOKEN:-}"
     # 2026-10-23: 150m 提到 512m——10 月版含 ffmpeg 转码，150m 会 OOM
     mem_limit: 512m
     mem_reservation: 128m

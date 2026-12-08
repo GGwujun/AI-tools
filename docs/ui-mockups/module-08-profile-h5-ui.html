@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>模块 8：我的 / 反馈投诉 / H5 落地页 · 高保真 UI 稿（日间/夜间双色系）</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    /* ========== 全局双色系 Design Tokens v2 ========== */
+    .phone-screen[data-theme="light"] {
+      --mp-bg: #F4F6FA;
+      --mp-glow: radial-gradient(110% 55% at 50% -10%, rgba(22, 93, 255, 0.12) 0%, rgba(244, 246, 250, 0) 100%);
+      --mp-card: #FFFFFF;
+      --mp-card-border: rgba(15, 23, 42, 0.06);
+      --mp-card-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+      --mp-well: #F8FAFC;
+      --mp-well-border: #E2E8F0;
+      --mp-divider: #F1F5F9;
+      --mp-text: #0F172A;
+      --mp-text-2: #475569;
+      --mp-text-3: #94A3B8;
+      --mp-brand: #165DFF;
+      --mp-brand-grad: linear-gradient(135deg, #2B7AFF 0%, #165DFF 100%);
+      --mp-brand-shadow: 0 8px 18px rgba(22, 93, 255, 0.24);
+      --mp-brand-soft: #EEF4FF;
+      --mp-bar: rgba(255, 255, 255, 0.94);
+      --mp-bar-border: rgba(226, 232, 240, 0.85);
+      --mp-capsule-bg: rgba(255, 255, 255, 0.72);
+      --mp-capsule-border: rgba(15, 23, 42, 0.12);
+      --mp-capsule-div: rgba(15, 23, 42, 0.16);
+      --mp-indicator: rgba(15, 23, 42, 0.82);
+
+      --c-blue-bg: #EFF6FF; --c-blue-fg: #2563EB;
+      --c-green-bg: #ECFDF5; --c-green-fg: #059669;
+      --c-orange-bg: #FFF7ED; --c-orange-fg: #EA580C;
+      --c-purple-bg: #F5F3FF; --c-purple-fg: #7C3AED;
+      --c-rose-bg: #FFF1F2; --c-rose-fg: #E11D48;
+      --c-slate-bg: #F1F5F9; --c-slate-fg: #475569;
+    }
+
+    .phone-screen[data-theme="dark"] {
+      --mp-bg: #0B0F19;
+      --mp-glow: radial-gradient(110% 55% at 50% -10%, rgba(59, 130, 246, 0.20) 0%, rgba(11, 15, 25, 0) 100%);
+      --mp-card: #151B2B;
+      --mp-card-border: rgba(255, 255, 255, 0.07);
+      --mp-card-shadow: 0 8px 26px rgba(0, 0, 0, 0.34);
+      --mp-well: #0E1422;
+      --mp-well-border: rgba(255, 255, 255, 0.1);
+      --mp-divider: rgba(255, 255, 255, 0.06);
+      --mp-text: #F1F5F9;
+      --mp-text-2: #94A3B8;
+      --mp-text-3: #64748B;
+      --mp-brand: #4C8DFF;
+      --mp-brand-grad: linear-gradient(135deg, #4C8DFF 0%, #2563EB 100%);
+      --mp-brand-shadow: 0 8px 22px rgba(37, 99, 235, 0.38);
+      --mp-brand-soft: rgba(59, 130, 246, 0.16);
+      --mp-bar: rgba(21, 27, 43, 0.94);
+      --mp-bar-border: rgba(255, 255, 255, 0.08);
+      --mp-capsule-bg: rgba(255, 255, 255, 0.08);
+      --mp-capsule-border: rgba(255, 255, 255, 0.14);
+      --mp-capsule-div: rgba(255, 255, 255, 0.18);
+      --mp-indicator: rgba(248, 250, 252, 0.78);
+
+      --c-blue-bg: rgba(59, 130, 246, 0.16); --c-blue-fg: #60A5FA;
+      --c-green-bg: rgba(16, 185, 129, 0.16); --c-green-fg: #34D399;
+      --c-orange-bg: rgba(249, 115, 22, 0.16); --c-orange-fg: #FB923C;
+      --c-purple-bg: rgba(139, 92, 246, 0.16); --c-purple-fg: #A78BFA;
+      --c-rose-bg: rgba(244, 63, 94, 0.16); --c-rose-fg: #FB7185;
+      --c-slate-bg: rgba(148, 163, 184, 0.14); --c-slate-fg: #CBD5E1;
+    }
+
+    .phone-frame {
+      width: 390px; height: 844px; border-radius: 48px; background: #111318; padding: 10px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.30), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+      position: relative; flex-shrink: 0;
+    }
+    .phone-screen {
+      width: 100%; height: 100%; border-radius: 38px;
+      background: var(--mp-glow), var(--mp-bg); color: var(--mp-text);
+      overflow: hidden; display: flex; flex-direction: column; position: relative;
+      transition: background 0.22s ease, color 0.22s ease;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    .screen-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
+    .screen-scroll::-webkit-scrollbar { display: none; }
+    .wx-capsule {
+      width: 87px; height: 32px; border-radius: 999px;
+      background: var(--mp-capsule-bg); border: 0.5px solid var(--mp-capsule-border);
+      backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: space-evenly;
+    }
+    .wx-capsule-div { width: 0.5px; height: 16px; background: var(--mp-capsule-div); }
+    .mp-card {
+      background: var(--mp-card); border-radius: 20px;
+      border: 1px solid var(--mp-card-border); box-shadow: var(--mp-card-shadow);
+    }
+    .mp-well { background: var(--mp-well); border: 1px solid var(--mp-well-border); }
+    .mp-btn-primary {
+      background: var(--mp-brand-grad); box-shadow: var(--mp-brand-shadow);
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    .mp-btn-primary:active { transform: scale(0.985); opacity: 0.92; }
+    .mp-bar {
+      background: var(--mp-bar); border-top: 1px solid var(--mp-bar-border);
+      backdrop-filter: blur(12px);
+    }
+    .pressable { transition: transform 0.12s ease, opacity 0.12s ease; }
+    .pressable:active { transform: scale(0.96); opacity: 0.82; }
+    .tnum { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-4 sm:p-6">
+  <div class="max-w-6xl mx-auto flex flex-col lg:flex-row gap-6 items-start justify-center">
+
+    <!-- 左侧：高保真手机画框 -->
+    <div class="w-full lg:w-auto flex flex-col items-center gap-3">
+      <div class="w-full max-w-[390px] space-y-2">
+        <div class="flex items-center justify-between gap-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-1.5 text-xs">
+          <span class="pl-2 font-semibold text-[var(--muted-foreground)]">小程序色系</span>
+          <div class="flex items-center gap-1">
+            <button onclick="setMpTheme('light')" id="theme-light" class="py-1.5 px-3 rounded-lg font-medium transition">日间模式</button>
+            <button onclick="setMpTheme('dark')" id="theme-dark" class="py-1.5 px-3 rounded-lg font-medium transition">夜间模式</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1 bg-[var(--card)] border border-[var(--border)] rounded-xl p-1.5 text-xs">
+          <button onclick="setView('profile')" id="tab-profile" class="v-btn py-1.5 px-2 rounded-lg font-medium transition">我的（Tab 4）</button>
+          <button onclick="setView('feedback')" id="tab-feedback" class="v-btn py-1.5 px-2 rounded-lg font-medium transition">反馈与投诉</button>
+          <button onclick="setView('h5')" id="tab-h5" class="v-btn py-1.5 px-2 rounded-lg font-medium transition">H5 落地页</button>
+        </div>
+      </div>
+
+      <div class="phone-frame">
+        <div id="phone-screen" class="phone-screen" data-theme="light">
+
+          <!-- 状态栏 -->
+          <div class="h-[48px] px-6 pt-2 flex items-center justify-between shrink-0 relative z-20 select-none" style="color: var(--mp-text);">
+            <span class="text-[14px] font-semibold tracking-tight">09:41</span>
+            <div class="w-[104px] h-[28px] bg-[#05070B] rounded-full absolute left-1/2 -translate-x-1/2 top-[10px]"></div>
+            <div class="flex items-center gap-1.5">
+              <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13" y="0" width="3" height="11" rx="1"/></svg>
+              <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 8.8a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8zm-3.2-2a4.8 4.8 0 0 1 6.4 0l-1 1.1a3.2 3.2 0 0 0-4.4 0l-1-1.1zm-2.6-2.6a8.5 8.5 0 0 1 11.6 0l-1 1.1a7 7 0 0 0-9.6 0l-1-1.1z"/></svg>
+              <div class="w-[22px] h-[11px] rounded-[3px] p-[1.5px] flex items-center" style="border: 1px solid currentColor; opacity: 0.85;"><div class="w-full h-full rounded-[1.5px]" style="background: currentColor;"></div></div>
+            </div>
+          </div>
+
+          <!-- 导航栏 -->
+          <div id="mp-nav" class="h-[44px] px-4 flex items-center justify-between shrink-0 relative z-20">
+            <div class="flex items-center gap-2">
+              <button id="nav-back" onclick="setView('profile')" class="hidden w-7 h-7 rounded-full flex items-center justify-center pressable" style="color: var(--mp-text);">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>
+              </button>
+              <span id="nav-title" class="text-[19px] font-bold tracking-tight" style="color: var(--mp-text);">我的</span>
+            </div>
+            <div id="nav-capsule" class="wx-capsule" style="color: var(--mp-text);">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2.4"/><circle cx="19" cy="12" r="2"/></svg>
+              <div class="wx-capsule-div"></div>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>
+            </div>
+          </div>
+
+          <!-- ==================== 视图 1：我的（pages/about/about） ==================== -->
+          <div id="view-profile" class="flex-1 flex flex-col min-h-0">
+            <div class="screen-scroll px-4 pb-6 pt-1.5 space-y-3.5">
+
+              <!-- 用户身份卡（单一登录入口，整合 3 格使用统计） -->
+              <div class="mp-card p-4 space-y-4">
+                <div class="flex items-center gap-3">
+                  <div class="w-13 h-13 w-[52px] h-[52px] rounded-2xl flex items-center justify-center text-white text-[18px] font-bold shrink-0" style="background: var(--mp-brand-grad);">
+                    <span id="avatar-txt">游</span>
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <div id="user-name" class="text-[16px] font-bold truncate" style="color: var(--mp-text);">微信用户</div>
+                    <div id="user-sub" class="text-[11px] mt-0.5 truncate" style="color: var(--mp-text-3);">登录后同步个人使用状态与反馈记录</div>
+                  </div>
+                  <button id="login-toggle" onclick="toggleLogin()" class="shrink-0 px-3.5 py-1.5 rounded-full text-[12px] font-semibold text-white pressable" style="background: var(--mp-brand);">
+                    一键登录
+                  </button>
+                </div>
+
+                <!-- 3 格个人数据概览 -->
+                <div class="grid grid-cols-3 gap-2 pt-3 text-center" style="border-top: 1px solid var(--mp-divider);">
+                  <div class="mp-well rounded-xl py-2.5">
+                    <div class="text-[16px] font-bold tnum" style="color: var(--mp-brand);">4 / 20</div>
+                    <div class="text-[10px] mt-0.5" style="color: var(--mp-text-3);">今日已解析</div>
+                  </div>
+                  <div class="mp-well rounded-xl py-2.5">
+                    <div class="text-[16px] font-bold tnum" style="color: var(--mp-text);">12</div>
+                    <div class="text-[10px] mt-0.5" style="color: var(--mp-text-3);">素材库收藏</div>
+                  </div>
+                  <div class="mp-well rounded-xl py-2.5">
+                    <div id="cache-size" class="text-[16px] font-bold tnum" style="color: var(--mp-text);">3.2 MB</div>
+                    <div class="text-[10px] mt-0.5" style="color: var(--mp-text-3);">本地缓存</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 偏好设置卡（外观自动跟随微信深色模式，页面内不做冗余开关） -->
+              <div class="mp-card p-4 space-y-3.5">
+                <div class="text-[13px] font-bold" style="color: var(--mp-text);">使用偏好</div>
+
+                <!-- 剪贴板自动识别开关 -->
+                <div class="flex items-center justify-between">
+                  <div>
+                    <div class="text-[13px] font-medium" style="color: var(--mp-text);">自动识别剪贴板链接</div>
+                    <div class="text-[11px]" style="color: var(--mp-text-3);">打开首页时滑出快捷解析浮条</div>
+                  </div>
+                  <button id="clip-switch" onclick="toggleClipSwitch()" class="w-11 h-6 rounded-full p-0.5 transition flex items-center" style="background: var(--mp-brand); justify-content: flex-end;">
+                    <span class="w-5 h-5 rounded-full bg-white shadow"></span>
+                  </button>
+                </div>
+
+                <!-- 清理缓存 -->
+                <div onclick="clearCache()" class="flex items-center justify-between pt-2.5 cursor-pointer pressable" style="border-top: 1px solid var(--mp-divider);">
+                  <div>
+                    <div class="text-[13px] font-medium" style="color: var(--mp-text);">清理本地缓存</div>
+                    <div class="text-[11px]" style="color: var(--mp-text-3);">仅清理临时记录，不影响已保存相册文件</div>
+                  </div>
+                  <span class="text-[12px] font-semibold" style="color: var(--mp-brand);">清理</span>
+                </div>
+              </div>
+
+              <!-- 服务与支持菜单 -->
+              <div class="mp-card px-4 py-1">
+                <div onclick="setView('feedback')" class="py-3.5 flex items-center justify-between cursor-pointer pressable">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-7 h-7 rounded-lg flex items-center justify-center text-[13px]" style="background: var(--c-blue-bg); color: var(--c-blue-fg);">✎</span>
+                    <span class="text-[13px] font-medium" style="color: var(--mp-text);">意见反馈 / 链接上报</span>
+                  </div>
+                  <svg style="color: var(--mp-text-3);" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+                </div>
+                <div onclick="showToast('唤起微信好友分享小程序')" class="py-3.5 flex items-center justify-between cursor-pointer pressable" style="border-top: 1px solid var(--mp-divider);">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-7 h-7 rounded-lg flex items-center justify-center text-[13px]" style="background: var(--c-green-bg); color: var(--c-green-fg);">↗</span>
+                    <span class="text-[13px] font-medium" style="color: var(--mp-text);">推荐给好友使用</span>
+                  </div>
+                  <svg style="color: var(--mp-text-3);" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+                </div>
+                <div onclick="showToast('查看关于我们与更新日志')" class="py-3.5 flex items-center justify-between cursor-pointer pressable" style="border-top: 1px solid var(--mp-divider);">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-7 h-7 rounded-lg flex items-center justify-center text-[13px]" style="background: var(--c-purple-bg); color: var(--c-purple-fg);">i</span>
+                    <span class="text-[13px] font-medium" style="color: var(--mp-text);">关于无水印助手</span>
+                  </div>
+                  <span class="text-[11px]" style="color: var(--mp-text-3);">v2.0.0</span>
+                </div>
+              </div>
+
+              <!-- 底部合规协议 -->
+              <div class="flex items-center justify-center gap-3 pt-1 text-[11px]" style="color: var(--mp-text-3);">
+                <button onclick="showToast('打开用户协议')">用户协议</button>
+                <span>·</span>
+                <button onclick="showToast('打开隐私政策')">隐私政策</button>
+                <span>·</span>
+                <button onclick="setView('feedback')">侵权投诉</button>
+              </div>
+            </div>
+
+            <!-- TabBar -->
+            <div class="mp-bar h-[80px] px-4 pt-2 pb-5 grid grid-cols-4 shrink-0 relative z-20">
+              <button onclick="showToast('切换至：首页')" class="flex flex-col items-center gap-1" style="color: var(--mp-text-3);">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
+                <span class="text-[10px] font-medium">首页</span>
+              </button>
+              <button onclick="showToast('切换至：素材库')" class="flex flex-col items-center gap-1" style="color: var(--mp-text-3);">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                <span class="text-[10px] font-medium">素材库</span>
+              </button>
+              <button onclick="showToast('切换至：工具箱')" class="flex flex-col items-center gap-1" style="color: var(--mp-text-3);">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                <span class="text-[10px] font-medium">工具箱</span>
+              </button>
+              <button class="flex flex-col items-center gap-1" style="color: var(--mp-brand);">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.6-3.6 4.4-5 8-5s6.4 1.4 8 5"/></svg>
+                <span class="text-[10px] font-semibold">我的</span>
+              </button>
+              <div class="w-[126px] h-[4.5px] rounded-full absolute bottom-[7px] left-1/2 -translate-x-1/2" style="background: var(--mp-indicator);"></div>
+            </div>
+          </div>
+
+          <!-- ==================== 视图 2：意见反馈与侵权投诉 ==================== -->
+          <div id="view-feedback" class="hidden flex-1 flex flex-col min-h-0">
+            <div class="screen-scroll px-4 pb-5 pt-2 space-y-3.5">
+              <div class="mp-card p-4 space-y-3">
+                <div class="text-[13px] font-bold" style="color: var(--mp-text);">反馈类型</div>
+                <div class="grid grid-cols-3 gap-2 text-[12px]">
+                  <button onclick="pickFb(0)" id="fb-0" class="py-2 rounded-xl font-semibold transition pressable">解析失败</button>
+                  <button onclick="pickFb(1)" id="fb-1" class="py-2 rounded-xl font-semibold transition pressable">功能建议</button>
+                  <button onclick="pickFb(2)" id="fb-2" class="py-2 rounded-xl font-semibold transition pressable">侵权投诉</button>
+                </div>
+              </div>
+
+              <div class="mp-card p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-[13px] font-bold" style="color: var(--mp-text);">相关链接（选填）</span>
+                  <button onclick="showToast('已粘贴链接')" class="text-[11px] font-semibold" style="color: var(--mp-brand);">粘贴</button>
+                </div>
+                <input type="text" placeholder="如解析失败或涉及侵权，可粘贴原分享链接" class="mp-well w-full rounded-xl px-3 h-[40px] text-[12px] outline-none" style="color: var(--mp-text);" />
+
+                <div class="text-[13px] font-bold pt-1" style="color: var(--mp-text);">详细说明</div>
+                <textarea rows="4" placeholder="请描述遇到的问题、期望新增的工具，或权利归属说明…" class="mp-well w-full rounded-xl p-3 text-[12px] outline-none resize-none leading-relaxed" style="color: var(--mp-text);"></textarea>
+
+                <input type="text" placeholder="联系方式：微信号 / 邮箱（方便回复处理结果）" class="mp-well w-full rounded-xl px-3 h-[40px] text-[12px] outline-none" style="color: var(--mp-text);" />
+              </div>
+            </div>
+
+            <div class="mp-bar px-4 pt-3 pb-6 shrink-0 relative">
+              <button onclick="showToast('反馈已提交，感谢支持！')" class="mp-btn-primary w-full h-[46px] rounded-2xl text-white text-[15px] font-semibold">提交反馈</button>
+              <div class="w-[126px] h-[4.5px] rounded-full absolute bottom-[7px] left-1/2 -translate-x-1/2" style="background: var(--mp-indicator);"></div>
+            </div>
+          </div>
+
+          <!-- ==================== 视图 3：H5 宣传落地页（移动端预览） ==================== -->
+          <div id="view-h5" class="hidden flex-1 flex flex-col min-h-0">
+            <div class="screen-scroll px-4 pb-8 pt-2 space-y-4">
+              <!-- H5 极简品牌顶栏 -->
+              <div class="flex items-center justify-between py-1">
+                <div class="flex items-center gap-2">
+                  <div class="w-7 h-7 rounded-lg flex items-center justify-center text-white text-[12px] font-bold" style="background: var(--mp-brand-grad);">DJ</div>
+                  <span class="text-[15px] font-bold" style="color: var(--mp-text);">无水印助手</span>
+                </div>
+                <span class="text-[11px] px-2.5 py-1 rounded-full font-medium" style="background: var(--mp-brand-soft); color: var(--mp-brand);">微信小程序 · 免费</span>
+              </div>
+
+              <!-- Hero 宣导区 -->
+              <div class="space-y-3 pt-1">
+                <h1 class="text-[26px] font-extrabold leading-tight tracking-tight" style="color: var(--mp-text);">
+                  视频带走，<br/><span style="color: var(--mp-brand);">水印留下。</span>
+                </h1>
+                <p class="text-[13px] leading-relaxed" style="color: var(--mp-text-2);">
+                  粘贴抖音、小红书、快手、B站、微博分享链接，秒级提取无水印原片与高清图集；内置 47 款音视频与生活小工具，全部免费即用。
+                </p>
+                <button onclick="showToast('唤起微信小程序：无水印助手')" class="mp-btn-primary w-full h-[46px] rounded-2xl text-white text-[15px] font-semibold flex items-center justify-center gap-2">
+                  <span>在微信中立即打开</span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14m-6-6l6 6-6 6"/></svg>
+                </button>
+              </div>
+
+              <!-- 真实效果对比卡片 -->
+              <div class="mp-card p-4 space-y-3">
+                <div class="flex items-center justify-between text-[12px]">
+                  <span class="font-bold" style="color: var(--mp-text);">支持 5 大主流平台</span>
+                  <span class="text-[11px]" style="color: var(--mp-text-3);">1080P / 原图直出</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  <span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold" style="background: var(--c-slate-bg); color: var(--c-slate-fg);">抖音</span>
+                  <span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold" style="background: var(--c-rose-bg); color: var(--c-rose-fg);">小红书</span>
+                  <span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold" style="background: var(--c-orange-bg); color: var(--c-orange-fg);">快手</span>
+                  <span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold" style="background: var(--c-blue-bg); color: var(--c-blue-fg);">B 站</span>
+                  <span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold" style="background: var(--c-purple-bg); color: var(--c-purple-fg);">微博</span>
+                </div>
+                <div class="mp-well rounded-xl p-3 space-y-1.5">
+                  <div class="text-[11px] font-mono truncate" style="color: var(--mp-text-3);">8.96 abc:/ 复制打开抖音 https://v.douyin.com/...</div>
+                  <div class="flex items-center justify-between text-[12px]">
+                    <span class="font-semibold" style="color: var(--mp-text);">→ 无水印 1080P MP4 · 14.6 MB</span>
+                    <span class="text-[11px] font-semibold" style="color: var(--c-green-fg);">解析成功</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 三大卖点网格 -->
+              <div class="grid grid-cols-2 gap-2.5">
+                <div class="mp-card p-3.5 space-y-1">
+                  <div class="text-[14px] font-bold" style="color: var(--mp-text);">26 款媒体工坊</div>
+                  <div class="text-[11px] leading-relaxed" style="color: var(--mp-text-3);">音频提取、视频压缩、转竖屏、拼长图、证件照换底</div>
+                </div>
+                <div class="mp-card p-3.5 space-y-1">
+                  <div class="text-[14px] font-bold" style="color: var(--mp-text);">21 款生活日常</div>
+                  <div class="text-[11px] leading-relaxed" style="color: var(--mp-text-3);">今日油价金价、朝霞预测、全屏提词器、房贷倒数日</div>
+                </div>
+              </div>
+            </div>
+            <div class="h-[22px] shrink-0 relative"><div class="w-[126px] h-[4.5px] rounded-full absolute bottom-[7px] left-1/2 -translate-x-1/2" style="background: var(--mp-indicator);"></div></div>
+          </div>
+
+          <div id="wx-toast" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-40 bg-[#0F172A]/92 text-white text-[12px] font-medium px-4 py-2.5 rounded-xl shadow-xl whitespace-nowrap border border-white/10"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右侧：模块 8 审查与全项目收官总结 -->
+    <div class="flex-1 min-w-0 w-full space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-3.5">
+        <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">Module 8 · 收官模块</span>
+            <h2 class="text-lg font-bold mt-0.5">我的 / 反馈投诉 / H5 落地页重构要点</h2>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)]">8 / 8 收官</span>
+        </div>
+
+        <div class="space-y-3 text-xs text-[var(--muted-foreground)] leading-relaxed">
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">1. 「我的」页（`pages/about/about`）：去重登录按钮 + 精简偏好设置</div>
+            <p>• 消除原未登录态同时出现两个「微信登录」按钮和重复副标题的问题；整合为单一身份卡 + <strong>3 格数据概览</strong>（今日已解析 / 收藏数 / 缓存体积）。</p>
+            <p>• 日间 / 夜间双色系由微信小程序 `darkmode: true` 原生自动跟随系统切换，不在页内堆砌冗余外观开关；「使用偏好」只保留高频实用的「自动识别剪贴板」开关与「清理本地缓存」。</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">2. 「反馈与侵权投诉」（`complaint`）：结构化在线表单</div>
+            <p>• 由原来只能「复制文字模板找客服」升级为结构化表单（解析失败 / 功能建议 / 侵权投诉），支持一键粘贴问题链接提交，并可承接模块 2 解析失败页的「一键带链接上报」。</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">3. H5 落地页（`apps/h5/index.html`）：与小程序口径和双色系对齐</div>
+            <p>• 修正原页面「五十五个小工具」与实际 47 款免费工具的口径差异；主推 5 大高稳定平台（抖音 / 小红书 / 快手 / B站 / 微博）；统一使用与小程序同源的双色系设计语言，强化「在微信中立即打开」转化 CTA。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let loggedIn = false;
+    let clipOn = true;
+
+    function setMpTheme(theme) {
+      document.getElementById('phone-screen').setAttribute('data-theme', theme);
+      ['light', 'dark'].forEach(t => {
+        const btn = document.getElementById('theme-' + t);
+        btn.classList.toggle('bg-[var(--primary)]', t === theme);
+        btn.classList.toggle('text-[var(--primary-foreground)]', t === theme);
+        btn.classList.toggle('text-[var(--muted-foreground)]', t !== theme);
+      });
+      syncPrefButtons(theme);
+    }
+
+    function setThemePref(pref) {
+      syncPrefButtons(pref);
+      if (pref === 'light' || pref === 'dark') {
+        setMpTheme(pref);
+        showToast(pref === 'dark' ? '已切换为夜间模式' : '已切换为日间模式');
+      } else {
+        setMpTheme('light');
+        showToast('已设为跟随微信系统外观');
+      }
+    }
+
+    function syncPrefButtons(active) {
+      ['auto', 'light', 'dark'].forEach(k => {
+        const el = document.getElementById('pref-' + k);
+        if (!el) return;
+        el.style.background = k === active ? 'var(--mp-brand)' : 'transparent';
+        el.style.color = k === active ? '#fff' : 'var(--mp-text-2)';
+      });
+    }
+
+    function setView(v) {
+      ['profile', 'feedback', 'h5'].forEach(id => {
+        document.getElementById('view-' + id).classList.toggle('hidden', id !== v);
+        const btn = document.getElementById('tab-' + id);
+        btn.classList.toggle('bg-[var(--primary)]', id === v);
+        btn.classList.toggle('text-[var(--primary-foreground)]', id === v);
+        btn.classList.toggle('text-[var(--muted-foreground)]', id !== v);
+      });
+      const nav = document.getElementById('mp-nav');
+      const back = document.getElementById('nav-back');
+      const title = document.getElementById('nav-title');
+      if (v === 'h5') {
+        nav.classList.add('hidden');
+      } else {
+        nav.classList.remove('hidden');
+        back.classList.toggle('hidden', v === 'profile');
+        title.textContent = v === 'profile' ? '我的' : '意见反馈';
+      }
+    }
+
+    function toggleLogin() {
+      loggedIn = !loggedIn;
+      document.getElementById('avatar-txt').textContent = loggedIn ? '九' : '游';
+      document.getElementById('user-name').textContent = loggedIn ? '九九创作者' : '微信用户';
+      document.getElementById('user-sub').textContent = loggedIn ? 'ID：wx_8842a9 · 登录状态有效' : '登录后同步个人使用状态与反馈记录';
+      const btn = document.getElementById('login-toggle');
+      btn.textContent = loggedIn ? '退出' : '一键登录';
+      btn.style.background = loggedIn ? 'var(--mp-well)' : 'var(--mp-brand)';
+      btn.style.color = loggedIn ? 'var(--mp-text-2)' : '#fff';
+      showToast(loggedIn ? '微信登录成功' : '已退出登录');
+    }
+
+    function toggleClipSwitch() {
+      clipOn = !clipOn;
+      const sw = document.getElementById('clip-switch');
+      sw.style.background = clipOn ? 'var(--mp-brand)' : 'var(--mp-text-3)';
+      sw.style.justifyContent = clipOn ? 'flex-end' : 'flex-start';
+      showToast(clipOn ? '已开启剪贴板自动识别' : '已关闭剪贴板自动识别');
+    }
+
+    function clearCache() {
+      document.getElementById('cache-size').textContent = '0 KB';
+      showToast('已清理本地临时缓存');
+    }
+
+    function pickFb(idx) {
+      [0, 1, 2].forEach(i => {
+        const el = document.getElementById('fb-' + i);
+        el.style.background = i === idx ? 'var(--mp-brand-soft)' : 'var(--mp-well)';
+        el.style.color = i === idx ? 'var(--mp-brand)' : 'var(--mp-text-2)';
+      });
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('wx-toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 1800);
+    }
+
+    setMpTheme('light');
+    pickFb(0);
+    setView('profile');
+  </script>
+</body>
+</html>

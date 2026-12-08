@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>jiu9-toolbox v2.0 高保真 UI 设计稿索引</title>
+  <style>
+    :root { --bg:#F4F6FA; --card:#FFFFFF; --text:#0F172A; --muted:#64748B; --brand:#165DFF; --border:rgba(15,23,42,.08); }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg:#0B0F19; --card:#151B2B; --text:#F1F5F9; --muted:#94A3B8; --brand:#4C8DFF; --border:rgba(255,255,255,.08); }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 32px 20px; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    h1 { margin: 0 0 8px; font-size: 24px; }
+    p.sub { margin: 0 0 24px; color: var(--muted); font-size: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+    a.card { display: block; text-decoration: none; color: inherit; background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 18px; transition: transform .15s ease, border-color .15s ease; }
+    a.card:hover { transform: translateY(-2px); border-color: var(--brand); }
+    .tag { display: inline-block; font-size: 11px; font-weight: 600; color: var(--brand); margin-bottom: 6px; }
+    .title { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+    .desc { font-size: 12px; color: var(--muted); line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>jiu9-toolbox v2.0 高保真 UI 稿总览</h1>
+    <p class="sub">全部 8 大模块均支持日间 / 夜间双色系实时切换与交互演示，配合 <code>docs/PRODUCT_UI_SPEC_v2.md</code> 作为后续开发唯一基准。</p>
+    <div class="grid">
+      <a class="card" href="./module-01-home-ui.html"><div class="tag">Module 01 · 全局规范</div><div class="title">首页 + 双色系设计规范</div><div class="desc">单一纯净解析卡、一键粘贴、批量入口、剪贴板浮条、5 平台徽标、4×2 常用工具与新老用户态。</div></a>
+      <a class="card" href="./module-02-parse-ui.html"><div class="tag">Module 02 · 核心链路</div><div class="title">解析结果 / 失败 / 批量解析</div><div class="desc">吸底常驻保存栏、原声 BGM、图集缩略图多选、统一原地改链失败态、批量总进度条。</div></a>
+      <a class="card" href="./module-03-library-ui.html"><div class="tag">Module 03 · 资产沉淀</div><div class="title">素材库（去重与管理）</div><div class="desc">3 源去重合并、可点星标收藏、底部操作菜单、右上角批量管理删除与双空状态。</div></a>
+      <a class="card" href="./module-04-tools-ui.html"><div class="tag">Module 04 · 导航重构</div><div class="title">工具箱总览（47 款工具）</div><div class="desc">4 大均衡分类、实时搜索、最近使用快捷条、高密度左图右文双列卡、今日数据微角标。</div></a>
+      <a class="card" href="./module-05-media-tools-ui.html"><div class="tag">Module 05 · 媒体工坊</div><div class="title">音视频与图片处理模板</div><div class="desc">本地视频上传/素材库选、吸底执行按钮、前后体积对比、证件照色块选择、双视频线框布局。</div></a>
+      <a class="card" href="./module-06-daily-ui.html"><div class="tag">Module 06 · 今日数据</div><div class="title">油价 / 金价 / 朝霞 / 壁纸等 6 页</div><div class="desc">全站去 Emoji、等宽数字、骨架屏、50L 油箱测算、快捷克重、火烧云渐变卡与锁屏预览。</div></a>
+      <a class="card" href="./module-07-fun-ui.html"><div class="tag">Module 07 · 趣味与效率</div><div class="title">16 页归纳为 3 大范式</div><div class="desc">房贷实时测算 + 本息占比条、提词器纯黑沉浸 + 聚焦引导线、倒数与纪念日合并。</div></a>
+      <a class="card" href="./module-08-profile-h5-ui.html"><div class="tag">Module 08 · 收官模块</div><div class="title">我的 / 反馈投诉 / H5 落地页</div><div class="desc">去重登录、3 格个人概览、精简偏好（外观原生跟随微信）、结构化反馈与 H5 落地页。</div></a>
+    </div>
+  </div>
+</body>
+</html>

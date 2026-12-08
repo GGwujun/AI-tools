@@ -261,6 +261,8 @@ Page({
     placeholder: '粘贴视频分享链接（抖音/快手/B站等）',
     fields: [],
     sourceUrl: '',
+    localVideoPath: '',
+    localVideoLabel: '',
     form: {},
     position: 'br',
     positionRows: POSITION_ROWS,
@@ -329,6 +331,47 @@ Page({
     this.setData({ sourceUrl: e.detail.value || '' });
   },
 
+  pasteSourceUrl() {
+    wx.getClipboardData({
+      success: (res) => {
+        const text = (res.data || '').trim();
+        if (!text) {
+          wx.showToast({ title: '剪贴板为空', icon: 'none' });
+          return;
+        }
+        this.setData({ sourceUrl: text, localVideoPath: '', localVideoLabel: '' });
+      }
+    });
+  },
+
+  chooseLocalVideo() {
+    const mediaType = this.data.tool === 'grid' ? ['image'] : ['video'];
+    wx.chooseMedia({
+      count: 1,
+      mediaType,
+      sourceType: ['album', 'camera'],
+      success: (res) => {
+        const file = res.tempFiles && res.tempFiles[0];
+        if (!file || !file.tempFilePath) return;
+        if (file.size && file.size > 50 * 1024 * 1024) {
+          wx.showToast({ title: '本地文件不能超过 50MB', icon: 'none' });
+          return;
+        }
+        const sizeLabel = file.size ? formatSize(file.size) : '已就绪';
+        const durLabel = file.duration ? ` · ${Math.round(file.duration)}秒` : '';
+        this.setData({
+          localVideoPath: file.tempFilePath,
+          localVideoLabel: `${sizeLabel}${durLabel}`,
+          sourceUrl: ''
+        });
+      }
+    });
+  },
+
+  clearLocalVideo() {
+    this.setData({ localVideoPath: '', localVideoLabel: '' });
+  },
+
   onFieldInput(e) {
     const key = e.currentTarget.dataset.key;
     this.setData({ [`form.${key}`]: e.detail.value || '' });
@@ -346,9 +389,9 @@ Page({
   // ------------------------------------------------------------------ 校验
 
   validate() {
-    const { tool, form, sourceUrl } = this.data;
-    if (!sourceUrl.trim()) {
-      wx.showToast({ title: '请先粘贴视频链接', icon: 'none' });
+    const { tool, form, sourceUrl, localVideoPath } = this.data;
+    if (!sourceUrl.trim() && !localVideoPath) {
+      wx.showToast({ title: '请先粘贴链接或选择本地视频', icon: 'none' });
       return null;
     }
 
@@ -475,46 +518,74 @@ Page({
     this.setData({ running: true, elapsed: 0, error: '', result: null });
     this.startElapsed();
 
+    const onResponse = (statusCode, payload) => {
+      if (statusCode === 200 && payload.code === 200 && payload.data) {
+        const result = payload.data;
+        result.tip = payload.tip || '';
+        result.sizeText = result.size ? formatSize(result.size) : '';
+        if (result.images) {
+          result.imageUrls = result.images.map((path) => this.absUrl(path));
+        }
+        this.setData({ result });
+        track('tool_use', { tool: this.data.tool });
+      } else {
+        const detail = payload.detail || payload.message || `处理失败（${statusCode}）`;
+        this.setData({ error: typeof detail === 'string' ? detail : JSON.stringify(detail) });
+        track('tool_fail', { tool: this.data.tool, ok: false });
+        if (String(detail).indexOf('违规') >= 0) track('sec_blocked', { tool: this.data.tool, ok: false });
+      }
+    };
+
+    const onFail = (err) => {
+      const message = /timeout/i.test((err && err.errMsg) || '')
+        ? '处理超时，视频可能太大，请稍后重试'
+        : '网络异常，请稍后重试';
+      this.setData({ error: message });
+      track('tool_fail', { tool: this.data.tool, ok: false });
+    };
+
+    const onComplete = () => {
+      this.stopElapsed();
+      this.setData({ running: false });
+    };
+
+    // 模式 A：本地相册视频上传直连 FFmpeg
+    if (this.data.localVideoPath) {
+      wx.uploadFile({
+        url: api.toolsProcessUploadApi,
+        filePath: this.data.localVideoPath,
+        name: 'file',
+        timeout: 600000,
+        header: auth.getAuthHeader(),
+        formData: {
+          tool: this.data.tool,
+          params: JSON.stringify(params || {})
+        },
+        success: (res) => {
+          let payload = {};
+          try { payload = JSON.parse(res.data || '{}'); } catch (e) { payload = {}; }
+          onResponse(res.statusCode, payload);
+        },
+        fail: onFail,
+        complete: onComplete
+      });
+      return;
+    }
+
+    // 模式 B：社媒分享链接处理
     wx.request({
       url: api.toolsProcessApi,
       method: 'POST',
       timeout: 600000,
-      // 内容安全检测凭据（水印/字幕文字过 msgSecCheck 需 openid）
       header: Object.assign({ 'Content-Type': 'application/json' }, auth.getAuthHeader()),
       data: {
         tool: this.data.tool,
         url: this.data.sourceUrl.trim(),
         params
       },
-      success: (res) => {
-        const payload = res.data || {};
-        if (res.statusCode === 200 && payload.code === 200 && payload.data) {
-          const result = payload.data;
-          result.tip = payload.tip || '';
-          result.sizeText = result.size ? formatSize(result.size) : '';
-          if (result.images) {
-            result.imageUrls = result.images.map((path) => this.absUrl(path));
-          }
-          this.setData({ result });
-          track('tool_use', { tool: this.data.tool });
-        } else {
-          const detail = payload.detail || payload.message || `处理失败（${res.statusCode}）`;
-          this.setData({ error: typeof detail === 'string' ? detail : JSON.stringify(detail) });
-          track('tool_fail', { tool: this.data.tool, ok: false });
-          if (String(detail).indexOf('违规') >= 0) track('sec_blocked', { tool: this.data.tool, ok: false });
-        }
-      },
-      fail: (err) => {
-        const message = /timeout/i.test(err.errMsg || '')
-          ? '处理超时，视频可能太大，请稍后重试'
-          : '网络异常，请稍后重试';
-        this.setData({ error: message });
-        track('tool_fail', { tool: this.data.tool, ok: false });
-      },
-      complete: () => {
-        this.stopElapsed();
-        this.setData({ running: false });
-      }
+      success: (res) => onResponse(res.statusCode, res.data || {}),
+      fail: onFail,
+      complete: onComplete
     });
   },
 

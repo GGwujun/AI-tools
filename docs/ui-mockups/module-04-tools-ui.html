@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>模块 4：工具箱总览（pages/tools/tools）高保真 UI 稿 · 日间/夜间双色系</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    /* ========== 全局双色系 Design Tokens v2 ========== */
+    .phone-screen[data-theme="light"] {
+      --mp-bg: #F4F6FA;
+      --mp-card: #FFFFFF;
+      --mp-card-border: rgba(15, 23, 42, 0.06);
+      --mp-card-shadow: 0 3px 14px rgba(15, 23, 42, 0.035);
+      --mp-well: #F8FAFC;
+      --mp-divider: #F1F5F9;
+      --mp-text: #0F172A;
+      --mp-text-2: #475569;
+      --mp-text-3: #94A3B8;
+      --mp-brand: #165DFF;
+      --mp-brand-soft: #EEF4FF;
+      --mp-bar: rgba(255, 255, 255, 0.94);
+      --mp-bar-border: rgba(226, 232, 240, 0.85);
+      --mp-capsule-bg: rgba(255, 255, 255, 0.72);
+      --mp-capsule-border: rgba(15, 23, 42, 0.12);
+      --mp-capsule-div: rgba(15, 23, 42, 0.16);
+      --mp-indicator: rgba(15, 23, 42, 0.82);
+
+      --c-blue-bg:   #EFF6FF; --c-blue-fg:   #2563EB;
+      --c-indigo-bg: #EEF2FF; --c-indigo-fg: #4F46E5;
+      --c-orange-bg: #FFF7ED; --c-orange-fg: #EA580C;
+      --c-green-bg:  #ECFDF5; --c-green-fg:  #059669;
+      --c-purple-bg: #F5F3FF; --c-purple-fg: #7C3AED;
+      --c-rose-bg:   #FFF1F2; --c-rose-fg:   #E11D48;
+      --c-amber-bg:  #FEFCE8; --c-amber-fg:  #CA8A04;
+      --c-sky-bg:    #F0F9FF; --c-sky-fg:    #0284C7;
+    }
+
+    .phone-screen[data-theme="dark"] {
+      --mp-bg: #0B0F19;
+      --mp-card: #151B2B;
+      --mp-card-border: rgba(255, 255, 255, 0.07);
+      --mp-card-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+      --mp-well: #0E1422;
+      --mp-divider: rgba(255, 255, 255, 0.06);
+      --mp-text: #F1F5F9;
+      --mp-text-2: #94A3B8;
+      --mp-text-3: #64748B;
+      --mp-brand: #4C8DFF;
+      --mp-brand-soft: rgba(59, 130, 246, 0.16);
+      --mp-bar: rgba(21, 27, 43, 0.94);
+      --mp-bar-border: rgba(255, 255, 255, 0.08);
+      --mp-capsule-bg: rgba(255, 255, 255, 0.08);
+      --mp-capsule-border: rgba(255, 255, 255, 0.14);
+      --mp-capsule-div: rgba(255, 255, 255, 0.18);
+      --mp-indicator: rgba(248, 250, 252, 0.78);
+
+      --c-blue-bg:   rgba(59, 130, 246, 0.16); --c-blue-fg:   #60A5FA;
+      --c-indigo-bg: rgba(99, 102, 241, 0.16); --c-indigo-fg: #818CF8;
+      --c-orange-bg: rgba(249, 115, 22, 0.16); --c-orange-fg: #FB923C;
+      --c-green-bg:  rgba(16, 185, 129, 0.16); --c-green-fg:  #34D399;
+      --c-purple-bg: rgba(139, 92, 246, 0.16); --c-purple-fg: #A78BFA;
+      --c-rose-bg:   rgba(244, 63, 94, 0.16);  --c-rose-fg:   #FB7185;
+      --c-amber-bg:  rgba(234, 179, 8, 0.16);  --c-amber-fg:  #FACC15;
+      --c-sky-bg:    rgba(14, 165, 233, 0.16); --c-sky-fg:    #38BDF8;
+    }
+
+    .phone-frame {
+      width: 390px; height: 844px; border-radius: 48px; background: #111318; padding: 10px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.30), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+      position: relative; flex-shrink: 0;
+    }
+    .phone-screen {
+      width: 100%; height: 100%; border-radius: 38px; background: var(--mp-bg); color: var(--mp-text);
+      overflow: hidden; display: flex; flex-direction: column; position: relative;
+      transition: background 0.22s ease, color 0.22s ease;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    .screen-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
+    .screen-scroll::-webkit-scrollbar { display: none; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { scrollbar-width: none; }
+
+    .wx-capsule {
+      width: 87px; height: 32px; border-radius: 999px;
+      background: var(--mp-capsule-bg); border: 0.5px solid var(--mp-capsule-border);
+      backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: space-evenly;
+    }
+    .wx-capsule-div { width: 0.5px; height: 16px; background: var(--mp-capsule-div); }
+    .mp-card {
+      background: var(--mp-card); border-radius: 16px;
+      border: 1px solid var(--mp-card-border); box-shadow: var(--mp-card-shadow);
+    }
+    .mp-bar {
+      background: var(--mp-bar); border-top: 1px solid var(--mp-bar-border);
+      backdrop-filter: blur(12px);
+    }
+    .pressable { transition: transform 0.12s ease, opacity 0.12s ease; }
+    .pressable:active { transform: scale(0.97); opacity: 0.82; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-4 sm:p-6">
+  <div class="max-w-6xl mx-auto flex flex-col lg:flex-row gap-6 items-start justify-center">
+
+    <!-- 左侧：高保真手机画框 -->
+    <div class="w-full lg:w-auto flex flex-col items-center gap-3">
+      <div class="w-full max-w-[390px]">
+        <div class="flex items-center justify-between gap-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-1.5 text-xs">
+          <span class="pl-2 font-semibold text-[var(--muted-foreground)]">小程序色系</span>
+          <div class="flex items-center gap-1">
+            <button onclick="setMpTheme('light')" id="theme-light" class="py-1.5 px-3 rounded-lg font-medium transition">日间模式</button>
+            <button onclick="setMpTheme('dark')" id="theme-dark" class="py-1.5 px-3 rounded-lg font-medium transition">夜间模式</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="phone-frame">
+        <div id="phone-screen" class="phone-screen" data-theme="light">
+
+          <!-- 状态栏 -->
+          <div class="h-[48px] px-6 pt-2 flex items-center justify-between shrink-0 relative z-20 select-none" style="color: var(--mp-text);">
+            <span class="text-[14px] font-semibold tracking-tight">09:41</span>
+            <div class="w-[104px] h-[28px] bg-[#05070B] rounded-full absolute left-1/2 -translate-x-1/2 top-[10px]"></div>
+            <div class="flex items-center gap-1.5">
+              <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13" y="0" width="3" height="11" rx="1"/></svg>
+              <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 8.8a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8zm-3.2-2a4.8 4.8 0 0 1 6.4 0l-1 1.1a3.2 3.2 0 0 0-4.4 0l-1-1.1zm-2.6-2.6a8.5 8.5 0 0 1 11.6 0l-1 1.1a7 7 0 0 0-9.6 0l-1-1.1z"/></svg>
+              <div class="w-[22px] h-[11px] rounded-[3px] p-[1.5px] flex items-center" style="border: 1px solid currentColor; opacity: 0.85;"><div class="w-full h-full rounded-[1.5px]" style="background: currentColor;"></div></div>
+            </div>
+          </div>
+
+          <!-- 导航栏 -->
+          <div class="h-[44px] px-4 flex items-center justify-between shrink-0 relative z-20">
+            <div class="flex items-baseline gap-2">
+              <span class="text-[19px] font-bold tracking-tight" style="color: var(--mp-text);">工具箱</span>
+              <span class="text-[11px]" style="color: var(--mp-text-3);">47 款免费工具</span>
+            </div>
+            <div class="wx-capsule" style="color: var(--mp-text);">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2.4"/><circle cx="19" cy="12" r="2"/></svg>
+              <div class="wx-capsule-div"></div>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>
+            </div>
+          </div>
+
+          <!-- 顶部吸顶区：搜索框 + 4 大分类胶囊 -->
+          <div class="px-4 pt-1 pb-2.5 space-y-2.5 shrink-0">
+            <div class="mp-card h-[40px] px-3 flex items-center gap-2">
+              <svg style="color: var(--mp-text-3);" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+              <input id="tool-search" type="text" oninput="renderTools()" placeholder="搜工具：压缩 / 证件照 / 油价 / 房贷…" class="flex-1 bg-transparent outline-none text-[13px]" style="color: var(--mp-text);" />
+              <button id="search-clear" onclick="clearSearch()" class="hidden w-5 h-5 rounded-full flex items-center justify-center text-[11px]" style="background: var(--mp-well); color: var(--mp-text-2);">×</button>
+            </div>
+
+            <!-- 分类横向标签 -->
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              <button onclick="setCat('all')" id="cat-all" class="cat-btn shrink-0 px-3 py-1.5 rounded-full text-[12px] font-semibold transition pressable">全部</button>
+              <button onclick="setCat('media')" id="cat-media" class="cat-btn shrink-0 px-3 py-1.5 rounded-full text-[12px] font-medium transition pressable">音视频 (17)</button>
+              <button onclick="setCat('image')" id="cat-image" class="cat-btn shrink-0 px-3 py-1.5 rounded-full text-[12px] font-medium transition pressable">图片 (9)</button>
+              <button onclick="setCat('daily')" id="cat-daily" class="cat-btn shrink-0 px-3 py-1.5 rounded-full text-[12px] font-medium transition pressable">今日数据 (6)</button>
+              <button onclick="setCat('life')" id="cat-life" class="cat-btn shrink-0 px-3 py-1.5 rounded-full text-[12px] font-medium transition pressable">生活趣味 (15)</button>
+            </div>
+          </div>
+
+          <!-- 工具内容滚动区 -->
+          <div class="screen-scroll px-4 pb-6 space-y-4">
+            <!-- 最近使用（非搜索态展示） -->
+            <div id="recent-wrap" class="space-y-2">
+              <div class="flex items-center justify-between px-0.5">
+                <span class="text-[12px] font-semibold" style="color: var(--mp-text-2);">最近使用</span>
+                <span class="text-[10px]" style="color: var(--mp-text-3);">自动记录常用项</span>
+              </div>
+              <div id="recent-strip" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+            </div>
+
+            <!-- 分组工具区 -->
+            <div id="tools-container" class="space-y-4"></div>
+          </div>
+
+          <!-- 底部 TabBar -->
+          <div class="mp-bar h-[80px] px-4 pt-2 pb-5 grid grid-cols-4 shrink-0 relative z-20">
+            <button onclick="showToast('切换至：首页')" class="flex flex-col items-center gap-1" style="color: var(--mp-text-3);">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
+              <span class="text-[10px] font-medium">首页</span>
+            </button>
+            <button onclick="showToast('切换至：素材库')" class="flex flex-col items-center gap-1" style="color: var(--mp-text-3);">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              <span class="text-[10px] font-medium">素材库</span>
+            </button>
+            <button class="flex flex-col items-center gap-1" style="color: var(--mp-brand);">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>
+              <span class="text-[10px] font-semibold">工具箱</span>
+            </button>
+            <button onclick="showToast('切换至：我的')" class="flex flex-col items-center gap-1" style="color: var(--mp-text-3);">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.6-3.6 4.4-5 8-5s6.4 1.4 8 5"/></svg>
+              <span class="text-[10px] font-medium">我的</span>
+            </button>
+            <div class="w-[126px] h-[4.5px] rounded-full absolute bottom-[7px] left-1/2 -translate-x-1/2" style="background: var(--mp-indicator);"></div>
+          </div>
+
+          <div id="wx-toast" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-40 bg-[#0F172A]/92 text-white text-[12px] font-medium px-4 py-2.5 rounded-xl shadow-xl whitespace-nowrap border border-white/10"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右侧：工具箱信息架构与 UI 重构说明 -->
+    <div class="flex-1 min-w-0 w-full space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">Module 4 · 47 款工具导航重构</span>
+            <h2 class="text-lg font-bold mt-0.5">工具箱（`pages/tools/tools`）架构与屏效升级</h2>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)]">Tab 3 核心页</span>
+        </div>
+
+        <div class="space-y-3 text-xs text-[var(--muted-foreground)] leading-relaxed">
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">1. 消除「单卡孤岛」：6 分组 → 4 大均衡分类</div>
+            <p>原「效率工具」在下架 AI 工具后仅剩 1 张「提词器」卡片，右侧留白尴尬；原「内容提取（3）」与「视频处理（13）」拆得过碎。重构后合并为 <strong>音视频工坊（17）· 图片处理（9）· 今日数据（6）· 生活趣味（15）</strong>，配合顶部吸顶分类胶囊一键切换，不再需要盲滑 6 屏。</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">2. 新增「实时搜索 + 最近使用」双高频捷径</div>
+            <p>支持按工具名或别名（如搜「MP3」「证件照」「房贷」「火烧云」）瞬时命中；自动在本地记录最近打开的 4~5 个工具，置顶横向快捷条（你可以在左侧点任意工具体验动态置顶）。</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">3. 「上图标下文」改「左图标右文」：屏效翻倍</div>
+            <p>原纵排卡片高度约 125px，一屏仅显示 6 个工具；新横排双列卡片高度压缩至 66px，<strong>一屏可直览 10~12 个工具</strong>，同时保留清晰副标题说明。</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">4. 「今日数据」增加鲜活微角标</div>
+            <p>油价、金价、朝霞、汇率等实时类工具在卡片右上角展示轻量标签（如 `92# 7.42` / `628元/g` / `今日可拍`），让工具箱从静态图标墙变成「每天想点进来看看」的活看板。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SECTIONS = [
+      {
+        id: 'media', title: '音视频工坊', sub: '提取、裁剪、压缩、转格式与提词',
+        items: [
+          { key: 'extract_audio', name: '音频提取', desc: '视频转 MP3 音轨', color: 'indigo', kw: 'mp3 声音 音乐' },
+          { key: 'compress', name: '视频压缩', desc: '缩小体积方便发送', color: 'orange', kw: '瘦身 变小' },
+          { key: 'clip', name: '视频裁剪', desc: '精准截取片段', color: 'blue', kw: '剪辑 时长' },
+          { key: 'vertical', name: '视频转竖屏', desc: '横屏转 9:16 抖音版', color: 'indigo', kw: '比例 竖版' },
+          { key: 'subtitle', name: '视频加字幕', desc: '多行字幕烧录', color: 'rose', kw: '口播 文字' },
+          { key: 'gif', name: '视频转 GIF', desc: '制作表情包动图', color: 'purple', kw: '动图 表情' },
+          { key: 'screenshot', name: '视频截图', desc: '提取任意高清帧', color: 'green', kw: '封面 画面' },
+          { key: 'audio_convert', name: '音频转格式', desc: 'MP3/WAV/AAC 互转', color: 'amber', kw: '格式 转换' },
+          { key: 'merge', name: '双视频合成', desc: '同框与画中画', color: 'rose', kw: '拼接 合并' },
+          { key: 'speed', name: '视频变速', desc: '快放慢放音画同步', color: 'orange', kw: '倍速 慢动作' },
+          { key: 'watermark', name: '文字水印', desc: '添加专属版权标识', color: 'purple', kw: 'logo 署名' },
+          { key: 'convert', name: '转 MP4', desc: 'MOV/WebM 转 MP4', color: 'blue', kw: '格式 兼容' },
+          { key: 'mute', name: '视频去声音', desc: '一键静音消除原声', color: 'sky', kw: '消音 静音' },
+          { key: 'reverse', name: '视频倒放', desc: '画面声音全部倒播', color: 'rose', kw: '倒转 趣味' },
+          { key: 'transform', name: '镜像旋转', desc: '水平翻转/90°校正', color: 'green', kw: '旋转 方向' },
+          { key: 'frames', name: '视频抽帧', desc: '按间隔导出图片集', color: 'amber', kw: '逐帧 序列' },
+          { key: 'teleprompter', name: '全屏提词器', desc: '拍口播滚动台词', color: 'sky', kw: '台词 提词' }
+        ]
+      },
+      {
+        id: 'image', title: '图片处理', sub: '压缩、拼长图、证件照与九宫格',
+        items: [
+          { key: 'image_compress', name: '图片压缩', desc: '无损感瘦身省空间', color: 'orange', kw: '变小 体积' },
+          { key: 'image_stitch', name: '图片拼长图', desc: '多图无缝拼聊天长图', color: 'purple', kw: '拼接 长图' },
+          { key: 'grid', name: '九宫格切图', desc: '一图切 9 张发朋友圈', color: 'green', kw: '朋友圈 切图' },
+          { key: 'image_recolor', name: '证件照换底', desc: '蓝/红/白底色互换', color: 'blue', kw: '一寸 二寸' },
+          { key: 'image_resize', name: '改尺寸裁剪', desc: '证件照/头像标准尺寸', color: 'indigo', kw: '分辨率 裁剪' },
+          { key: 'image_collage', name: '模板拼贴', desc: '2×2 / 3×3 宫格拼图', color: 'sky', kw: '拼图 排版' },
+          { key: 'image_watermark', name: '图片水印', desc: '平铺或角标防盗图', color: 'amber', kw: '版权 标记' },
+          { key: 'image_border', name: '图片加边框', desc: '白边拍立得相框', color: 'rose', kw: '相框 留白' },
+          { key: 'image_convert', name: '图片转格式', desc: 'JPG/PNG/WebP 互转', color: 'orange', kw: '格式 转换' }
+        ]
+      },
+      {
+        id: 'daily', title: '今日数据', sub: '每日更新的实用生活行情',
+        items: [
+          { key: 'oil', name: '今日油价', desc: '31 省汽柴油调价', color: 'orange', badge: '92# 7.42', kw: '汽油 柴油' },
+          { key: 'gold', name: '今日金价', desc: '上海金与国际换算', color: 'amber', badge: '628/g', kw: '黄金 首饰' },
+          { key: 'sunset', name: '朝霞预测', desc: '火烧云指数查询', color: 'rose', badge: '指数 78', kw: '晚霞 摄影' },
+          { key: 'wallpaper', name: '每日壁纸', desc: 'Bing 高清原图保存', color: 'blue', badge: '4K', kw: '桌面 背景' },
+          { key: 'rate', name: '今日汇率', desc: '常用货币兑人民币', color: 'green', badge: 'USD 7.21', kw: '美元 日元' },
+          { key: 'history', name: '历史今天', desc: '每日大事记回顾', color: 'purple', badge: '12/07', kw: '百科 历史' }
+        ]
+      },
+      {
+        id: 'life', title: '生活与趣味', sub: '高频计算器与日常小工具',
+        items: [
+          { key: 'qrcode', name: '二维码生成', desc: '文本网址一键成码', color: 'indigo', kw: '扫码 链接' },
+          { key: 'mortgage', name: '房贷计算器', desc: '月供与提前还款', color: 'amber', kw: '贷款 利率' },
+          { key: 'countdown', name: '倒数日', desc: '考试放假节日提醒', color: 'orange', kw: '日程 倒计时' },
+          { key: 'anniversary', name: '纪念日', desc: '生日周年不错过', color: 'rose', kw: '恋爱 生日' },
+          { key: 'kinship', name: '亲戚称呼', desc: '拜年辈分秒算', color: 'blue', kw: '过年 称谓' },
+          { key: 'bmi', name: 'BMI 计算', desc: '体重指数健康范围', color: 'green', kw: '体脂 减肥' },
+          { key: 'password', name: '强密码生成', desc: '随机安全密码复制', color: 'sky', kw: '安全 密钥' },
+          { key: 'color', name: '颜色转换', desc: 'HEX/RGB/HSL 互转', color: 'purple', kw: '取色 色值' },
+          { key: 'danmaku', name: '手持弹幕', desc: '全屏滚动应援字', color: 'blue', kw: '演唱会 字幕' },
+          { key: 'food', name: '今天吃什么', desc: '选择困难症转盘', color: 'orange', kw: '午饭 晚餐' },
+          { key: 'dice', name: '随机决定器', desc: '骰子/点名/抽签', color: 'green', kw: '随机数 抽签' },
+          { key: 'mbti', name: 'MBTI 测试', desc: '16 型人格趣味测', color: 'rose', kw: '性格 心理' },
+          { key: 'nickname', name: '空白昵称', desc: '隐形微信昵称复制', color: 'indigo', kw: '透明 名字' },
+          { key: 'findchar', name: '字中找字', desc: '汉字拆解考眼力', color: 'purple', kw: '小游戏 汉字' },
+          { key: 'pun', name: '谐音梗库', desc: '聊天表情包文案', color: 'amber', kw: '段子 幽默' }
+        ]
+      }
+    ];
+
+    let activeCat = 'all';
+    let recentKeys = ['extract_audio', 'image_stitch', 'oil', 'mortgage'];
+
+    function setMpTheme(theme) {
+      document.getElementById('phone-screen').setAttribute('data-theme', theme);
+      ['light', 'dark'].forEach(t => {
+        const btn = document.getElementById('theme-' + t);
+        btn.classList.toggle('bg-[var(--primary)]', t === theme);
+        btn.classList.toggle('text-[var(--primary-foreground)]', t === theme);
+        btn.classList.toggle('text-[var(--muted-foreground)]', t !== theme);
+      });
+    }
+
+    function setCat(cat) {
+      activeCat = cat;
+      ['all', 'media', 'image', 'daily', 'life'].forEach(c => {
+        const el = document.getElementById('cat-' + c);
+        if (c === cat) {
+          el.style.background = 'var(--mp-brand)';
+          el.style.color = '#FFFFFF';
+        } else {
+          el.style.background = 'var(--mp-card)';
+          el.style.color = 'var(--mp-text-2)';
+        }
+      });
+      renderTools();
+    }
+
+    function findTool(key) {
+      for (const s of SECTIONS) {
+        const t = s.items.find(i => i.key === key);
+        if (t) return t;
+      }
+      return null;
+    }
+
+    function openTool(key, name) {
+      recentKeys = [key, ...recentKeys.filter(k => k !== key)].slice(0, 5);
+      renderRecent();
+      showToast(`打开工具：${name}`);
+    }
+
+    function renderRecent() {
+      const strip = document.getElementById('recent-strip');
+      strip.innerHTML = recentKeys.map(k => {
+        const t = findTool(k);
+        if (!t) return '';
+        return `
+          <button onclick="openTool('${t.key}','${t.name}')" class="mp-card shrink-0 px-2.5 py-2 flex items-center gap-2 pressable">
+            <span class="w-6 h-6 rounded-lg flex items-center justify-center text-[11px] font-bold" style="background: var(--c-${t.color}-bg); color: var(--c-${t.color}-fg);">${t.name[0]}</span>
+            <span class="text-[12px] font-semibold" style="color: var(--mp-text);">${t.name}</span>
+          </button>`;
+      }).join('');
+    }
+
+    function clearSearch() {
+      document.getElementById('tool-search').value = '';
+      renderTools();
+    }
+
+    function renderTools() {
+      const kw = (document.getElementById('tool-search').value || '').trim().toLowerCase();
+      document.getElementById('search-clear').classList.toggle('hidden', !kw);
+      document.getElementById('recent-wrap').classList.toggle('hidden', !!kw || activeCat !== 'all');
+
+      const container = document.getElementById('tools-container');
+      const visibleSections = SECTIONS.filter(s => activeCat === 'all' || s.id === activeCat);
+
+      let html = '';
+      let totalMatched = 0;
+
+      visibleSections.forEach(sec => {
+        const matched = sec.items.filter(t => {
+          if (!kw) return true;
+          return `${t.name} ${t.desc} ${t.kw || ''}`.toLowerCase().includes(kw);
+        });
+        if (!matched.length) return;
+        totalMatched += matched.length;
+
+        html += `
+          <div class="space-y-2.5">
+            <div class="flex items-baseline justify-between px-0.5">
+              <span class="text-[14px] font-bold" style="color: var(--mp-text);">${sec.title}</span>
+              <span class="text-[11px]" style="color: var(--mp-text-3);">${sec.sub}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              ${matched.map(t => `
+                <button onclick="openTool('${t.key}','${t.name}')" class="mp-card p-3 flex items-center gap-2.5 text-left pressable relative overflow-hidden">
+                  <div class="w-10 h-10 rounded-xl shrink-0 flex items-center justify-center text-[14px] font-bold" style="background: var(--c-${t.color}-bg); color: var(--c-${t.color}-fg);">
+                    ${t.name.slice(0, 1)}
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="text-[13px] font-semibold truncate" style="color: var(--mp-text);">${t.name}</span>
+                    </div>
+                    <div class="text-[11px] truncate mt-0.5" style="color: var(--mp-text-3);">${t.desc}</div>
+                  </div>
+                  ${t.badge ? `<span class="absolute top-1.5 right-1.5 text-[9px] font-semibold px-1.5 py-0.5 rounded-md" style="background: var(--c-${t.color}-bg); color: var(--c-${t.color}-fg);">${t.badge}</span>` : ''}
+                </button>
+              `).join('')}
+            </div>
+          </div>`;
+      });
+
+      if (!totalMatched) {
+        html = `
+          <div class="mp-card p-8 text-center space-y-2">
+            <div class="text-[14px] font-bold" style="color: var(--mp-text);">没有找到「${kw}」相关工具</div>
+            <div class="text-[12px]" style="color: var(--mp-text-3);">试试搜：压缩、音频、证件照、油价、房贷</div>
+            <button onclick="clearSearch()" class="mt-2 px-4 py-1.5 rounded-xl text-[12px] font-semibold" style="background: var(--mp-brand-soft); color: var(--mp-brand);">清空搜索</button>
+          </div>`;
+      }
+
+      container.innerHTML = html;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('wx-toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 1600);
+    }
+
+    setMpTheme('light');
+    renderRecent();
+    setCat('all');
+  </script>
+</body>
+</html>

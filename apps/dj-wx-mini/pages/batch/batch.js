@@ -1,40 +1,81 @@
 const storage = require('../../utils/safe-storage');
+const adQuota = require('../../utils/ad-quota');
 const { parseVideo, inferFailureReason } = require('../../utils/parse-runner');
 const { extractSupportedLinks, inferPlatformLabelFromUrl } = require('../../utils/parse-link');
 const api = require('../../config/api');
 
-const TWELVE_HOURS = 12 * 60 * 60 * 1000;
+function computeStats(tasks) {
+  const total = tasks.length;
+  const okCount = tasks.filter((t) => t.status === 'success').length;
+  const failCount = tasks.filter((t) => t.status === 'failed').length;
+  const doneCount = okCount + failCount;
+  const progressPct = total ? Math.round((doneCount / total) * 100) : 0;
+  return { okCount, failCount, doneCount, progressPct };
+}
 
 Page({
   data: {
     rawInput: '',
-    tasks: [], // {url, platformLabel, status, title, cover, type, reason}
+    detectedCount: 0,
+    tasks: [],
     running: false,
-    adUnitId: '',
-    hasWatchedAd: false,
-    adWatchedTimestamp: null
+    okCount: 0,
+    failCount: 0,
+    doneCount: 0,
+    progressPct: 0,
+    adUnitId: ''
   },
 
   onLoad(options) {
-    this.setData({
-      hasWatchedAd: !!storage.get('hasWatchedAd'),
-      adWatchedTimestamp: storage.get('adWatchedTimestamp') || null,
-      adUnitId: api.adUnitId || ''
-    });
-
+    let rawInput = '';
     if (options && options.input) {
       try {
-        this.setData({ rawInput: decodeURIComponent(options.input) });
+        rawInput = decodeURIComponent(options.input);
       } catch (e) { /* 忽略非法参数 */ }
     }
+    const detectedCount = extractSupportedLinks(rawInput).length;
+    this.setData({
+      rawInput,
+      detectedCount,
+      adUnitId: api.adUnitId || ''
+    });
   },
 
   onInput(e) {
-    this.setData({ rawInput: e.detail.value || '' });
+    const rawInput = e.detail.value || '';
+    this.setData({
+      rawInput,
+      detectedCount: extractSupportedLinks(rawInput).length
+    });
+  },
+
+  pasteInput() {
+    wx.getClipboardData({
+      success: (res) => {
+        const text = (res.data || '').trim();
+        if (!text) {
+          wx.showToast({ title: '剪贴板为空', icon: 'none' });
+          return;
+        }
+        const next = this.data.rawInput ? `${this.data.rawInput}\n${text}` : text;
+        this.setData({
+          rawInput: next,
+          detectedCount: extractSupportedLinks(next).length
+        });
+      }
+    });
   },
 
   clearInput() {
-    this.setData({ rawInput: '', tasks: [] });
+    this.setData({
+      rawInput: '',
+      detectedCount: 0,
+      tasks: [],
+      okCount: 0,
+      failCount: 0,
+      doneCount: 0,
+      progressPct: 0
+    });
   },
 
   buildTasks() {
@@ -50,36 +91,36 @@ Page({
     }));
   },
 
-  // 开始批量解析：多条链接先过广告门槛（12小时冷却与单条解析共享）
   startBatch() {
     if (this.data.running) return;
-
     const tasks = this.buildTasks();
     if (!tasks.length) {
       wx.showToast({ title: '没有识别到可解析的链接', icon: 'none' });
       return;
     }
 
-    this.setData({ tasks });
+    this.setData({ tasks, ...computeStats(tasks) });
     this.runWithAdGate(() => this.runAll());
   },
 
   runWithAdGate(callback) {
-    const { adUnitId, hasWatchedAd, adWatchedTimestamp } = this.data;
-    const inCooldown = hasWatchedAd && adWatchedTimestamp
-      && (Date.now() - adWatchedTimestamp) < TWELVE_HOURS;
-
-    if (!adUnitId || inCooldown) {
+    if (!this.data.adUnitId || adQuota.hasAvailableQuota()) {
+      if (this.data.adUnitId) adQuota.consumeQuota(1);
       callback();
       return;
     }
 
     wx.showModal({
-      title: '提示',
-      content: '观看一段广告，即可批量解析全部链接',
+      title: '解锁批量解析',
+      content: `观看一段激励视频，即可解锁整批解析并额外获得 ${adQuota.AD_REWARD_CREDITS} 次额度`,
+      confirmText: '观看解锁',
       success: (res) => {
         if (res.confirm) {
-          this.watchAd(callback);
+          this.watchAd(() => {
+            adQuota.grantAdReward(adQuota.AD_REWARD_CREDITS);
+            adQuota.consumeQuota(1);
+            callback();
+          });
         }
       }
     });
@@ -87,15 +128,13 @@ Page({
 
   watchAd(callback) {
     wx.showLoading({ title: '加载广告中...' });
-    const log = wx.getRealtimeLogManager ? wx.getRealtimeLogManager() : null;
-
     if (!wx.createRewardedVideoAd) {
+      wx.hideLoading();
       callback();
       return;
     }
 
     const videoAd = wx.createRewardedVideoAd({ adUnitId: this.data.adUnitId });
-
     videoAd.onError(() => {
       wx.hideLoading();
       wx.showToast({ title: '广告拉取失败，请稍后重试', icon: 'none' });
@@ -114,10 +153,6 @@ Page({
 
     videoAd.onClose((status) => {
       if (status && status.isEnded) {
-        const now = Date.now();
-        storage.set('hasWatchedAd', true);
-        storage.set('adWatchedTimestamp', now);
-        this.setData({ hasWatchedAd: true, adWatchedTimestamp: now });
         callback();
       } else {
         wx.showToast({ title: '观看完整广告才能继续', icon: 'none' });
@@ -125,16 +160,13 @@ Page({
     });
   },
 
-  // 串行逐条解析，避免并发触发平台风控
   async runAll() {
     this.setData({ running: true });
-    const { tasks } = this.data;
-
-    for (let i = 0; i < tasks.length; i++) {
-      if (tasks[i].status !== 'pending') continue;
+    const len = this.data.tasks.length;
+    for (let i = 0; i < len; i++) {
+      if (this.data.tasks[i].status !== 'pending') continue;
       await this.runTask(i);
     }
-
     this.setData({ running: false });
     this.reportDone();
   },
@@ -162,32 +194,24 @@ Page({
   },
 
   updateTask(index, patch) {
-    const key = `tasks[${index}]`;
-    const data = {};
-    Object.keys(patch).forEach((field) => {
-      data[`${key}.${field}`] = patch[field];
+    const tasks = this.data.tasks.slice();
+    tasks[index] = { ...tasks[index], ...patch };
+    this.setData({
+      tasks,
+      ...computeStats(tasks)
     });
-    this.setData(data);
   },
 
   retryFailed() {
     if (this.data.running) return;
-
-    const { tasks } = this.data;
-    tasks.forEach((task, index) => {
-      if (task.status === 'failed') {
-        this.updateTask(index, { status: 'pending', reason: '' });
-      }
-    });
-
-    this.runWithAdGate(() => this.runAll());
+    const tasks = this.data.tasks.map((t) => (
+      t.status === 'failed' ? { ...t, status: 'pending', reason: '' } : t
+    ));
+    this.setData({ tasks, ...computeStats(tasks) }, () => this.runAll());
   },
 
   reportDone() {
-    const { tasks } = this.data;
-    const okCount = tasks.filter((t) => t.status === 'success').length;
-    const failCount = tasks.filter((t) => t.status === 'failed').length;
-
+    const { okCount, failCount } = this.data;
     if (failCount === 0) {
       wx.showToast({ title: `全部完成，共 ${okCount} 条`, icon: 'success' });
     } else {
@@ -195,24 +219,21 @@ Page({
     }
   },
 
-  // 封面防盗链/签名过期加载失败 → 置空走平台字母占位块
   onCoverError(e) {
     const index = Number(e.currentTarget.dataset.index);
     if (index == null || !this.data.tasks[index]) return;
     this.setData({ [`tasks[${index}].cover`]: '' });
   },
 
-  // 查看单条解析结果（带数据直达，无需二次解析）
   openTask(e) {
     const index = Number(e.currentTarget.dataset.index);
     const task = this.data.tasks[index];
     if (!task || task.status !== 'success') return;
 
-    const taskResult = storage.get('parseHistory', []).find(
+    const taskResult = (storage.get('parseHistory', []) || []).find(
       (item) => item.url && item.url === task.url
     );
     if (taskResult && taskResult.meta) {
-      // 用历史里存的完整结果数据回放
       const resultData = {
         title: taskResult.title,
         photo: taskResult.cover,
@@ -232,14 +253,9 @@ Page({
     });
   },
 
-  goHome() {
-    wx.switchTab({ url: '/pages/home/home' });
-  },
-
-  // 与 video.js 的 parseHistory 结构保持一致，首页/素材库可见
   saveHistoryItem(resultData) {
     try {
-      let history = storage.get('parseHistory', []);
+      let history = storage.get('parseHistory', []) || [];
       const item = {
         id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
         title: resultData.title || '未命名',
@@ -260,7 +276,7 @@ Page({
         history.unshift(item);
       }
 
-      if (history.length > 30) history = history.slice(0, 30);
+      if (history.length > 50) history = history.slice(0, 50);
       storage.set('parseHistory', history);
     } catch (e) {
       console.error('保存历史记录失败:', e);

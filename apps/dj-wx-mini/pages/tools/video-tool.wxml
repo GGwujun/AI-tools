@@ -10,12 +10,21 @@
       </view>
     </view>
 
-    <!-- 链接输入 -->
+    <!-- 链接输入或本地相册上传 -->
     <view class="card">
-      <view class="card-head">
-        <text class="card-title">视频链接</text>
+      <view class="card-head" style="display:flex;align-items:center;justify-content:space-between;">
+        <text class="card-title">视频来源</text>
+        <view style="display:flex;gap:14rpx;">
+          <text style="font-size:22rpx;font-weight:600;color:var(--mp-brand);padding:6rpx 16rpx;border-radius:12rpx;background:var(--mp-brand-soft);" bindtap="chooseLocalVideo">选本地视频</text>
+          <text style="font-size:22rpx;font-weight:600;color:var(--mp-text-2);padding:6rpx 16rpx;border-radius:12rpx;background:var(--mp-well);" bindtap="pasteSourceUrl">粘贴</text>
+        </view>
+      </view>
+      <view wx:if="{{localVideoPath}}" style="margin-top:14rpx;padding:18rpx 20rpx;border-radius:18rpx;background:var(--mp-well);display:flex;align-items:center;justify-content:space-between;gap:12rpx;">
+        <text style="font-size:24rpx;color:var(--mp-text);font-weight:600;flex:1;">已选本地视频：{{localVideoLabel}}</text>
+        <text style="font-size:22rpx;color:var(--s-err-fg);" bindtap="clearLocalVideo">清除</text>
       </view>
       <textarea
+        wx:else
         class="url-input"
         value="{{sourceUrl}}"
         placeholder="{{placeholder}}"
