@@ -91,9 +91,8 @@ jobs:
           username: ${{ secrets.ALIYUN_REGISTRY_USERNAME }}
           password: ${{ secrets.ALIYUN_REGISTRY_PASSWORD }}
 
-      # 只 build 一次，其余 tag 本地 docker tag 后推送：
-      # 2026-12-03 两次 v0.1.6 构建在旧逻辑（每个 tag 各 build+push 一次）卡 40 分钟，
-      # 同时给步骤加超时，坏网络下快速失败而不是挂到 runner 上限。
+      # 先拉取 ACR 上现有的 :latest 作为 --cache-from，复用未变更的 ffmpeg/fonts-noto-cjk/pip 大层，
+      # 只重建并上传改动的业务代码层，避免跨洋重复上传 ~500MB 基础层触发 25 分钟超时。
       - name: Build & push to Aliyun ACR (amd64)
         timeout-minutes: 25
         run: |
@@ -101,8 +100,10 @@ jobs:
           REG="${{ env.ALIYUN_REGISTRY }}/${{ env.ALIYUN_NAMESPACE }}/${{ matrix.app }}"
           IFS=',' read -ra TAG_LIST <<< "${{ steps.tags.outputs.tags }}"
           FIRST="${TAG_LIST[0]}"
-          echo "Building $REG:$FIRST"
-          docker build -f Dockerfile -t "$REG:$FIRST" .
+          echo "Pulling $REG:latest for layer cache..."
+          docker pull "$REG:latest" || true
+          echo "Building $REG:$FIRST with --cache-from $REG:latest"
+          DOCKER_BUILDKIT=0 docker build --cache-from "$REG:latest" -f Dockerfile -t "$REG:$FIRST" .
           for t in "${TAG_LIST[@]}"; do
             docker tag "$REG:$FIRST" "$REG:$t"
             echo "Pushing $REG:$t"
