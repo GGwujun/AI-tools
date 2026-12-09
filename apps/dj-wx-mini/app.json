@@ -35,7 +35,11 @@
     "pages/daily/rate/rate",
     "pages/video/video",
     "pages/creator/banned-words/banned-words",
-    "pages/creator/cover-safe/cover-safe"
+    "pages/creator/cover-safe/cover-safe",
+    "pages/kj/note/note",
+    "pages/tools/pipeline",
+    "pages/daily/brief/brief",
+    "pages/about/invite/invite"
   ],
   "darkmode": true,
   "themeLocation": "theme.json",

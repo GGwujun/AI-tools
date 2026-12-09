@@ -1,6 +1,7 @@
 const { getParseTasks, getParseTaskResult } = require('../../utils/task-store');
 const { inferPlatformLabelFromUrl } = require('../../utils/parse-link');
 const storage = require('../../utils/safe-storage');
+const inspiration = require('../../utils/inspiration-store');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -51,6 +52,8 @@ Page({
     ],
     activePlatform: 'all',
     platformChips: [{ id: 'all', name: '全部平台' }],
+    folders: [],
+    activeFolder: 'all',
     allItems: [],
     displayItems: [],
     manageMode: false,
@@ -147,10 +150,23 @@ Page({
       }
     });
 
-    const allItems = Array.from(mergedMap.values()).sort((a, b) => b.ts - a.ts);
+    const allItems = Array.from(mergedMap.values())
+      .map((item) => {
+        const meta = inspiration.getItemMeta(item.itemKey);
+        const noteText = String(meta.note || '').trim();
+        return {
+          ...item,
+          folderId: meta.folderId || '',
+          folderName: inspiration.getFolderName(meta.folderId),
+          note: noteText,
+          noteSnippet: noteText ? noteText.replace(/\s+/g, ' ').slice(0, 42) : ''
+        };
+      })
+      .sort((a, b) => b.ts - a.ts);
 
     this.setData({
       allItems,
+      folders: inspiration.getFolders(),
       platformChips: buildPlatformChips(allItems)
     }, () => this.applyFilters());
   },
@@ -179,10 +195,67 @@ Page({
     this.setData({ activePlatform: e.currentTarget.dataset.id }, () => this.applyFilters());
   },
 
+  switchFolder(e) {
+    this.setData({ activeFolder: e.currentTarget.dataset.id }, () => this.applyFilters());
+  },
+
+  createFolder() {
+    wx.showModal({
+      title: '新建灵感文件夹',
+      editable: true,
+      placeholderText: '如：口播开头 / 爆款BGM',
+      success: (res) => {
+        if (!res.confirm) return;
+        const name = (res.content || '').trim();
+        if (!name) return;
+        const created = inspiration.addFolder(name);
+        if (created) {
+          this.setData({ folders: inspiration.getFolders(), activeFolder: created.id }, () => this.applyFilters());
+          wx.showToast({ title: `已创建「${created.name}」`, icon: 'success' });
+        }
+      }
+    });
+  },
+
+  exportCurrentList() {
+    const list = this.data.displayItems || [];
+    if (!list.length) {
+      wx.showToast({ title: '当前列表为空', icon: 'none' });
+      return;
+    }
+    const text = list.map((item, idx) => (
+      `${idx + 1}. [${item.platformText}] ${item.title}\n链接：${item.sourceUrl}${item.note ? '\n笔记：' + item.note : ''}`
+    )).join('\n\n');
+    wx.setClipboardData({
+      data: text,
+      success: () => wx.showToast({ title: `已导出 ${list.length} 条文案与笔记`, icon: 'success' })
+    });
+  },
+
+  openNoteEditor(e) {
+    const key = e.currentTarget.dataset.key;
+    const target = this.data.allItems.find((i) => i.itemKey === key);
+    if (!target) return;
+    const payload = {
+      itemKey: target.itemKey,
+      title: target.title,
+      cover: target.cover,
+      platformText: target.platformText,
+      sourceUrl: target.sourceUrl || target.url
+    };
+    wx.navigateTo({
+      url: `/pages/kj/note/note?payload=${encodeURIComponent(JSON.stringify(payload))}`
+    });
+  },
+
   applyFilters() {
-    const { activeFilter, activePlatform, keyword, allItems, selectedKeys } = this.data;
+    const { activeFilter, activePlatform, activeFolder, keyword, allItems, selectedKeys } = this.data;
     const selectedSet = new Set(selectedKeys);
     let list = allItems;
+
+    if (activeFolder !== 'all') {
+      list = list.filter((item) => item.folderId === activeFolder);
+    }
 
     if (activeFilter === 'video' || activeFilter === 'image') {
       list = list.filter((item) => item.type === activeFilter);
@@ -196,7 +269,7 @@ Page({
 
     const kw = String(keyword || '').trim().toLowerCase();
     if (kw) {
-      list = list.filter((item) => `${item.title}${item.platformText}`.toLowerCase().includes(kw));
+      list = list.filter((item) => `${item.title}${item.platformText}${item.note || ''}${item.folderName || ''}`.toLowerCase().includes(kw));
     }
 
     const displayItems = list.map((item) => ({
@@ -291,18 +364,20 @@ Page({
     if (!target) return;
 
     wx.showActionSheet({
-      itemList: ['重新解析最新无水印链接', '复制原分享链接', '从素材库删除'],
+      itemList: ['写拆解笔记 / 归类文件夹', '重新解析最新无水印链接', '复制原分享链接', '从素材库删除'],
       success: (res) => {
         if (res.tapIndex === 0) {
+          this.openNoteEditor({ currentTarget: { dataset: { key } } });
+        } else if (res.tapIndex === 1) {
           wx.navigateTo({
             url: `/pages/video/video?input=${encodeURIComponent(target.sourceUrl || target.url)}`
           });
-        } else if (res.tapIndex === 1) {
+        } else if (res.tapIndex === 2) {
           wx.setClipboardData({
             data: target.sourceUrl || target.url,
             success: () => wx.showToast({ title: '已复制原链接', icon: 'none' })
           });
-        } else if (res.tapIndex === 2) {
+        } else if (res.tapIndex === 3) {
           this.removeItemsByKeys([key]);
           this.loadData();
           wx.showToast({ title: '已删除', icon: 'none' });

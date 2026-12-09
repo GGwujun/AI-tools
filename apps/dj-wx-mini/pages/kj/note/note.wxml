@@ -1,0 +1,59 @@
+<view class="page">
+  <scroll-view scroll-y class="scroll with-dock">
+    <!-- 素材摘要卡 -->
+    <view class="mp-card summary-card">
+      <view class="sum-top">
+        <image class="sum-cover" src="{{item.cover}}" mode="aspectFill"></image>
+        <view class="sum-main">
+          <text class="sum-title">{{item.title}}</text>
+          <view class="sum-tags">
+            <text class="plat-pill">{{item.platformText}}</text>
+            <view class="folder-pill" hover-class="press" bindtap="pickFolder">
+              <text>归属：{{folderName || '未分类'}} ▾</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 结构化拆解笔记工作台 -->
+    <view class="mp-card note-card">
+      <view class="note-head">
+        <text class="note-title">我的拆解笔记</text>
+        <text class="save-badge">{{saveStatus}}</text>
+      </view>
+
+      <!-- 拆解维度快捷插入 -->
+      <view class="tag-row">
+        <view
+          wx:for="{{quickTags}}"
+          wx:key="*this"
+          class="mp-well quick-tag"
+          hover-class="press"
+          bindtap="insertTag"
+          data-tag="{{item}}"
+        >
+          <text>+ {{item}}</text>
+        </view>
+      </view>
+
+      <view class="mp-well editor-well">
+        <textarea
+          class="note-textarea"
+          value="{{note}}"
+          placeholder="记录这条爆款的开头钩子、转场卡点、BGM 节奏或可复用话术，自动保存到本地…"
+          placeholder-class="note-ph"
+          maxlength="2000"
+          auto-height
+          bindinput="onNoteInput"
+        ></textarea>
+      </view>
+    </view>
+  </scroll-view>
+
+  <!-- 吸底操作栏 -->
+  <view class="mp-dock dock-row">
+    <view class="mp-well dock-sub" hover-class="press" bindtap="copyNote">复制笔记</view>
+    <button class="mp-btn-primary dock-main" hover-class="press" bindtap="goPipeline">套用二创配方处理</button>
+  </view>
+</view>

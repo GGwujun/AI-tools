@@ -6,6 +6,7 @@ const {
 } = require('../../utils/parse-link');
 const { getParseTasks, getParseTaskResult } = require('../../utils/task-store');
 const storage = require('../../utils/safe-storage');
+const adQuota = require('../../utils/ad-quota');
 
 function formatRecentTime(dateString) {
   if (!dateString) return '刚刚';
@@ -131,8 +132,25 @@ Page({
     recentItems: []
   },
 
-  onLoad() {
+  onLoad(options) {
+    this.handleInviterReward(options);
     this.refreshPage();
+  },
+
+  handleInviterReward(options) {
+    const inviter = options && options.inviter ? String(options.inviter).trim() : '';
+    if (!inviter) return;
+    const myCode = storage.get('inviteCode_v21', '');
+    if (myCode && inviter === myCode) return;
+    if (storage.get('claimedInviter_v21', '')) return;
+
+    adQuota.grantAdReward(10);
+    storage.set('claimedInviter_v21', inviter);
+    wx.showToast({
+      title: '好友助力成功，到账 10 次免广额度',
+      icon: 'none',
+      duration: 2600
+    });
   },
 
   onShow() {

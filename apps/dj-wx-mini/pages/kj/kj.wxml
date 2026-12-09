@@ -6,8 +6,11 @@
         <text class="head-title">素材库</text>
         <text class="head-count tnum">{{allItems.length}} 条记录</text>
       </view>
-      <view wx:if="{{allItems.length}}" class="manage-btn" hover-class="press" bindtap="toggleManageMode">
-        <text>{{manageMode ? '完成' : '管理'}}</text>
+      <view wx:if="{{allItems.length}}" class="head-ops">
+        <view class="export-btn" hover-class="press" bindtap="exportCurrentList">导出</view>
+        <view class="manage-btn" hover-class="press" bindtap="toggleManageMode">
+          <text>{{manageMode ? '完成' : '管理'}}</text>
+        </view>
       </view>
     </view>
 
@@ -22,6 +25,25 @@
       />
       <view wx:if="{{keyword}}" class="search-clear" bindtap="clearKeyword">×</view>
     </view>
+
+    <!-- 本地灵感文件夹横向栏 -->
+    <scroll-view scroll-x class="folder-scroll" enhanced show-scrollbar="{{false}}">
+      <view class="folder-row">
+        <view
+          class="folder-chip {{activeFolder === 'all' ? 'active' : ''}}"
+          bindtap="switchFolder"
+          data-id="all"
+        >全部灵感</view>
+        <view
+          wx:for="{{folders}}"
+          wx:key="id"
+          class="folder-chip {{activeFolder === item.id ? 'active' : ''}}"
+          bindtap="switchFolder"
+          data-id="{{item.id}}"
+        >{{item.name}}</view>
+        <view class="folder-chip add-folder" hover-class="press" bindtap="createFolder">+ 新建</view>
+      </view>
+    </scroll-view>
 
     <view class="filter-row">
       <view
@@ -73,9 +95,13 @@
 
         <view class="material-main">
           <text class="material-title">{{item.title}}</text>
+          <view wx:if="{{item.noteSnippet}}" class="note-preview" catchtap="openNoteEditor" data-key="{{item.itemKey}}">
+            <text class="note-preview-txt">{{item.noteSnippet}}</text>
+          </view>
           <view class="material-foot">
             <view class="meta-left">
               <text class="plat-pill">{{item.platformText}}</text>
+              <text wx:if="{{item.folderName}}" class="folder-tag">{{item.folderName}}</text>
               <text class="time-text">{{item.timeText}}</text>
               <text wx:if="{{item.maybeExpired}}" class="expired-pill">可能过期</text>
             </view>

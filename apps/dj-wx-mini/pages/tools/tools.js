@@ -7,6 +7,7 @@ const TOOL_SECTIONS = [
     title: '音视频工坊',
     subtitle: '提取、裁剪、压缩、转格式与提词',
     tools: [
+      { key: 'pipeline', name: '一键二创配方', icon: '/images/icons_svg/hot.svg', color: 'blue', desc: '多步 FFmpeg 自动连跑', badge: '上新', kw: '配方 自动化 批处理 二创' },
       { key: 'extract_audio', name: '音频提取', icon: '/images/icons_svg/extract-audio.svg', color: 'indigo', desc: '视频转 MP3 音轨', kw: 'mp3 声音 bgm 音乐' },
       { key: 'compress', name: '视频压缩', icon: '/images/icons_svg/package.svg', color: 'orange', desc: '缩小体积方便发送', kw: '瘦身 变小' },
       { key: 'clip', name: '视频裁剪', icon: '/images/icons_svg/duration.svg', color: 'blue', desc: '精准截取需要片段', kw: '剪辑 时长' },
@@ -49,6 +50,7 @@ const TOOL_SECTIONS = [
     title: '今日数据',
     subtitle: '每日更新的实用生活行情',
     tools: [
+      { key: 'brief', name: '我的每日早报', icon: '/images/icons_svg/calendar.svg', color: 'blue', desc: '早报订阅与日签海报', badge: '早报', kw: '日报 海报 订阅 倒数' },
       { key: 'oil', name: '今日油价', icon: '/images/icons_svg/wallet.svg', color: 'orange', desc: '31 省汽柴油调价', badge: '实时', kw: '汽油 柴油' },
       { key: 'gold', name: '今日金价', icon: '/images/icons_svg/premium.svg', color: 'amber', desc: '上海金与国际换算', badge: '行情', kw: '黄金 首饰' },
       { key: 'sunset', name: '朝霞预测', icon: '/images/icons_svg/hot.svg', color: 'rose', desc: '火烧云指数查询', badge: '摄影', kw: '晚霞 火烧云' },
@@ -87,6 +89,8 @@ const IMAGE_TOOL_KEYS = ['image_compress', 'image_stitch', 'image_watermark', 'i
 const AI_TOOL_KEYS = [];
 
 const ROUTE_MAP = {
+  pipeline: '/pages/tools/pipeline',
+  brief: '/pages/daily/brief/brief',
   teleprompter: '/pages/fun/teleprompter/teleprompter',
   banned_words: '/pages/creator/banned-words/banned-words',
   cover_safe: '/pages/creator/cover-safe/cover-safe',
@@ -133,9 +137,9 @@ Page({
     activeCat: 'all',
     categories: [
       { id: 'all', label: '全部' },
-      { id: 'media', label: '音视频与创作 (19)' },
+      { id: 'media', label: '音视频与创作 (20)' },
       { id: 'image', label: '图片 (9)' },
-      { id: 'daily', label: '今日数据 (6)' },
+      { id: 'daily', label: '今日数据 (7)' },
       { id: 'life', label: '生活趣味 (15)' }
     ],
     recentTools: [],

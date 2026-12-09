@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>v2.1 模块 1：云端灵感文件夹与拆解笔记 · 高保真 UI 稿</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    /* ========== 全局双色系 Design Tokens v2 ========== */
+    .phone-screen[data-theme="light"] {
+      --mp-bg: #F4F6FA;
+      --mp-card: #FFFFFF;
+      --mp-card-border: rgba(15, 23, 42, 0.06);
+      --mp-card-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+      --mp-well: #F8FAFC;
+      --mp-well-border: #E2E8F0;
+      --mp-divider: #F1F5F9;
+      --mp-text: #0F172A;
+      --mp-text-2: #475569;
+      --mp-text-3: #94A3B8;
+      --mp-brand: #165DFF;
+      --mp-brand-grad: linear-gradient(135deg, #2B7AFF 0%, #165DFF 100%);
+      --mp-brand-soft: #EEF4FF;
+      --mp-bar: rgba(255, 255, 255, 0.94);
+      --mp-bar-border: rgba(226, 232, 240, 0.85);
+      --mp-capsule-bg: rgba(255, 255, 255, 0.72);
+      --mp-capsule-border: rgba(15, 23, 42, 0.12);
+      --mp-capsule-div: rgba(15, 23, 42, 0.16);
+      --mp-sheet-bg: #FFFFFF;
+      --mp-indicator: rgba(15, 23, 42, 0.82);
+
+      --s-ok-bg: #ECFDF5; --s-ok-fg: #059669;
+      --note-bg: #FFFBEB; --note-fg: #B45309; --note-border: #FDE68A;
+      --t-rose-bg: #FFF1F2; --t-rose-fg: #E11D48;
+      --t-blue-bg: #EFF6FF; --t-blue-fg: #2563EB;
+      --t-slate-bg: #F1F5F9; --t-slate-fg: #475569;
+      --t-purple-bg: #F5F3FF; --t-purple-fg: #7C3AED;
+    }
+
+    .phone-screen[data-theme="dark"] {
+      --mp-bg: #0B0F19;
+      --mp-card: #151B2B;
+      --mp-card-border: rgba(255, 255, 255, 0.07);
+      --mp-card-shadow: 0 8px 26px rgba(0, 0, 0, 0.34);
+      --mp-well: #0E1422;
+      --mp-well-border: rgba(255, 255, 255, 0.1);
+      --mp-divider: rgba(255, 255, 255, 0.06);
+      --mp-text: #F1F5F9;
+      --mp-text-2: #94A3B8;
+      --mp-text-3: #64748B;
+      --mp-brand: #4C8DFF;
+      --mp-brand-grad: linear-gradient(135deg, #4C8DFF 0%, #2563EB 100%);
+      --mp-brand-soft: rgba(59, 130, 246, 0.16);
+      --mp-bar: rgba(21, 27, 43, 0.94);
+      --mp-bar-border: rgba(255, 255, 255, 0.08);
+      --mp-capsule-bg: rgba(255, 255, 255, 0.08);
+      --mp-capsule-border: rgba(255, 255, 255, 0.14);
+      --mp-capsule-div: rgba(255, 255, 255, 0.18);
+      --mp-sheet-bg: #151B2B;
+      --mp-indicator: rgba(248, 250, 252, 0.78);
+
+      --s-ok-bg: rgba(16, 185, 129, 0.16); --s-ok-fg: #34D399;
+      --note-bg: rgba(245, 158, 11, 0.12); --note-fg: #FBBF24; --note-border: rgba(245, 158, 11, 0.25);
+      --t-rose-bg: rgba(244, 63, 94, 0.16); --t-rose-fg: #FB7185;
+      --t-blue-bg: rgba(59, 130, 246, 0.16); --t-blue-fg: #60A5FA;
+      --t-slate-bg: rgba(148, 163, 184, 0.14); --t-slate-fg: #CBD5E1;
+      --t-purple-bg: rgba(139, 92, 246, 0.16); --t-purple-fg: #A78BFA;
+    }
+
+    .phone-frame {
+      width: 390px; height: 844px; border-radius: 48px; background: #111318; padding: 10px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.30), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+      position: relative; flex-shrink: 0;
+    }
+    .phone-screen {
+      width: 100%; height: 100%; border-radius: 38px; background: var(--mp-bg); color: var(--mp-text);
+      overflow: hidden; display: flex; flex-direction: column; position: relative;
+      transition: background 0.22s ease, color 0.22s ease;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    .screen-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
+    .screen-scroll::-webkit-scrollbar { display: none; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { scrollbar-width: none; }
+
+    .wx-capsule {
+      width: 87px; height: 32px; border-radius: 999px;
+      background: var(--mp-capsule-bg); border: 0.5px solid var(--mp-capsule-border);
+      backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: space-evenly;
+    }
+    .wx-capsule-div { width: 0.5px; height: 16px; background: var(--mp-capsule-div); }
+    .mp-card {
+      background: var(--mp-card); border-radius: 18px;
+      border: 1px solid var(--mp-card-border); box-shadow: var(--mp-card-shadow);
+    }
+    .mp-well { background: var(--mp-well); border: 1px solid var(--mp-well-border); }
+    .mp-bar {
+      background: var(--mp-bar); border-top: 1px solid var(--mp-bar-border);
+      backdrop-filter: blur(12px);
+    }
+    .pressable { transition: transform 0.12s ease, opacity 0.12s ease; }
+    .pressable:active { transform: scale(0.97); opacity: 0.82; }
+    .sheet-backdrop { background: rgba(2, 6, 23, 0.54); backdrop-filter: blur(2px); }
+    .tnum { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-4 sm:p-6">
+  <div class="max-w-6xl mx-auto flex flex-col lg:flex-row gap-6 items-start justify-center">
+
+    <!-- 左侧：高保真手机画框 -->
+    <div class="w-full lg:w-auto flex flex-col items-center gap-3">
+      <div class="w-full max-w-[390px] space-y-2">
+        <div class="flex items-center justify-between gap-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-1.5 text-xs">
+          <span class="pl-2 font-semibold text-[var(--muted-foreground)]">小程序色系</span>
+          <div class="flex items-center gap-1">
+            <button onclick="setMpTheme('light')" id="theme-light" class="py-1.5 px-3 rounded-lg font-medium transition">日间模式</button>
+            <button onclick="setMpTheme('dark')" id="theme-dark" class="py-1.5 px-3 rounded-lg font-medium transition">夜间模式</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1 bg-[var(--card)] border border-[var(--border)] rounded-xl p-1.5 text-xs">
+          <button onclick="setView('folders')" id="tab-folders" class="v-btn py-1.5 px-2 rounded-lg font-medium transition">灵感文件夹视图</button>
+          <button onclick="setView('note')" id="tab-note" class="v-btn py-1.5 px-2 rounded-lg font-medium transition">拆解笔记详情</button>
+        </div>
+      </div>
+
+      <div class="phone-frame">
+        <div id="phone-screen" class="phone-screen" data-theme="light">
+
+          <!-- 状态栏 -->
+          <div class="h-[48px] px-6 pt-2 flex items-center justify-between shrink-0 relative z-20 select-none" style="color: var(--mp-text);">
+            <span class="text-[14px] font-semibold tracking-tight">09:41</span>
+            <div class="w-[104px] h-[28px] bg-[#05070B] rounded-full absolute left-1/2 -translate-x-1/2 top-[10px]"></div>
+            <div class="flex items-center gap-1.5">
+              <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13" y="0" width="3" height="11" rx="1"/></svg>
+              <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 8.8a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8zm-3.2-2a4.8 4.8 0 0 1 6.4 0l-1 1.1a3.2 3.2 0 0 0-4.4 0l-1-1.1zm-2.6-2.6a8.5 8.5 0 0 1 11.6 0l-1 1.1a7 7 0 0 0-9.6 0l-1-1.1z"/></svg>
+              <div class="w-[22px] h-[11px] rounded-[3px] p-[1.5px] flex items-center" style="border: 1px solid currentColor; opacity: 0.85;"><div class="w-full h-full rounded-[1.5px]" style="background: currentColor;"></div></div>
+            </div>
+          </div>
+
+          <!-- 导航栏 -->
+          <div class="h-[44px] px-4 flex items-center justify-between shrink-0 relative z-20">
+            <div class="flex items-center gap-2">
+              <button id="nav-back" onclick="setView('folders')" class="hidden w-7 h-7 rounded-full flex items-center justify-center pressable" style="color: var(--mp-text);">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg>
+              </button>
+              <span id="nav-title" class="text-[19px] font-bold tracking-tight" style="color: var(--mp-text);">灵感素材库</span>
+              <span id="sync-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--s-ok-bg); color: var(--s-ok-fg);">
+                <i class="w-1.5 h-1.5 rounded-full bg-current inline-block"></i>云同步
+              </span>
+            </div>
+            <div class="wx-capsule" style="color: var(--mp-text);">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2.4"/><circle cx="19" cy="12" r="2"/></svg>
+              <div class="wx-capsule-div"></div>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>
+            </div>
+          </div>
+
+          <!-- ==================== 视图 1：云端灵感文件夹 ==================== -->
+          <div id="view-folders" class="flex-1 flex flex-col min-h-0">
+            <div class="px-4 pt-1.5 pb-2 space-y-2.5 shrink-0">
+              <!-- 搜索 + 导出清单 -->
+              <div class="flex items-center gap-2">
+                <div class="mp-card flex-1 h-[38px] px-3 flex items-center gap-2">
+                  <svg style="color: var(--mp-text-3);" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                  <input id="kw-input" type="text" oninput="renderMaterials()" placeholder="搜标题、笔记或标签…" class="flex-1 bg-transparent outline-none text-[12px]" style="color: var(--mp-text);" />
+                </div>
+                <button onclick="showToast('已一键复制本文件夹全部文案与笔记清单')" class="mp-card h-[38px] px-3 text-[12px] font-semibold shrink-0 pressable" style="color: var(--mp-brand);">导出</button>
+              </div>
+
+              <!-- 横向自定义灵感文件夹条 -->
+              <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5" id="folder-strip"></div>
+            </div>
+
+            <!-- 素材 + 拆解笔记列表 -->
+            <div id="mat-list" class="screen-scroll px-4 pb-6 space-y-2.5"></div>
+
+            <!-- 底部 TabBar -->
+            <div class="mp-bar h-[80px] px-4 pt-2 pb-5 grid grid-cols-4 shrink-0 relative z-20">
+              <button onclick="showToast('切换至：首页')" class="flex flex-col items-center gap-1" style="color: var(--mp-text-3);">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
+                <span class="text-[10px] font-medium">首页</span>
+              </button>
+              <button class="flex flex-col items-center gap-1" style="color: var(--mp-brand);">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15z"/></svg>
+                <span class="text-[10px] font-semibold">素材库</span>
+              </button>
+              <button onclick="showToast('切换至：工具箱')" class="flex flex-col items-center gap-1" style="color: var(--mp-text-3);">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                <span class="text-[10px] font-medium">工具箱</span>
+              </button>
+              <button onclick="showToast('切换至：我的')" class="flex flex-col items-center gap-1" style="color: var(--mp-text-3);">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.6-3.6 4.4-5 8-5s6.4 1.4 8 5"/></svg>
+                <span class="text-[10px] font-medium">我的</span>
+              </button>
+              <div class="w-[126px] h-[4.5px] rounded-full absolute bottom-[7px] left-1/2 -translate-x-1/2" style="background: var(--mp-indicator);"></div>
+            </div>
+          </div>
+
+          <!-- ==================== 视图 2：素材拆解笔记工作台 ==================== -->
+          <div id="view-note" class="hidden flex-1 flex flex-col min-h-0">
+            <div class="screen-scroll px-4 pb-6 pt-1.5 space-y-3">
+              <!-- 素材摘要卡 + 爆款数据雷达 -->
+              <div class="mp-card p-3.5 space-y-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#0EA5E9] to-[#2563EB] shrink-0 flex items-center justify-center text-white relative">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="white"><polygon points="8,5 19,12 8,19"/></svg>
+                    <span class="absolute bottom-1 right-1 text-[9px] bg-black/55 px-1 rounded">00:42</span>
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <div class="text-[13px] font-bold leading-snug line-clamp-2" style="color: var(--mp-text);">川西秋色航拍延时 4K 原片，雪山彩林太震撼了</div>
+                    <div class="flex items-center gap-1.5 mt-1.5">
+                      <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded" style="background: var(--t-slate-bg); color: var(--t-slate-fg);">抖音</span>
+                      <button onclick="showToast('选择目标灵感文件夹')" class="text-[10px] font-semibold px-2 py-0.5 rounded-full pressable" style="background: var(--mp-brand-soft); color: var(--mp-brand);">归属：黄金开头 ▾</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 爆款数据雷达（纯基于元数据计算，无 AI 风险） -->
+                <div class="grid grid-cols-3 gap-2 pt-2.5 text-center tnum" style="border-top: 1px solid var(--mp-divider);">
+                  <div class="mp-well rounded-xl py-2">
+                    <div class="text-[13px] font-bold" style="color: var(--mp-brand);">28.3%</div>
+                    <div class="text-[10px]" style="color: var(--mp-text-3);">藏赞比 · 高干货</div>
+                  </div>
+                  <div class="mp-well rounded-xl py-2">
+                    <div class="text-[13px] font-bold" style="color: var(--mp-text);">1.2w</div>
+                    <div class="text-[10px]" style="color: var(--mp-text-3);">点赞数</div>
+                  </div>
+                  <div class="mp-well rounded-xl py-2">
+                    <div class="text-[13px] font-bold" style="color: var(--mp-text);">3.4k</div>
+                    <div class="text-[10px]" style="color: var(--mp-text-3);">收藏数</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 结构化拆解笔记编辑卡 -->
+              <div class="mp-card p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-[14px] font-bold" style="color: var(--mp-text);">我的拆解笔记</span>
+                  <span id="save-status" class="text-[11px]" style="color: var(--s-ok-fg);">✓ 已自动同步云端</span>
+                </div>
+
+                <!-- 拆解维度快捷插入芯片 -->
+                <div class="flex flex-wrap gap-1.5">
+                  <button onclick="insertTag('【黄金3秒】')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium pressable" style="background: var(--mp-well); color: var(--mp-text-2);">+ 黄金3秒</button>
+                  <button onclick="insertTag('【运镜转场】')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium pressable" style="background: var(--mp-well); color: var(--mp-text-2);">+ 运镜转场</button>
+                  <button onclick="insertTag('【BGM卡点】')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium pressable" style="background: var(--mp-well); color: var(--mp-text-2);">+ BGM卡点</button>
+                  <button onclick="insertTag('【可复用话术】')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium pressable" style="background: var(--mp-well); color: var(--mp-text-2);">+ 可复用话术</button>
+                </div>
+
+                <textarea id="note-editor" rows="6" oninput="onNoteEdit()" class="mp-well w-full rounded-2xl p-3 text-[13px] leading-relaxed outline-none resize-none" style="color: var(--mp-text);">【黄金3秒】开头直接给 180° 航拍拉升雪山全景，字幕用「别再只去九寨沟了」制造好奇心。
+【BGM卡点】0:04 鼓点落拍切彩林特写，节奏极强，可以直接扒原声复用。
+【可复用话术】结尾附大疆参数设置，评论区自然引导“求参数”提升互动。</textarea>
+              </div>
+            </div>
+
+            <!-- 底部快捷流转栏 -->
+            <div class="mp-bar px-4 pt-3 pb-6 shrink-0 flex items-center gap-2.5 relative">
+              <button onclick="showToast('已复制原视频文案 + 我的拆解笔记')" class="mp-well px-4 h-[44px] rounded-2xl text-[13px] font-semibold pressable" style="color: var(--mp-text);">复制笔记</button>
+              <button onclick="showToast('带入此视频 → 一键套用二创配方')" class="flex-1 h-[44px] rounded-2xl text-white text-[14px] font-semibold pressable" style="background: var(--mp-brand-grad);">套用二创配方处理</button>
+              <div class="w-[126px] h-[4.5px] rounded-full absolute bottom-[7px] left-1/2 -translate-x-1/2" style="background: var(--mp-indicator);"></div>
+            </div>
+          </div>
+
+          <!-- 新建文件夹半屏弹窗 -->
+          <div id="new-folder-sheet" class="hidden absolute inset-0 z-30 flex flex-col justify-end sheet-backdrop" onclick="toggleFolderSheet(false)">
+            <div class="rounded-t-[24px] p-5 pb-8 space-y-3.5" style="background: var(--mp-sheet-bg); border-top: 1px solid var(--mp-card-border);" onclick="event.stopPropagation()">
+              <div class="flex items-center justify-between">
+                <span class="text-[15px] font-bold" style="color: var(--mp-text);">新建灵感文件夹</span>
+                <button onclick="toggleFolderSheet(false)" class="text-[12px]" style="color: var(--mp-text-3);">取消</button>
+              </div>
+              <input id="new-folder-name" type="text" placeholder="如：口播开头 / 探店脚本 / 爆款BGM" class="mp-well w-full h-[42px] rounded-xl px-3 text-[13px] outline-none" style="color: var(--mp-text);" />
+              <button onclick="createFolder()" class="w-full h-[44px] rounded-2xl text-white text-[14px] font-semibold pressable" style="background: var(--mp-brand-grad);">创建并同步云端</button>
+            </div>
+          </div>
+
+          <div id="wx-toast" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-40 bg-[#0F172A]/92 text-white text-[12px] font-medium px-4 py-2.5 rounded-xl shadow-xl whitespace-nowrap border border-white/10"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右侧：v2.1 模块 1 产品与后端架构说明 -->
+    <div class="flex-1 min-w-0 w-full space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-3.5">
+        <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">v2.1 Module 1 · 资产沉淀与迁移成本</span>
+            <h2 class="text-lg font-bold mt-0.5">云端灵感文件夹 + 拆解笔记工作台</h2>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)]">MySQL / SQLite 云同步</span>
+        </div>
+
+        <div class="space-y-3 text-xs text-[var(--muted-foreground)] leading-relaxed">
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">1. 为什么这是最强的「粘性引擎」？</div>
+            <p>以前素材库只存在本地缓存，清微信就丢，用户不敢沉淀重要内容。升级为<strong>按 `openid` 云端同步的灵感文件夹 + 拆解笔记</strong>后，创作者一旦存满 30 条带分类和拆解笔记的对标视频，就形成了极高迁移成本，很难再换别的小程序。</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">2. 核心交互升级</div>
+            <p>• <strong>横向自定义文件夹栏</strong>：默认预置「黄金开头 / 运镜参考 / 探店脚本」3 个创作者高频目录，支持自由新建与重命名。<br/>• <strong>列表直接露出笔记摘要</strong>：每张素材卡底部带柔和琥珀色笔记条，扫一眼立刻想起当初为什么存这条视频。<br/>• <strong>结构化拆解工作台</strong>：自动计算<strong>藏赞比（收藏/点赞）</strong>等爆款雷达指标，支持一键插入【黄金3秒】【BGM卡点】等维度模板，输入即静默同步云端。</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">3. 后端接口设计（复用 `crawler-api` + 已有 `wx_sec` 登录态）</div>
+            <p class="font-mono text-[11px] leading-relaxed">
+              GET  /api/library/folders       # 拉取用户文件夹列表<br/>
+              POST /api/library/folders       # 新建 / 重命名文件夹<br/>
+              GET  /api/library/items         # 按 folder_id / keyword 分页拉取云端素材与笔记<br/>
+              POST /api/library/items/upsert  # 保存/更新素材归属文件夹与拆解笔记（本地优先 + 静默同步）
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let folders = [
+      { id: 'all', name: '全部灵感' },
+      { id: 'hook', name: '黄金开头' },
+      { id: 'camera', name: '运镜参考' },
+      { id: 'shop', name: '探店脚本' }
+    ];
+    let activeFolder = 'all';
+
+    const MATERIALS = [
+      { id: '1', folder: 'hook', title: '川西秋色航拍延时 4K 原片，雪山彩林太震撼了', platform: '抖音', badge: '00:42', bg: 'from-[#0EA5E9] to-[#2563EB]', note: '【黄金3秒】180°航拍拉升 + 反问字幕，0:04 鼓点卡点切镜。' },
+      { id: '2', folder: 'shop', title: '京都小众咖啡馆胶片色调分享｜富士 NC 滤镜参数', platform: '小红书', badge: '9图', bg: 'from-[#FB7185] to-[#E11D48]', note: '【可复用话术】首图放对比前后图，评论区置顶滤镜参数引收藏。' },
+      { id: '3', folder: 'camera', title: '4K 60fps 赛博朋克东京夜景低角度跟拍运镜', platform: 'B站', badge: '03:18', bg: 'from-[#3B82F6] to-[#1D4ED8]', note: '【运镜转场】遮挡转场衔接 3 个路口，适合做城市 Vlog 片头。' }
+    ];
+
+    function setMpTheme(theme) {
+      document.getElementById('phone-screen').setAttribute('data-theme', theme);
+      ['light', 'dark'].forEach(t => {
+        const btn = document.getElementById('theme-' + t);
+        btn.classList.toggle('bg-[var(--primary)]', t === theme);
+        btn.classList.toggle('text-[var(--primary-foreground)]', t === theme);
+        btn.classList.toggle('text-[var(--muted-foreground)]', t !== theme);
+      });
+    }
+
+    function setView(v) {
+      ['folders', 'note'].forEach(id => {
+        document.getElementById('view-' + id).classList.toggle('hidden', id !== v);
+        const btn = document.getElementById('tab-' + id);
+        btn.classList.toggle('bg-[var(--primary)]', id === v);
+        btn.classList.toggle('text-[var(--primary-foreground)]', id === v);
+        btn.classList.toggle('text-[var(--muted-foreground)]', id !== v);
+      });
+      document.getElementById('nav-back').classList.toggle('hidden', v === 'folders');
+      document.getElementById('sync-badge').classList.toggle('hidden', v !== 'folders');
+      document.getElementById('nav-title').textContent = v === 'folders' ? '灵感素材库' : '拆解笔记';
+    }
+
+    function renderFolders() {
+      const strip = document.getElementById('folder-strip');
+      const chips = folders.map(f => {
+        const cnt = f.id === 'all' ? MATERIALS.length : MATERIALS.filter(m => m.folder === f.id).length;
+        const active = f.id === activeFolder;
+        return `
+          <button onclick="selectFolder('${f.id}')" class="shrink-0 px-3 py-1.5 rounded-xl text-[12px] font-semibold transition pressable flex items-center gap-1"
+            style="${active ? 'background: var(--mp-brand); color: #fff;' : 'background: var(--mp-card); color: var(--mp-text-2); border: 1px solid var(--mp-card-border);'}">
+            <span>${f.name}</span>
+            <span class="text-[10px] opacity-75 tnum">${cnt}</span>
+          </button>`;
+      }).join('');
+      strip.innerHTML = chips + `<button onclick="toggleFolderSheet(true)" class="shrink-0 px-2.5 py-1.5 rounded-xl text-[12px] font-semibold pressable" style="background: var(--mp-brand-soft); color: var(--mp-brand);">+ 新建</button>`;
+    }
+
+    function selectFolder(id) { activeFolder = id; renderFolders(); renderMaterials(); }
+
+    function renderMaterials() {
+      const kw = (document.getElementById('kw-input').value || '').trim().toLowerCase();
+      const list = MATERIALS.filter(m => {
+        if (activeFolder !== 'all' && m.folder !== activeFolder) return false;
+        if (kw && !`${m.title} ${m.note} ${m.platform}`.toLowerCase().includes(kw)) return false;
+        return true;
+      });
+      const box = document.getElementById('mat-list');
+      if (!list.length) {
+        box.innerHTML = `<div class="mp-card p-8 text-center text-[12px]" style="color: var(--mp-text-3);">当前文件夹暂无匹配灵感</div>`;
+        return;
+      }
+      box.innerHTML = list.map(m => `
+        <div onclick="setView('note')" class="mp-card p-3 space-y-2.5 cursor-pointer pressable">
+          <div class="flex items-center gap-3">
+            <div class="w-14 h-14 rounded-xl bg-gradient-to-br ${m.bg} shrink-0 relative flex items-center justify-center text-white">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="white"><polygon points="8,5 19,12 8,19"/></svg>
+              <span class="absolute bottom-1 right-1 text-[9px] bg-black/55 px-1 rounded">${m.badge}</span>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="text-[13px] font-semibold line-clamp-2 leading-snug" style="color: var(--mp-text);">${m.title}</div>
+              <div class="flex items-center gap-1.5 mt-1">
+                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded" style="background: var(--t-slate-bg); color: var(--t-slate-fg);">${m.platform}</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded" style="background: var(--mp-brand-soft); color: var(--mp-brand);">${folders.find(f => f.id === m.folder)?.name || ''}</span>
+              </div>
+            </div>
+          </div>
+          <div class="rounded-xl px-2.5 py-2 text-[11px] leading-relaxed" style="background: var(--note-bg); color: var(--note-fg); border: 1px solid var(--note-border);">
+            ${m.note}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function toggleFolderSheet(show) { document.getElementById('new-folder-sheet').classList.toggle('hidden', !show); }
+    function createFolder() {
+      const name = (document.getElementById('new-folder-name').value || '').trim();
+      if (!name) return showToast('请输入文件夹名称');
+      const id = 'f_' + Date.now();
+      folders.push({ id, name });
+      document.getElementById('new-folder-name').value = '';
+      toggleFolderSheet(false);
+      selectFolder(id);
+      showToast(`已创建文件夹「${name}」并同步云端`);
+    }
+
+    let saveTimer = null;
+    function onNoteEdit() {
+      const st = document.getElementById('save-status');
+      st.textContent = '同步中...';
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => { st.textContent = '✓ 已自动同步云端'; }, 500);
+    }
+    function insertTag(tag) {
+      const el = document.getElementById('note-editor');
+      el.value = (el.value ? el.value + '\n' : '') + tag;
+      onNoteEdit();
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('wx-toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 1800);
+    }
+
+    setMpTheme('light');
+    renderFolders();
+    renderMaterials();
+    setView('folders');
+  </script>
+</body>
+</html>

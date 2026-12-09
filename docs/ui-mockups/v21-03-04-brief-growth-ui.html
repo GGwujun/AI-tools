@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>v2.1 模块 3 & 4：我的每日早报 / 日签海报 / 邀请裂变 · 高保真 UI 稿</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    .phone-screen[data-theme="light"] {
+      --mp-bg: #F4F6FA; --mp-card: #FFFFFF; --mp-card-border: rgba(15, 23, 42, 0.06);
+      --mp-card-shadow: 0 4px 18px rgba(15, 23, 42, 0.04); --mp-well: #F8FAFC;
+      --mp-well-border: #E2E8F0; --mp-divider: #F1F5F9;
+      --mp-text: #0F172A; --mp-text-2: #475569; --mp-text-3: #94A3B8;
+      --mp-brand: #165DFF; --mp-brand-grad: linear-gradient(135deg, #2B7AFF 0%, #165DFF 100%);
+      --mp-brand-soft: #EEF4FF; --mp-bar: rgba(255, 255, 255, 0.94);
+      --mp-bar-border: rgba(226, 232, 240, 0.85);
+      --mp-capsule-bg: rgba(255, 255, 255, 0.72); --mp-capsule-border: rgba(15, 23, 42, 0.12);
+      --mp-capsule-div: rgba(15, 23, 42, 0.16); --mp-indicator: rgba(15, 23, 42, 0.82);
+      --up-fg: #DC2626; --ok-bg: #ECFDF5; --ok-fg: #059669;
+      --warn-bg: #FFF7ED; --warn-fg: #EA580C; --rose-bg: #FFF1F2; --rose-fg: #E11D48;
+    }
+
+    .phone-screen[data-theme="dark"] {
+      --mp-bg: #0B0F19; --mp-card: #161E31; --mp-card-border: rgba(255, 255, 255, 0.10);
+      --mp-card-shadow: 0 8px 26px rgba(0, 0, 0, 0.36); --mp-well: #0E1422;
+      --mp-well-border: rgba(255, 255, 255, 0.14); --mp-divider: rgba(255, 255, 255, 0.08);
+      --mp-text: #F8FAFC; --mp-text-2: #CBD5E1; --mp-text-3: #94A3B8;
+      --mp-brand: #5B9BFF; --mp-brand-grad: linear-gradient(135deg, #4C8DFF 0%, #2563EB 100%);
+      --mp-brand-soft: rgba(59, 130, 246, 0.22); --mp-bar: rgba(22, 30, 49, 0.96);
+      --mp-bar-border: rgba(255, 255, 255, 0.10);
+      --mp-capsule-bg: rgba(255, 255, 255, 0.08); --mp-capsule-border: rgba(255, 255, 255, 0.16);
+      --mp-capsule-div: rgba(255, 255, 255, 0.20); --mp-indicator: rgba(248, 250, 252, 0.78);
+      --up-fg: #F87171; --ok-bg: rgba(16, 185, 129, 0.22); --ok-fg: #34D399;
+      --warn-bg: rgba(249, 115, 22, 0.22); --warn-fg: #FB923C; --rose-bg: rgba(244, 63, 94, 0.22); --rose-fg: #FB7185;
+    }
+
+    .phone-frame {
+      width: 390px; height: 844px; border-radius: 48px; background: #111318; padding: 10px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.30), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+      position: relative; flex-shrink: 0;
+    }
+    .phone-screen {
+      width: 100%; height: 100%; border-radius: 38px; background: var(--mp-bg); color: var(--mp-text);
+      overflow: hidden; display: flex; flex-direction: column; position: relative;
+      transition: background 0.22s ease, color 0.22s ease;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+    }
+    .screen-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
+    .screen-scroll::-webkit-scrollbar { display: none; }
+    .wx-capsule {
+      width: 87px; height: 32px; border-radius: 999px;
+      background: var(--mp-capsule-bg); border: 0.5px solid var(--mp-capsule-border);
+      display: flex; align-items: center; justify-content: space-evenly;
+    }
+    .wx-capsule-div { width: 0.5px; height: 16px; background: var(--mp-capsule-div); }
+    .mp-card {
+      background: var(--mp-card); border-radius: 20px;
+      border: 1px solid var(--mp-card-border); box-shadow: var(--mp-card-shadow);
+    }
+    .mp-well { background: var(--mp-well); border: 1px solid var(--mp-well-border); }
+    .mp-bar { background: var(--mp-bar); border-top: 1px solid var(--mp-bar-border); backdrop-filter: blur(12px); }
+    .pressable { transition: transform 0.12s ease, opacity 0.12s ease; }
+    .pressable:active { transform: scale(0.97); opacity: 0.82; }
+    .tnum { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-4 sm:p-6">
+  <div class="max-w-6xl mx-auto flex flex-col lg:flex-row gap-6 items-start justify-center">
+
+    <!-- 左侧：手机画框 -->
+    <div class="w-full lg:w-auto flex flex-col items-center gap-3">
+      <div class="w-full max-w-[390px] space-y-2">
+        <div class="flex items-center justify-between gap-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-1.5 text-xs">
+          <span class="pl-2 font-semibold text-[var(--muted-foreground)]">小程序色系</span>
+          <div class="flex items-center gap-1">
+            <button onclick="setMpTheme('light')" id="theme-light" class="py-1.5 px-3 rounded-lg font-medium transition">日间模式</button>
+            <button onclick="setMpTheme('dark')" id="theme-dark" class="py-1.5 px-3 rounded-lg font-medium transition">夜间模式</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-1 bg-[var(--card)] border border-[var(--border)] rounded-xl p-1.5 text-xs">
+          <button onclick="setView('brief')" id="tab-brief" class="v-btn py-1.5 px-1.5 rounded-lg font-medium transition">每日早报</button>
+          <button onclick="setView('poster')" id="tab-poster" class="v-btn py-1.5 px-1.5 rounded-lg font-medium transition">日签海报</button>
+          <button onclick="setView('invite')" id="tab-invite" class="v-btn py-1.5 px-1.5 rounded-lg font-medium transition">邀请裂变</button>
+        </div>
+      </div>
+
+      <div class="phone-frame">
+        <div id="phone-screen" class="phone-screen" data-theme="dark">
+
+          <!-- 状态栏 -->
+          <div class="h-[48px] px-6 pt-2 flex items-center justify-between shrink-0 relative z-20 select-none" style="color: var(--mp-text);">
+            <span class="text-[14px] font-semibold">09:41</span>
+            <div class="w-[104px] h-[28px] bg-[#05070B] rounded-full absolute left-1/2 -translate-x-1/2 top-[10px]"></div>
+            <div class="flex items-center gap-1.5">
+              <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13" y="0" width="3" height="11" rx="1"/></svg>
+              <div class="w-[22px] h-[11px] rounded-[3px] p-[1.5px] flex items-center" style="border: 1px solid currentColor; opacity: 0.85;"><div class="w-full h-full rounded-[1.5px]" style="background: currentColor;"></div></div>
+            </div>
+          </div>
+
+          <!-- 导航栏 -->
+          <div class="h-[44px] px-3 flex items-center justify-between shrink-0 relative z-20">
+            <button onclick="setView('brief')" class="w-8 h-8 rounded-full flex items-center justify-center pressable" style="color: var(--mp-text);">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <span id="nav-title" class="text-[16px] font-bold absolute left-1/2 -translate-x-1/2" style="color: var(--mp-text);">我的每日早报</span>
+            <div class="wx-capsule" style="color: var(--mp-text);">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2.4"/><circle cx="19" cy="12" r="2"/></svg>
+              <div class="wx-capsule-div"></div>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>
+            </div>
+          </div>
+
+          <!-- ==================== 视图 1：我的每日早报 ==================== -->
+          <div id="view-brief" class="flex-1 flex flex-col min-h-0">
+            <div class="screen-scroll px-4 pb-6 pt-1.5 space-y-3">
+              <!-- 日期头 -->
+              <div class="flex items-end justify-between px-0.5">
+                <div>
+                  <div class="text-[11px]" style="color: var(--mp-text-3);">2026年12月9日 · 星期三</div>
+                  <div class="text-[19px] font-bold mt-0.5" style="color: var(--mp-text);">早安，今日精选 4 项动态</div>
+                </div>
+                <button onclick="showToast('自定义早报展示卡片项')" class="text-[12px] font-semibold px-2.5 py-1 rounded-full pressable" style="background: var(--mp-brand-soft); color: var(--mp-brand);">定制</button>
+              </div>
+
+              <!-- 2x2 早报核心指标格 -->
+              <div class="grid grid-cols-2 gap-2.5 tnum">
+                <div onclick="showToast('进入今日油价详情')" class="mp-card p-3.5 space-y-1.5 cursor-pointer pressable">
+                  <div class="flex items-center justify-between text-[11px]">
+                    <span style="color: var(--mp-text-2);">上海 92# 汽油</span>
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold" style="background: var(--warn-bg); color: var(--warn-fg);">9天后调</span>
+                  </div>
+                  <div class="text-[24px] font-bold" style="color: var(--mp-text);">7.42 <span class="text-[11px] font-normal" style="color: var(--mp-text-3);">元/升</span></div>
+                  <div class="text-[10px]" style="color: var(--mp-text-3);">50L 加满约 ¥371</div>
+                </div>
+
+                <div onclick="showToast('进入今日金价详情')" class="mp-card p-3.5 space-y-1.5 cursor-pointer pressable">
+                  <div class="flex items-center justify-between text-[11px]">
+                    <span style="color: var(--mp-text-2);">上海金 Au99</span>
+                    <span class="text-[10px] font-semibold" style="color: var(--up-fg);">▲ +0.77%</span>
+                  </div>
+                  <div class="text-[24px] font-bold" style="color: var(--up-fg);">628.4 <span class="text-[11px] font-normal" style="color: var(--mp-text-3);">元/g</span></div>
+                  <div class="text-[10px]" style="color: var(--mp-text-3);">10g 约 ¥6,284</div>
+                </div>
+
+                <div onclick="showToast('进入朝霞预测详情')" class="mp-card p-3.5 space-y-1.5 cursor-pointer pressable">
+                  <div class="flex items-center justify-between text-[11px]">
+                    <span style="color: var(--mp-text-2);">今日晚霞指数</span>
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold" style="background: var(--rose-bg); color: var(--rose-fg);">出片</span>
+                  </div>
+                  <div class="text-[24px] font-bold" style="color: var(--mp-brand);">84 <span class="text-[11px] font-normal" style="color: var(--mp-text-3);">/ 100</span></div>
+                  <div class="text-[10px]" style="color: var(--mp-text-3);">黄金窗 16:40-17:15</div>
+                </div>
+
+                <div onclick="showToast('进入倒数日详情')" class="mp-card p-3.5 space-y-1.5 cursor-pointer pressable">
+                  <div class="flex items-center justify-between text-[11px]">
+                    <span style="color: var(--mp-text-2);">距离 2027 春节</span>
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold" style="background: var(--ok-bg); color: var(--ok-fg);">倒数</span>
+                  </div>
+                  <div class="text-[24px] font-bold" style="color: var(--mp-text);">59 <span class="text-[11px] font-normal" style="color: var(--mp-text-3);">天</span></div>
+                  <div class="text-[10px]" style="color: var(--mp-text-3);">2027-02-06</div>
+                </div>
+              </div>
+
+              <!-- 微信一次性订阅提醒卡（免费召回日活核心钩子） -->
+              <div class="mp-card p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-[14px] font-bold" style="color: var(--mp-text);">微信免费提醒</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold" style="background: var(--ok-bg); color: var(--ok-fg);">一次性订阅</span>
+                </div>
+                <div class="space-y-2.5 text-[12px]">
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <div class="font-medium" style="color: var(--mp-text);">油价调价前夜提醒</div>
+                      <div class="text-[11px]" style="color: var(--mp-text-3);">预计涨价前一天 18:00 推送微信通知</div>
+                    </div>
+                    <button onclick="toggleSub(this, '油价调价提醒')" class="px-3 py-1.5 rounded-full text-[11px] font-semibold pressable" style="background: var(--mp-brand-soft); color: var(--mp-brand);">订阅</button>
+                  </div>
+                  <div class="flex items-center justify-between pt-2.5" style="border-top: 1px solid var(--mp-divider);">
+                    <div>
+                      <div class="font-medium" style="color: var(--mp-text);">火烧云大片预警（≥75分）</div>
+                      <div class="text-[11px]" style="color: var(--mp-text-3);">日落前 1 小时提醒出门拍摄</div>
+                    </div>
+                    <button onclick="toggleSub(this, '火烧云预警')" class="px-3 py-1.5 rounded-full text-[11px] font-semibold pressable" style="background: var(--mp-brand-soft); color: var(--mp-brand);">订阅</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mp-bar px-4 pt-3 pb-6 shrink-0 relative">
+              <button onclick="setView('poster')" class="w-full h-[46px] rounded-2xl text-white text-[15px] font-semibold pressable" style="background: var(--mp-brand-grad);">生成今日早报日签海报</button>
+              <div class="w-[126px] h-[4.5px] rounded-full absolute bottom-[7px] left-1/2 -translate-x-1/2" style="background: var(--mp-indicator);"></div>
+            </div>
+          </div>
+
+          <!-- ==================== 视图 2：杂志风日签分享海报 ==================== -->
+          <div id="view-poster" class="hidden flex-1 flex flex-col min-h-0">
+            <div class="screen-scroll px-5 pb-6 pt-2 flex flex-col items-center">
+              <!-- Canvas 生成的 3:4 分享海报预览 -->
+              <div class="w-full rounded-[24px] overflow-hidden shadow-2xl border border-white/10 bg-[#0F172A] text-white">
+                <div class="h-[195px] bg-gradient-to-br from-[#1E3A8A] via-[#E11D48] to-[#F97316] p-4 flex flex-col justify-between">
+                  <div class="flex items-center justify-between text-[11px] text-white/85">
+                    <span class="font-semibold tracking-wider">DAILY BRIEF</span>
+                    <span class="font-mono">2026 / 12 / 09</span>
+                  </div>
+                  <div>
+                    <div class="text-[22px] font-extrabold leading-tight">周三早安</div>
+                    <div class="text-[11px] text-white/80 mt-1">今日上海晚霞指数 84 分，记得抬头看天空</div>
+                  </div>
+                </div>
+                <div class="p-4 space-y-3">
+                  <div class="grid grid-cols-3 gap-2 text-center tnum">
+                    <div class="rounded-xl bg-white/[0.06] py-2"><div class="text-[10px] text-white/60">92#油价</div><div class="text-[14px] font-bold mt-0.5">7.42</div></div>
+                    <div class="rounded-xl bg-white/[0.06] py-2"><div class="text-[10px] text-white/60">上海金</div><div class="text-[14px] font-bold text-[#F87171] mt-0.5">628.4</div></div>
+                    <div class="rounded-xl bg-white/[0.06] py-2"><div class="text-[10px] text-white/60">距春节</div><div class="text-[14px] font-bold mt-0.5">59天</div></div>
+                  </div>
+                  <div class="pt-3 border-t border-white/10 flex items-center justify-between">
+                    <div>
+                      <div class="text-[12px] font-bold">无水印助手 · 随身工坊</div>
+                      <div class="text-[10px] text-white/55 mt-0.5">长按识别 · 免费提取无水印与 49 款工具</div>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-white text-[#0F172A] text-[9px] font-bold flex items-center justify-center">小程序码</div>
+                  </div>
+                </div>
+              </div>
+              <p class="text-[11px] mt-3" style="color: var(--mp-text-3);">Canvas 本地高清绘制，支持保存发朋友圈或直接发群</p>
+            </div>
+
+            <div class="mp-bar px-4 pt-3 pb-6 shrink-0 flex gap-2.5 relative">
+              <button onclick="showToast('唤起转发微信群/好友')" class="mp-well flex-1 h-[46px] rounded-2xl text-[14px] font-semibold pressable" style="color: var(--mp-text);">发给好友</button>
+              <button onclick="showToast('已保存高清早报海报至相册')" class="flex-1 h-[46px] rounded-2xl text-white text-[14px] font-semibold pressable" style="background: var(--mp-brand-grad);">保存海报</button>
+              <div class="w-[126px] h-[4.5px] rounded-full absolute bottom-[7px] left-1/2 -translate-x-1/2" style="background: var(--mp-indicator);"></div>
+            </div>
+          </div>
+
+          <!-- ==================== 视图 3：邀请好友得免广告额度 ==================== -->
+          <div id="view-invite" class="hidden flex-1 flex flex-col min-h-0">
+            <div class="screen-scroll px-4 pb-6 pt-1.5 space-y-3">
+              <!-- 权益主卡 -->
+              <div class="rounded-[22px] p-5 text-white space-y-3 shadow-lg" style="background: linear-gradient(135deg, #2563EB 0%, #4F46E5 100%);">
+                <div class="flex items-center justify-between text-[12px] text-white/80">
+                  <span>我的免广告极速额度</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-white/15 text-[11px]">永久有效</span>
+                </div>
+                <div class="flex items-baseline gap-1.5 tnum">
+                  <span id="credit-num" class="text-[42px] font-extrabold leading-none">23</span>
+                  <span class="text-[13px] text-white/85">次（每日另赠 3 次）</span>
+                </div>
+                <div class="text-[12px] text-white/85 pt-2 border-t border-white/15">
+                  每邀请 1 位好友完成首次无水印解析，<strong>双方各得 +10 次</strong>免广告额度，无上限！
+                </div>
+              </div>
+
+              <!-- 阶梯进度卡 -->
+              <div class="mp-card p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-[13px] font-bold" style="color: var(--mp-text);">本月邀请进度</span>
+                  <span class="text-[12px] font-bold tnum" style="color: var(--mp-brand);">已成功邀请 2 人</span>
+                </div>
+                <div class="h-2 rounded-full overflow-hidden" style="background: var(--mp-well);">
+                  <div class="h-full w-2/5 rounded-full" style="background: var(--mp-brand-grad);"></div>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-center text-[11px]">
+                  <div class="mp-well rounded-xl py-2"><div class="font-bold" style="color: var(--ok-fg);">1 人 ✓</div><div style="color: var(--mp-text-3);">+10 次</div></div>
+                  <div class="mp-well rounded-xl py-2"><div class="font-bold" style="color: var(--ok-fg);">2 人 ✓</div><div style="color: var(--mp-text-3);">+10 次</div></div>
+                  <div class="mp-well rounded-xl py-2"><div class="font-bold" style="color: var(--mp-text);">5 人</div><div style="color: var(--mp-text-3);">额外 +30 次</div></div>
+                </div>
+              </div>
+
+              <!-- 3 步说明 -->
+              <div class="mp-card p-4 space-y-2 text-[12px]" style="color: var(--mp-text-2);">
+                <div class="text-[13px] font-bold mb-1" style="color: var(--mp-text);">如何领取奖励</div>
+                <div>1. 点击下方按钮，将专属小程序卡片转发给好友或微信群。</div>
+                <div>2. 好友通过你的卡片进入，完成任意 1 次视频/图集解析。</div>
+                <div>3. 双方立即自动到账 +10 次免广告极速保存额度。</div>
+              </div>
+            </div>
+
+            <div class="mp-bar px-4 pt-3 pb-6 shrink-0 relative">
+              <button onclick="simulateInvite()" class="w-full h-[46px] rounded-2xl text-white text-[15px] font-semibold pressable" style="background: var(--mp-brand-grad);">立即邀请好友（双方各得 10 次）</button>
+              <div class="w-[126px] h-[4.5px] rounded-full absolute bottom-[7px] left-1/2 -translate-x-1/2" style="background: var(--mp-indicator);"></div>
+            </div>
+          </div>
+
+          <div id="wx-toast" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-40 bg-[#0F172A]/92 text-white text-[12px] font-medium px-4 py-2.5 rounded-xl shadow-xl whitespace-nowrap border border-white/10"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右侧：模块 3 & 4 架构说明 -->
+    <div class="flex-1 min-w-0 w-full space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-3.5">
+        <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">v2.1 Modules 3 & 4 · 免费召回 + 社交裂变</span>
+            <h2 class="text-lg font-bold mt-0.5">每日早报 + 订阅推送 + 邀请免广告裂变</h2>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)]">日活 & 拉新双引擎</span>
+        </div>
+
+        <div class="space-y-3 text-xs text-[var(--muted-foreground)] leading-relaxed">
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">1. 「我的每日早报」（聚合已有接口，前端零新增爬虫）</div>
+            <p>并行聚合现有的 `/api/daily/oil`、`/gold`、`/sunset`、`/rate` 与本地倒数日，10 秒看完今日最关心的 4 项动态，彻底盘活 6 个孤立的数据页；提供 Canvas 2D 本地绘制<strong>杂志风日签海报</strong>（零服务器绘图成本）。</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">2. 微信一次性订阅消息（个人主体可用）</div>
+            <p>小程序后台申请「生活提醒/数据变动通知」模板 ID 后，前端调 `wx.requestSubscribeMessage` 收集订阅记录，后端定时任务在「油价调价前夜」或「火烧云 ≥75 分」时免费推送，把老用户主动拉回小程序。</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">3. 邀请好友得免广告额度（复用 `ad-quota.js`）</div>
+            <p>通过 `onShareAppMessage` 携带 `?inviter=<uid>` 参数；好友通过邀请链接进入完成首次解析后，直接给双方 `adQuota.grantAdReward(10)`（先纯轻量落地，后续可接后端防刷校验），形成零成本社交裂变闭环。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TITLES = { brief: '我的每日早报', poster: '早报日签海报', invite: '邀请得免广告额度' };
+    let credits = 23;
+
+    function setMpTheme(theme) {
+      document.getElementById('phone-screen').setAttribute('data-theme', theme);
+      ['light', 'dark'].forEach(t => {
+        const btn = document.getElementById('theme-' + t);
+        btn.classList.toggle('bg-[var(--primary)]', t === theme);
+        btn.classList.toggle('text-[var(--primary-foreground)]', t === theme);
+        btn.classList.toggle('text-[var(--muted-foreground)]', t !== theme);
+      });
+    }
+
+    function setView(v) {
+      ['brief', 'poster', 'invite'].forEach(id => {
+        document.getElementById('view-' + id).classList.toggle('hidden', id !== v);
+        const btn = document.getElementById('tab-' + id);
+        btn.classList.toggle('bg-[var(--primary)]', id === v);
+        btn.classList.toggle('text-[var(--primary-foreground)]', id === v);
+        btn.classList.toggle('text-[var(--muted-foreground)]', id !== v);
+      });
+      document.getElementById('nav-title').textContent = TITLES[v];
+    }
+
+    function toggleSub(btn, name) {
+      btn.textContent = '已订阅 ✓';
+      btn.style.background = 'var(--ok-bg)';
+      btn.style.color = 'var(--ok-fg)';
+      showToast(`已订阅「${name}」微信通知`);
+    }
+
+    function simulateInvite() {
+      credits += 10;
+      document.getElementById('credit-num').textContent = credits;
+      showToast('已唤起微信转发，模拟好友助力 +10 次额度');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('wx-toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 1800);
+    }
+
+    setMpTheme('dark');
+    setView('brief');
+  </script>
+</body>
+</html>

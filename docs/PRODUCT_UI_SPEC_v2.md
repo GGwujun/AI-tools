@@ -98,3 +98,21 @@
   - 云端灵感文件夹与拆解笔记（`config-backend` MySQL 同步，按 `openid` 存储，建立数据资产与迁移成本）。
   - 一键二创配方（FFmpeg 串行组合处理 Preset）。
   - 微信一次性订阅消息提醒（油价调价、火烧云 ≥75 分、金价目标价）与微信群裂变投票/海报。
+
+---
+
+## 7. v2.1 粘性升级与深色真机修正（2026-12）
+
+1. **真机深色模式视觉修正**：
+   - `app.wxss` 深色模式提升文字亮度层级（`--mp-text: #F8FAFC`、`--mp-text-2: #CBD5E1`、`--mp-text-3: #94A3B8`），图标底色透明度提至 `0.24`，并对全站单色 SVG 图标统一启用 `filter: brightness(0) invert(0.95)` 避免深底黑字不可见。
+   - `theme.json` 提亮深色 TabBar 文案与底栏对比度。
+2. **本地灵感文件夹 + 素材拆解笔记**（本地 `safe-storage` 优先，暂不做云端同步）：
+   - 新增 `utils/inspiration-store.js` 与 `pages/kj/note/note`，支持预设/新建文件夹、快速拆解标签、归类与一键复制导出。
+3. **一键二创配方（FFmpeg Pipeline）**：
+   - 后端新增 `POST /api/tools/pipeline`（最多串行 3 步：`vertical / watermark / compress / transform / mute / speed / convert / reverse`，水印文案经 `wx_sec.ensure_text_ok` 校验，中间临时文件 `finally` 自动清理）。
+   - 前端新增 `pages/tools/pipeline`，内置 3 套高频配方 + 自定义 1–3 步勾选，接入 `ad-quota.js`。
+4. **我的每日早报 + Canvas 2D 本地日签海报**：
+   - 新增 `pages/daily/brief/brief`，并发拉取油价/金价/朝霞数据并计算春节倒数，支持订阅提醒开关与离屏 `<canvas type="2d">` 导出 750×1000 日签 PNG 存相册。
+5. **邀请好友得免广额度社交裂变**：
+   - 新增 `pages/about/invite/invite`，通过 `onShareAppMessage` 携带 `?inviter=<code>`；`pages/home/home.js` 接收后自动发放 `+10` 次免广额度（单设备防重），分享者每日首分享立奖 `+5` 次并解锁里程碑。
+

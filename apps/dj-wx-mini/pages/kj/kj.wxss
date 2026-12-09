@@ -34,12 +34,86 @@
   color: var(--mp-text-3);
 }
 
+.head-ops {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.export-btn {
+  padding: 10rpx 22rpx;
+  border-radius: 999rpx;
+  background: var(--mp-card);
+  border: 1rpx solid var(--mp-card-border);
+  color: var(--mp-text-2);
+  font-size: 23rpx;
+  font-weight: 600;
+}
+
 .manage-btn {
   padding: 10rpx 24rpx;
   border-radius: 999rpx;
   background: var(--mp-brand-soft);
   color: var(--mp-brand);
   font-size: 23rpx;
+  font-weight: 600;
+}
+
+.folder-scroll {
+  margin-top: 16rpx;
+  white-space: nowrap;
+}
+
+.folder-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.folder-chip {
+  padding: 10rpx 22rpx;
+  border-radius: 16rpx;
+  background: var(--mp-card);
+  border: 1rpx solid var(--mp-card-border);
+  color: var(--mp-text-2);
+  font-size: 22rpx;
+  font-weight: 600;
+}
+
+.folder-chip.active {
+  background: var(--mp-brand);
+  color: #FFFFFF;
+  border-color: transparent;
+}
+
+.folder-chip.add-folder {
+  background: var(--mp-brand-soft);
+  color: var(--mp-brand);
+  border-color: transparent;
+}
+
+.note-preview {
+  padding: 10rpx 14rpx;
+  border-radius: 12rpx;
+  background: var(--t-amber-bg);
+}
+
+.note-preview-txt {
+  display: block;
+  font-size: 20rpx;
+  color: var(--t-amber-fg);
+  line-height: 1.45;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folder-tag {
+  padding: 4rpx 12rpx;
+  border-radius: 8rpx;
+  background: var(--mp-brand-soft);
+  color: var(--mp-brand);
+  font-size: 19rpx;
   font-weight: 600;
 }
 

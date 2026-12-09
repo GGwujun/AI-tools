@@ -19,7 +19,7 @@
       </view>
 
       <view class="stats-grid tnum">
-        <view class="mp-well stat-cell">
+        <view class="mp-well stat-cell" bindtap="openInvite">
           <text class="stat-val brand">{{quota.totalAvailable}}</text>
           <text class="stat-lbl">剩余免广额度</text>
         </view>
@@ -57,6 +57,16 @@
 
     <!-- 服务与支持菜单 -->
     <view class="mp-card menu-card">
+      <view class="menu-row" hover-class="press" bindtap="openInvite">
+        <view class="menu-left">
+          <view class="menu-icon amber">
+            <image class="menu-icon-img" src="/images/icons_svg/gift.svg" mode="aspectFit"></image>
+          </view>
+          <text class="menu-label">邀请好友得免广额度</text>
+        </view>
+        <text class="menu-ver">+10 次 ›</text>
+      </view>
+
       <view class="menu-row" hover-class="press" bindtap="openFeedback">
         <view class="menu-left">
           <view class="menu-icon blue">
@@ -84,7 +94,7 @@
           </view>
           <text class="menu-label">关于无水印助手</text>
         </view>
-        <text class="menu-ver">v2.0.0</text>
+        <text class="menu-ver">v2.1.0</text>
       </view>
     </view>
 

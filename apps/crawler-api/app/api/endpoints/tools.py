@@ -849,6 +849,73 @@ async def process_tool_upload(
     return {'code': 200, 'message': 'ok', 'tip': TOOL_TIPS.get(tool, ''), 'data': data}
 
 
+PIPELINE_ALLOWED_TOOLS = {'vertical', 'watermark', 'compress', 'transform', 'mute', 'speed', 'convert', 'reverse'}
+
+
+@router.post('/pipeline', summary='一键二创配方（最多 3 步 FFmpeg 串行处理）')
+async def process_tool_pipeline(request: Request):
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail='请求体不是合法 JSON')
+
+    url = str(body.get('url') or '').strip()
+    steps = body.get('steps')
+    if not url:
+        raise HTTPException(status_code=400, detail='缺少视频链接')
+    if not isinstance(steps, list) or not (1 <= len(steps) <= 3):
+        raise HTTPException(status_code=400, detail='配方步骤需在 1~3 步之间')
+
+    normalized = []
+    for step in steps:
+        if not isinstance(step, dict):
+            raise HTTPException(status_code=400, detail='步骤格式非法')
+        t = step.get('tool')
+        p = step.get('params') if isinstance(step.get('params'), dict) else {}
+        if t not in PIPELINE_ALLOWED_TOOLS or t not in TOOL_HANDLERS:
+            raise HTTPException(status_code=400, detail=f'不支持串行的步骤: {t}')
+        if t == 'watermark':
+            await wx_sec.ensure_text_ok(request, str(p.get('text') or ''))
+        normalized.append((t, p))
+
+    os.makedirs(TOOLS_DIR, exist_ok=True)
+    if _cleanup_outputs() > MAX_DIR_BYTES:
+        raise HTTPException(status_code=503, detail='服务器繁忙，请稍后再试')
+
+    current_path = _out_path('_pipe_src', 'mp4')
+    temp_files = [current_path]
+    final_data = None
+
+    try:
+        async with _semaphore:
+            direct_url, headers = await _resolve_direct_url(url, False)
+            await _download_source(direct_url, headers, current_path)
+            meta = await _probe(current_path)
+            if not meta['has_video']:
+                raise HTTPException(status_code=400, detail='这个链接不是有效视频，无法执行配方')
+            if meta['duration'] > MAX_ASSESS_SECONDS:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f'二创配方最长支持 {MAX_ASSESS_SECONDS // 60} 分钟内的视频')
+
+            for idx, (tool_name, params) in enumerate(normalized):
+                step_meta = meta if idx == 0 else await _probe(current_path)
+                data = await TOOL_HANDLERS[tool_name](current_path, params, step_meta)
+                final_data = data
+                out_name = data.get('filename')
+                if not out_name:
+                    raise HTTPException(status_code=500, detail=f'步骤 {tool_name} 未生成输出文件')
+                next_path = os.path.join(TOOLS_DIR, out_name)
+                if idx < len(normalized) - 1:
+                    temp_files.append(next_path)
+                current_path = next_path
+    finally:
+        for f in temp_files:
+            _quiet_remove(f)
+
+    return {'code': 200, 'message': 'ok', 'steps_done': len(normalized), 'data': final_data}
+
+
 @router.get('/file/{filename}', summary='下载工具产物文件')
 async def serve_tool_file(filename: str):
     if not FILENAME_PATTERN.match(filename):

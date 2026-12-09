@@ -14,9 +14,9 @@
     "navTxtStyle": "white",
     "bgColor": "#0B0F19",
     "bgTxtStyle": "light",
-    "tabColor": "#64748B",
-    "tabSelectedColor": "#4C8DFF",
-    "tabBgColor": "#151B2B",
+    "tabColor": "#94A3B8",
+    "tabSelectedColor": "#5B9BFF",
+    "tabBgColor": "#161E31",
     "tabBorderStyle": "black"
   }
 }

@@ -208,6 +208,7 @@
 .menu-icon.blue { background: var(--t-blue-bg); }
 .menu-icon.green { background: var(--t-green-bg); }
 .menu-icon.purple { background: var(--t-purple-bg); }
+.menu-icon.amber { background: var(--t-amber-bg); }
 
 .menu-icon-img {
   width: 30rpx;

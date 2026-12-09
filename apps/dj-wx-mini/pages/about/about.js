@@ -85,6 +85,10 @@ Page({
     wx.switchTab({ url: '/pages/kj/kj' });
   },
 
+  openInvite() {
+    wx.navigateTo({ url: '/pages/about/invite/invite' });
+  },
+
   openFeedback() {
     wx.navigateTo({ url: '/pages/about/complaint/complaint' });
   },
@@ -122,7 +126,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '无水印助手 · 免费提取高清无水印原片与 49 款创作者工具',
+      title: '无水印助手 · 免费提取高清无水印原片与 51 款创作者工具',
       path: '/pages/home/home'
     };
   }

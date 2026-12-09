@@ -1,0 +1,101 @@
+<view class="page">
+  <scroll-view scroll-y class="scroll with-dock">
+    <!-- 预设配方切换 -->
+    <view class="mp-card card-pad">
+      <text class="card-title">创作者常用配方（一键套用）</text>
+      <scroll-view scroll-x class="preset-scroll" enhanced show-scrollbar="{{false}}">
+        <view class="preset-row">
+          <view
+            wx:for="{{presets}}"
+            wx:key="id"
+            class="preset-chip {{activePreset === item.id ? 'active' : ''}}"
+            hover-class="press"
+            bindtap="applyPreset"
+            data-id="{{item.id}}"
+          >{{item.name}}</view>
+        </view>
+      </scroll-view>
+      <text class="preset-desc">{{activePresetDesc}}</text>
+    </view>
+
+    <!-- 视频链接来源 -->
+    <view class="mp-card card-pad gap-top">
+      <view class="card-head">
+        <text class="card-title">视频链接</text>
+        <view class="op-paste" hover-class="press" bindtap="pasteUrl">粘贴</view>
+      </view>
+      <view class="mp-well input-well">
+        <textarea
+          class="url-input"
+          value="{{sourceUrl}}"
+          placeholder="粘贴抖音、小红书、快手、B站视频分享链接…"
+          placeholder-class="ph"
+          maxlength="1000"
+          auto-height
+          bindinput="onUrlInput"
+        ></textarea>
+      </view>
+    </view>
+
+    <!-- 串行步骤勾选（最多 3 步） -->
+    <view class="mp-card card-pad gap-top">
+      <view class="card-head">
+        <text class="card-title">串行处理步骤（最多 3 步）</text>
+        <text class="step-cnt tnum">已选 {{selectedCount}} / 3</text>
+      </view>
+      <view class="step-list">
+        <view
+          wx:for="{{steps}}"
+          wx:key="id"
+          class="mp-well step-row"
+          hover-class="press"
+          bindtap="toggleStep"
+          data-index="{{index}}"
+        >
+          <view class="step-info">
+            <text class="step-name">{{item.name}}</text>
+            <text class="step-desc">{{item.desc}}</text>
+          </view>
+          <view class="step-check {{item.checked ? 'on' : ''}}">
+            <text wx:if="{{item.checked}}">✓</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 水印文字设置（勾选文字水印时显示） -->
+      <view wx:if="{{hasWatermark}}" class="wm-wrap">
+        <text class="wm-label">水印文字</text>
+        <input class="mp-well wm-input" value="{{watermarkText}}" placeholder="如：@我的创作号" maxlength="24" bindinput="onWmInput" />
+      </view>
+    </view>
+
+    <!-- 执行中 / 报错 / 成片结果 -->
+    <view wx:if="{{running}}" class="mp-card card-pad gap-top status-card">
+      <text class="status-title">正在串行执行 {{selectedCount}} 步配方…</text>
+      <text class="status-sub tnum">已用时 {{elapsed}} 秒 · 后台 FFmpeg 自动衔接中</text>
+    </view>
+
+    <view wx:if="{{error}}" class="mp-card card-pad gap-top err-card">
+      <text class="err-title">配方执行失败</text>
+      <text class="err-desc">{{error}}</text>
+    </view>
+
+    <view wx:if="{{result}}" class="mp-card card-pad gap-top result-card">
+      <view class="card-head">
+        <text class="card-title">二创成片已生成</text>
+        <text class="ok-pill">{{result.sizeText}}</text>
+      </view>
+      <text class="result-name">{{result.filename}}</text>
+      <view class="res-btns">
+        <view class="mp-well res-sub" hover-class="press" bindtap="copyResultLink">复制链接</view>
+        <button class="mp-btn-primary res-main" hover-class="press" bindtap="saveResult">保存成片到相册</button>
+      </view>
+    </view>
+  </scroll-view>
+
+  <view class="mp-dock">
+    <button class="mp-btn-primary dock-btn" disabled="{{running}}" bindtap="startPipeline">
+      {{running ? '配方执行中 (' + elapsed + 's)…' : '一键执行 ' + selectedCount + ' 步配方'}}
+    </button>
+  </view>
+</view>

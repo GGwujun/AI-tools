@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>v2.1 模块 2：一键二创配方（FFmpeg 串行）· 高保真 UI 稿</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    .phone-screen[data-theme="light"] {
+      --mp-bg: #F4F6FA; --mp-card: #FFFFFF; --mp-card-border: rgba(15, 23, 42, 0.06);
+      --mp-card-shadow: 0 4px 18px rgba(15, 23, 42, 0.04); --mp-well: #F8FAFC;
+      --mp-well-border: #E2E8F0; --mp-divider: #F1F5F9;
+      --mp-text: #0F172A; --mp-text-2: #475569; --mp-text-3: #94A3B8;
+      --mp-brand: #165DFF; --mp-brand-grad: linear-gradient(135deg, #2B7AFF 0%, #165DFF 100%);
+      --mp-brand-soft: #EEF4FF; --mp-bar: rgba(255, 255, 255, 0.94);
+      --mp-bar-border: rgba(226, 232, 240, 0.85);
+      --mp-capsule-bg: rgba(255, 255, 255, 0.72); --mp-capsule-border: rgba(15, 23, 42, 0.12);
+      --mp-capsule-div: rgba(15, 23, 42, 0.16); --mp-indicator: rgba(15, 23, 42, 0.82);
+      --s-ok-bg: #ECFDF5; --s-ok-fg: #059669;
+      --t-indigo-bg: #EEF2FF; --t-indigo-fg: #4F46E5;
+      --t-orange-bg: #FFF7ED; --t-orange-fg: #EA580C;
+      --t-purple-bg: #F5F3FF; --t-purple-fg: #7C3AED;
+    }
+
+    .phone-screen[data-theme="dark"] {
+      --mp-bg: #0B0F19; --mp-card: #161E31; --mp-card-border: rgba(255, 255, 255, 0.10);
+      --mp-card-shadow: 0 8px 26px rgba(0, 0, 0, 0.36); --mp-well: #0E1422;
+      --mp-well-border: rgba(255, 255, 255, 0.14); --mp-divider: rgba(255, 255, 255, 0.08);
+      --mp-text: #F8FAFC; --mp-text-2: #CBD5E1; --mp-text-3: #94A3B8;
+      --mp-brand: #5B9BFF; --mp-brand-grad: linear-gradient(135deg, #4C8DFF 0%, #2563EB 100%);
+      --mp-brand-soft: rgba(59, 130, 246, 0.22); --mp-bar: rgba(22, 30, 49, 0.96);
+      --mp-bar-border: rgba(255, 255, 255, 0.10);
+      --mp-capsule-bg: rgba(255, 255, 255, 0.08); --mp-capsule-border: rgba(255, 255, 255, 0.16);
+      --mp-capsule-div: rgba(255, 255, 255, 0.20); --mp-indicator: rgba(248, 250, 252, 0.78);
+      --s-ok-bg: rgba(16, 185, 129, 0.22); --s-ok-fg: #34D399;
+      --t-indigo-bg: rgba(99, 102, 241, 0.24); --t-indigo-fg: #A5B4FC;
+      --t-orange-bg: rgba(249, 115, 22, 0.24); --t-orange-fg: #FDBA74;
+      --t-purple-bg: rgba(139, 92, 246, 0.24); --t-purple-fg: #C4B5FD;
+    }
+
+    .phone-frame {
+      width: 390px; height: 844px; border-radius: 48px; background: #111318; padding: 10px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.30), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+      position: relative; flex-shrink: 0;
+    }
+    .phone-screen {
+      width: 100%; height: 100%; border-radius: 38px; background: var(--mp-bg); color: var(--mp-text);
+      overflow: hidden; display: flex; flex-direction: column; position: relative;
+      transition: background 0.22s ease, color 0.22s ease;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+    }
+    .screen-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
+    .screen-scroll::-webkit-scrollbar { display: none; }
+    .wx-capsule {
+      width: 87px; height: 32px; border-radius: 999px;
+      background: var(--mp-capsule-bg); border: 0.5px solid var(--mp-capsule-border);
+      display: flex; align-items: center; justify-content: space-evenly;
+    }
+    .wx-capsule-div { width: 0.5px; height: 16px; background: var(--mp-capsule-div); }
+    .mp-card {
+      background: var(--mp-card); border-radius: 20px;
+      border: 1px solid var(--mp-card-border); box-shadow: var(--mp-card-shadow);
+    }
+    .mp-well { background: var(--mp-well); border: 1px solid var(--mp-well-border); }
+    .mp-bar { background: var(--mp-bar); border-top: 1px solid var(--mp-bar-border); backdrop-filter: blur(12px); }
+    .pressable { transition: transform 0.12s ease, opacity 0.12s ease; }
+    .pressable:active { transform: scale(0.97); opacity: 0.82; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-4 sm:p-6">
+  <div class="max-w-6xl mx-auto flex flex-col lg:flex-row gap-6 items-start justify-center">
+
+    <!-- 左侧：手机画框 -->
+    <div class="w-full lg:w-auto flex flex-col items-center gap-3">
+      <div class="w-full max-w-[390px] space-y-2">
+        <div class="flex items-center justify-between gap-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-1.5 text-xs">
+          <span class="pl-2 font-semibold text-[var(--muted-foreground)]">小程序色系</span>
+          <div class="flex items-center gap-1">
+            <button onclick="setMpTheme('light')" id="theme-light" class="py-1.5 px-3 rounded-lg font-medium transition">日间模式</button>
+            <button onclick="setMpTheme('dark')" id="theme-dark" class="py-1.5 px-3 rounded-lg font-medium transition">夜间模式</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-1 bg-[var(--card)] border border-[var(--border)] rounded-xl p-1.5 text-xs">
+          <button onclick="setView('list')" id="tab-list" class="v-btn py-1.5 px-2 rounded-lg font-medium transition">配方列表</button>
+          <button onclick="setView('run')" id="tab-run" class="v-btn py-1.5 px-2 rounded-lg font-medium transition">编排与执行</button>
+        </div>
+      </div>
+
+      <div class="phone-frame">
+        <div id="phone-screen" class="phone-screen" data-theme="dark">
+
+          <!-- 状态栏 -->
+          <div class="h-[48px] px-6 pt-2 flex items-center justify-between shrink-0 relative z-20 select-none" style="color: var(--mp-text);">
+            <span class="text-[14px] font-semibold">09:41</span>
+            <div class="w-[104px] h-[28px] bg-[#05070B] rounded-full absolute left-1/2 -translate-x-1/2 top-[10px]"></div>
+            <div class="flex items-center gap-1.5">
+              <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13" y="0" width="3" height="11" rx="1"/></svg>
+              <div class="w-[22px] h-[11px] rounded-[3px] p-[1.5px] flex items-center" style="border: 1px solid currentColor; opacity: 0.85;"><div class="w-full h-full rounded-[1.5px]" style="background: currentColor;"></div></div>
+            </div>
+          </div>
+
+          <!-- 导航栏 -->
+          <div class="h-[44px] px-3 flex items-center justify-between shrink-0 relative z-20">
+            <button onclick="setView('list')" class="w-8 h-8 rounded-full flex items-center justify-center pressable" style="color: var(--mp-text);">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <span id="nav-title" class="text-[16px] font-bold absolute left-1/2 -translate-x-1/2" style="color: var(--mp-text);">一键二创配方</span>
+            <div class="wx-capsule" style="color: var(--mp-text);">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2.4"/><circle cx="19" cy="12" r="2"/></svg>
+              <div class="wx-capsule-div"></div>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>
+            </div>
+          </div>
+
+          <!-- ==================== 视图 1：配方列表 ==================== -->
+          <div id="view-list" class="flex-1 flex flex-col min-h-0">
+            <div class="screen-scroll px-4 pb-6 pt-2 space-y-3">
+              <div class="px-0.5 flex items-center justify-between">
+                <span class="text-[12px]" style="color: var(--mp-text-2);">把常用视频处理步骤存成配方，一次点击串行出片</span>
+              </div>
+
+              <!-- 配方 1 -->
+              <div onclick="setView('run')" class="mp-card p-4 space-y-3 cursor-pointer pressable">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="text-[15px] font-bold" style="color: var(--mp-text);">抖音竖屏发布包</div>
+                    <div class="text-[11px] mt-0.5" style="color: var(--mp-text-3);">横屏素材一键改竖屏 + 署名水印 + 瘦身</div>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold" style="background: var(--mp-brand-soft); color: var(--mp-brand);">3 步</span>
+                </div>
+                <div class="flex items-center gap-1.5 flex-wrap text-[11px] font-medium">
+                  <span class="px-2 py-1 rounded-lg" style="background: var(--t-indigo-bg); color: var(--t-indigo-fg);">1. 转 9:16 竖屏</span>
+                  <span style="color: var(--mp-text-3);">→</span>
+                  <span class="px-2 py-1 rounded-lg" style="background: var(--t-purple-bg); color: var(--t-purple-fg);">2. 角标水印</span>
+                  <span style="color: var(--mp-text-3);">→</span>
+                  <span class="px-2 py-1 rounded-lg" style="background: var(--t-orange-bg); color: var(--t-orange-fg);">3. 均衡压缩</span>
+                </div>
+              </div>
+
+              <!-- 配方 2 -->
+              <div onclick="setView('run')" class="mp-card p-4 space-y-3 cursor-pointer pressable">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="text-[15px] font-bold" style="color: var(--mp-text);">微信群极速转发包</div>
+                    <div class="text-[11px] mt-0.5" style="color: var(--mp-text-3);">一键消音并压小体积，微信秒发不卡顿</div>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold" style="background: var(--mp-brand-soft); color: var(--mp-brand);">2 步</span>
+                </div>
+                <div class="flex items-center gap-1.5 flex-wrap text-[11px] font-medium">
+                  <span class="px-2 py-1 rounded-lg" style="background: var(--t-indigo-bg); color: var(--t-indigo-fg);">1. 去除原声</span>
+                  <span style="color: var(--mp-text-3);">→</span>
+                  <span class="px-2 py-1 rounded-lg" style="background: var(--t-orange-bg); color: var(--t-orange-fg);">2. 极限压缩</span>
+                </div>
+              </div>
+
+              <!-- 配方 3 -->
+              <div onclick="setView('run')" class="mp-card p-4 space-y-3 cursor-pointer pressable">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="text-[15px] font-bold" style="color: var(--mp-text);">剪辑二创去重包</div>
+                    <div class="text-[11px] mt-0.5" style="color: var(--mp-text-3);">水平镜像 + 1.05x 微变速 + 重编码 MP4</div>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold" style="background: var(--mp-brand-soft); color: var(--mp-brand);">3 步</span>
+                </div>
+                <div class="flex items-center gap-1.5 flex-wrap text-[11px] font-medium">
+                  <span class="px-2 py-1 rounded-lg" style="background: var(--t-indigo-bg); color: var(--t-indigo-fg);">1. 水平镜像</span>
+                  <span style="color: var(--mp-text-3);">→</span>
+                  <span class="px-2 py-1 rounded-lg" style="background: var(--t-purple-bg); color: var(--t-purple-fg);">2. 1.05x 变速</span>
+                  <span style="color: var(--mp-text-3);">→</span>
+                  <span class="px-2 py-1 rounded-lg" style="background: var(--t-orange-bg); color: var(--t-orange-fg);">3. 转 MP4</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="mp-bar px-4 pt-3 pb-6 shrink-0 relative">
+              <button onclick="setView('run')" class="w-full h-[46px] rounded-2xl text-white text-[15px] font-semibold pressable" style="background: var(--mp-brand-grad);">+ 自定义新配方</button>
+              <div class="w-[126px] h-[4.5px] rounded-full absolute bottom-[7px] left-1/2 -translate-x-1/2" style="background: var(--mp-indicator);"></div>
+            </div>
+          </div>
+
+          <!-- ==================== 视图 2：配方编排与串行执行 ==================== -->
+          <div id="view-run" class="hidden flex-1 flex flex-col min-h-0">
+            <div class="screen-scroll px-4 pb-6 pt-2 space-y-3">
+              <!-- 视频来源 -->
+              <div class="mp-card p-3.5 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[13px] font-bold" style="color: var(--mp-text);">视频来源</span>
+                  <div class="flex gap-1.5 text-[11px]">
+                    <button onclick="showToast('从手机相册选本地视频')" class="px-2.5 py-1 rounded-lg font-semibold pressable" style="background: var(--mp-brand-soft); color: var(--mp-brand);">选本地视频</button>
+                    <button onclick="showToast('粘贴分享链接')" class="px-2.5 py-1 rounded-lg font-semibold pressable" style="background: var(--mp-well); color: var(--mp-text-2);">粘贴</button>
+                  </div>
+                </div>
+                <div class="mp-well rounded-xl p-2.5 text-[12px] truncate" style="color: var(--mp-text-2);">已带入：川西秋色航拍延时 4K 原片（14.6 MB）</div>
+              </div>
+
+              <!-- 自由勾选步骤（最多 3 步） -->
+              <div class="mp-card p-4 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-[13px] font-bold" style="color: var(--mp-text);">勾选串行步骤（最多 3 步）</span>
+                  <span id="step-cnt" class="text-[11px] font-semibold" style="color: var(--mp-brand);">已选 3 / 3</span>
+                </div>
+                <div id="steps-box" class="space-y-2"></div>
+              </div>
+
+              <!-- 实时分步执行进度卡片 -->
+              <div id="run-progress" class="hidden mp-card p-4 space-y-2.5">
+                <div class="text-[13px] font-bold" style="color: var(--mp-text);">FFmpeg 串行流水线执行中</div>
+                <div id="progress-steps" class="space-y-2 text-[12px]"></div>
+              </div>
+            </div>
+
+            <div class="mp-bar px-4 pt-3 pb-6 shrink-0 relative">
+              <button onclick="runPipeline()" id="run-btn" class="w-full h-[46px] rounded-2xl text-white text-[15px] font-semibold pressable" style="background: var(--mp-brand-grad);">一键执行 3 步配方</button>
+              <div class="w-[126px] h-[4.5px] rounded-full absolute bottom-[7px] left-1/2 -translate-x-1/2" style="background: var(--mp-indicator);"></div>
+            </div>
+          </div>
+
+          <div id="wx-toast" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-40 bg-[#0F172A]/92 text-white text-[12px] font-medium px-4 py-2.5 rounded-xl shadow-xl whitespace-nowrap border border-white/10"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右侧：设计说明 -->
+    <div class="flex-1 min-w-0 w-full space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-3.5">
+        <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">v2.1 Module 2 · 创作者提效 + 广告高价值点</span>
+            <h2 class="text-lg font-bold mt-0.5">一键二创配方（FFmpeg 串行 Pipeline）</h2>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)]">最多 3 步串行</span>
+        </div>
+
+        <div class="space-y-3 text-xs text-[var(--muted-foreground)] leading-relaxed">
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">1. 为什么比单点工具粘性高 3 倍？</div>
+            <p>创作者下完素材后往往要连做 2~3 个重复动作（如转竖屏 + 加水印 + 压缩）。以前每做一步都要重新保存、重新上传；配方功能把 3 步合成<strong>一次点击</strong>，而且用户能保存自己的专属配方（本地存储），养成固定工作流。</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">2. 后端工程极简复用（不爆 512MB 内存）</div>
+            <p>在 `crawler-api/app/api/endpoints/tools.py` 新增 `POST /api/tools/pipeline`，接收 `steps: [{tool, params}, ...]`（上限 3 步），在现有 `_semaphore` 内串行调用已有 `TOOL_HANDLERS`，每完成一步立即删掉上一步临时文件，只保留最终成品。</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">3. 自然拉升激励视频广告转化</div>
+            <p>单步工具照常走每日免费额度，一键多步串行配方消耗 1 次额度（免费用完后看 1 次激励视频解锁 5 次），价值感极强，用户非常愿意看广告换省时。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ALL_STEPS = [
+      { id: 'vertical', name: '横屏转 9:16 竖屏', desc: '背景高斯模糊补边', on: true },
+      { id: 'watermark', name: '添加专属文字水印', desc: '右下角 · @九九创作', on: true },
+      { id: 'compress', name: '均衡视频压缩', desc: '体积约减半，画质无损感', on: true },
+      { id: 'transform', name: '水平镜像翻转', desc: '二创去重常用', on: false },
+      { id: 'mute', name: '一键去除原声', desc: '静音输出方便配音', on: false }
+    ];
+
+    function setMpTheme(theme) {
+      document.getElementById('phone-screen').setAttribute('data-theme', theme);
+      ['light', 'dark'].forEach(t => {
+        const btn = document.getElementById('theme-' + t);
+        btn.classList.toggle('bg-[var(--primary)]', t === theme);
+        btn.classList.toggle('text-[var(--primary-foreground)]', t === theme);
+        btn.classList.toggle('text-[var(--muted-foreground)]', t !== theme);
+      });
+    }
+
+    function setView(v) {
+      ['list', 'run'].forEach(id => {
+        document.getElementById('view-' + id).classList.toggle('hidden', id !== v);
+        const btn = document.getElementById('tab-' + id);
+        btn.classList.toggle('bg-[var(--primary)]', id === v);
+        btn.classList.toggle('text-[var(--primary-foreground)]', id === v);
+        btn.classList.toggle('text-[var(--muted-foreground)]', id !== v);
+      });
+      document.getElementById('nav-title').textContent = v === 'list' ? '一键二创配方' : '抖音竖屏发布包';
+    }
+
+    function renderSteps() {
+      const activeCnt = ALL_STEPS.filter(s => s.on).length;
+      document.getElementById('step-cnt').textContent = `已选 ${activeCnt} / 3`;
+      document.getElementById('run-btn').textContent = activeCnt ? `一键执行 ${activeCnt} 步配方` : '请至少勾选 1 步';
+      document.getElementById('steps-box').innerHTML = ALL_STEPS.map((s, idx) => `
+        <div onclick="toggleStep(${idx})" class="mp-well rounded-2xl p-3 flex items-center justify-between gap-2.5 cursor-pointer pressable">
+          <div>
+            <div class="text-[13px] font-semibold" style="color: var(--mp-text);">${s.name}</div>
+            <div class="text-[11px] mt-0.5" style="color: var(--mp-text-3);">${s.desc}</div>
+          </div>
+          <div class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0"
+            style="${s.on ? 'background: var(--mp-brand); color: #fff;' : 'border: 2px solid var(--mp-text-3);'}">
+            ${s.on ? '✓' : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function toggleStep(idx) {
+      const activeCnt = ALL_STEPS.filter(s => s.on).length;
+      if (!ALL_STEPS[idx].on && activeCnt >= 3) return showToast('单次配方最多串行 3 步');
+      ALL_STEPS[idx].on = !ALL_STEPS[idx].on;
+      renderSteps();
+    }
+
+    function runPipeline() {
+      const chosen = ALL_STEPS.filter(s => s.on);
+      if (!chosen.length) return showToast('请至少选择 1 个处理步骤');
+      const box = document.getElementById('run-progress');
+      const list = document.getElementById('progress-steps');
+      box.classList.remove('hidden');
+      let cur = 0;
+      const paint = () => {
+        list.innerHTML = chosen.map((s, i) => {
+          const st = i < cur ? '<span style="color:var(--s-ok-fg)">✓ 完成</span>'
+            : i === cur ? '<span style="color:var(--mp-brand)">处理中…</span>'
+            : '<span style="color:var(--mp-text-3)">排队中</span>';
+          return `<div class="flex items-center justify-between"><span>${i + 1}. ${s.name}</span>${st}</div>`;
+        }).join('');
+      };
+      paint();
+      const timer = setInterval(() => {
+        cur += 1;
+        paint();
+        if (cur >= chosen.length) {
+          clearInterval(timer);
+          showToast('配方执行完成！成片已可预览保存');
+        }
+      }, 650);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('wx-toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 1800);
+    }
+
+    setMpTheme('dark');
+    renderSteps();
+    setView('list');
+  </script>
+</body>
+</html>

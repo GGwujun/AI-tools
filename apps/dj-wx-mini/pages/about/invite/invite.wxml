@@ -1,0 +1,83 @@
+<view class="page">
+  <scroll-view scroll-y class="scroll safe-bottom">
+
+    <!-- 顶部品牌激励 Hero 卡 -->
+    <view class="hero-card">
+      <view class="hero-top">
+        <text class="hero-tag">创作者成长计划</text>
+        <text class="hero-code tnum">邀请码 {{inviteCode}}</text>
+      </view>
+      <text class="hero-title">邀请好友，双方各得免广额度</text>
+      <text class="hero-desc">好友通过你的分享卡片进入小程序，立得 10 次免广告极速保存；每日首次分享另赠 5 次体验额度。</text>
+
+      <view class="quota-strip tnum">
+        <view class="quota-item">
+          <text class="quota-val">{{quota.totalAvailable}}</text>
+          <text class="quota-lbl">当前可用额度</text>
+        </view>
+        <view class="quota-divider"></view>
+        <view class="quota-item">
+          <text class="quota-val">{{quota.freeLeft}}</text>
+          <text class="quota-lbl">今日免费余量</text>
+        </view>
+        <view class="quota-divider"></view>
+        <view class="quota-item">
+          <text class="quota-val">{{stats.shareCount}}</text>
+          <text class="quota-lbl">累计分享次数</text>
+        </view>
+      </view>
+
+      <view class="hero-actions">
+        <button class="share-btn" open-type="share" hover-class="press">发送给微信好友</button>
+        <view class="copy-btn" hover-class="press" bindtap="copyInviteCode">复制邀请码</view>
+      </view>
+    </view>
+
+    <!-- 里程碑进度卡 -->
+    <view class="mp-card">
+      <view class="sec-head">
+        <text class="sec-title">成长里程碑</text>
+        <text class="sec-sub tnum">已获累计奖励 +{{stats.totalEarned}} 次</text>
+      </view>
+
+      <view class="milestone-list">
+        <view
+          class="mp-well milestone-item {{stats.shareCount >= item.target ? 'done' : ''}}"
+          wx:for="{{milestones}}"
+          wx:key="target"
+        >
+          <view class="ms-left">
+            <view class="ms-badge tnum {{stats.shareCount >= item.target ? 'done' : ''}}">
+              {{stats.shareCount >= item.target ? '已达' : item.target + '次'}}
+            </view>
+            <view class="ms-copy">
+              <text class="ms-title">{{item.title}}</text>
+              <text class="ms-desc">{{item.desc}}</text>
+            </view>
+          </view>
+          <text class="ms-reward tnum">+{{item.reward}} 次</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 规则说明卡 -->
+    <view class="mp-card">
+      <text class="sec-title">额度使用规则</text>
+      <view class="rule-list">
+        <view class="rule-item">
+          <text class="rule-num tnum">01</text>
+          <text class="rule-text">每日登录自动刷新 3 次免费极速保存额度，当日有效；邀请与分享获得的奖励额度永久累加、永不过期。</text>
+        </view>
+        <view class="rule-item">
+          <text class="rule-num tnum">02</text>
+          <text class="rule-text">免广告额度可用于高清原片保存、批量链接解析、视频去水印二创配方等全部高频功能。</text>
+        </view>
+        <view class="rule-item">
+          <text class="rule-num tnum">03</text>
+          <text class="rule-text">新好友首次点击你转发的小程序卡片进入首页，将自动到账 10 次免广告额度；你每日首次分享也会立即到账 5 次。</text>
+        </view>
+      </view>
+    </view>
+
+  </scroll-view>
+</view>

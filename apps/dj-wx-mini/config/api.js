@@ -64,6 +64,7 @@ module.exports = {
   // 视频小工具（ffmpeg 后端处理）
   toolsProcessApi: current.toolsProcessApi,
   toolsProcessUploadApi: `${current.toolsFileBase}/api/tools/process_upload`,
+  toolsPipelineApi: `${current.toolsFileBase}/api/tools/pipeline`,
   toolsMergeApi: `${current.toolsFileBase}/api/tools/merge`,
   toolsFileBase: current.toolsFileBase,
   // 图片小工具（先逐张上传暂存，再提交处理）

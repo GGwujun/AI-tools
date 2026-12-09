@@ -45,41 +45,54 @@ page {
 @media (prefers-color-scheme: dark) {
   page {
     --mp-bg: #0B0F19;
-    --mp-glow: radial-gradient(110% 65% at 50% -10%, rgba(59, 130, 246, 0.22) 0%, rgba(59, 130, 246, 0.04) 55%, rgba(11, 15, 25, 0) 100%);
-    --mp-card: #151B2B;
-    --mp-card-border: rgba(255, 255, 255, 0.08);
-    --mp-card-shadow: 0 12rpx 40rpx rgba(0, 0, 0, 0.34);
+    --mp-glow: radial-gradient(110% 65% at 50% -10%, rgba(59, 130, 246, 0.24) 0%, rgba(59, 130, 246, 0.05) 55%, rgba(11, 15, 25, 0) 100%);
+    --mp-card: #161E31;
+    --mp-card-border: rgba(255, 255, 255, 0.10);
+    --mp-card-shadow: 0 12rpx 40rpx rgba(0, 0, 0, 0.36);
     --mp-well: #0E1422;
-    --mp-well-focus: #111827;
-    --mp-well-border: rgba(255, 255, 255, 0.11);
-    --mp-divider: rgba(255, 255, 255, 0.07);
-    --mp-text: #F1F5F9;
-    --mp-text-2: #94A3B8;
-    --mp-text-3: #64748B;
-    --mp-brand: #4C8DFF;
+    --mp-well-focus: #121A2B;
+    --mp-well-border: rgba(255, 255, 255, 0.14);
+    --mp-divider: rgba(255, 255, 255, 0.08);
+    --mp-text: #F8FAFC;
+    --mp-text-2: #CBD5E1;
+    --mp-text-3: #94A3B8;
+    --mp-brand: #5B9BFF;
     --mp-brand-grad: linear-gradient(135deg, #4C8DFF 0%, #2563EB 100%);
-    --mp-brand-shadow: 0 14rpx 36rpx rgba(37, 99, 235, 0.36);
-    --mp-brand-soft: rgba(59, 130, 246, 0.16);
-    --mp-bar: rgba(21, 27, 43, 0.96);
-    --mp-bar-border: rgba(255, 255, 255, 0.08);
+    --mp-brand-shadow: 0 14rpx 36rpx rgba(37, 99, 235, 0.38);
+    --mp-brand-soft: rgba(59, 130, 246, 0.22);
+    --mp-bar: rgba(22, 30, 49, 0.96);
+    --mp-bar-border: rgba(255, 255, 255, 0.10);
     --mp-clip-bg: #1E293B;
     --mp-clip-text: #F8FAFC;
-    --mp-clip-sub: rgba(248, 250, 252, 0.64);
-    --mp-sheet-bg: #151B2B;
+    --mp-clip-sub: rgba(248, 250, 252, 0.72);
+    --mp-sheet-bg: #161E31;
 
-    --s-ok-bg: rgba(16, 185, 129, 0.16);   --s-ok-fg: #34D399;
-    --s-err-bg: rgba(239, 68, 68, 0.16);   --s-err-fg: #F87171;
-    --s-warn-bg: rgba(249, 115, 22, 0.16); --s-warn-fg: #FB923C;
+    --s-ok-bg: rgba(16, 185, 129, 0.22);   --s-ok-fg: #34D399;
+    --s-err-bg: rgba(239, 68, 68, 0.22);   --s-err-fg: #F87171;
+    --s-warn-bg: rgba(249, 115, 22, 0.22); --s-warn-fg: #FB923C;
 
-    --t-blue-bg: rgba(59, 130, 246, 0.16);   --t-blue-fg: #60A5FA;
-    --t-indigo-bg: rgba(99, 102, 241, 0.16); --t-indigo-fg: #818CF8;
-    --t-orange-bg: rgba(249, 115, 22, 0.16); --t-orange-fg: #FB923C;
-    --t-green-bg: rgba(16, 185, 129, 0.16);  --t-green-fg: #34D399;
-    --t-purple-bg: rgba(139, 92, 246, 0.16); --t-purple-fg: #A78BFA;
-    --t-rose-bg: rgba(244, 63, 94, 0.16);    --t-rose-fg: #FB7185;
-    --t-amber-bg: rgba(234, 179, 8, 0.16);   --t-amber-fg: #FACC15;
-    --t-sky-bg: rgba(14, 165, 233, 0.16);    --t-sky-fg: #38BDF8;
-    --t-slate-bg: rgba(148, 163, 184, 0.14); --t-slate-fg: #CBD5E1;
+    --t-blue-bg: rgba(59, 130, 246, 0.24);   --t-blue-fg: #93C5FD;
+    --t-indigo-bg: rgba(99, 102, 241, 0.24); --t-indigo-fg: #A5B4FC;
+    --t-orange-bg: rgba(249, 115, 22, 0.24); --t-orange-fg: #FDBA74;
+    --t-green-bg: rgba(16, 185, 129, 0.24);  --t-green-fg: #6EE7B7;
+    --t-purple-bg: rgba(139, 92, 246, 0.24); --t-purple-fg: #C4B5FD;
+    --t-rose-bg: rgba(244, 63, 94, 0.24);    --t-rose-fg: #FDA4AF;
+    --t-amber-bg: rgba(234, 179, 8, 0.24);   --t-amber-fg: #FDE047;
+    --t-sky-bg: rgba(14, 165, 233, 0.24);    --t-sky-fg: #7DD3FC;
+    --t-slate-bg: rgba(148, 163, 184, 0.22); --t-slate-fg: #E2E8F0;
+  }
+
+  /* 单色深灰描边 SVG 图标在深色模式下统一反白提亮，避免黑底黑线看不清 */
+  .hot-icon,
+  .tool-icon-image,
+  .recent-icon-img,
+  .action-icon-image,
+  .menu-icon-img,
+  .search-icon,
+  .tool-header-icon,
+  .file-icon {
+    filter: brightness(0) invert(0.95);
+    opacity: 0.96;
   }
 }
 

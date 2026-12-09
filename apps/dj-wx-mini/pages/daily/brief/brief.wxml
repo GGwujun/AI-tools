@@ -1,0 +1,95 @@
+<view class="page">
+  <scroll-view scroll-y class="scroll with-dock">
+    <view class="brief-head">
+      <text class="brief-date">{{dateLine}}</text>
+      <text class="brief-greet">早安，今日精选 4 项动态</text>
+    </view>
+
+    <!-- 2x2 早报核心指标格 -->
+    <view class="grid-2x2 tnum">
+      <view class="mp-card metric-card" hover-class="press" bindtap="goPage" data-url="/pages/daily/oil/oil">
+        <view class="m-top">
+          <text class="m-label">{{oil.prov}} 92#汽油</text>
+          <text class="m-tag warn">油价</text>
+        </view>
+        <view class="m-val-row">
+          <text class="m-val">{{oil.p92}}</text>
+          <text class="m-unit">元/升</text>
+        </view>
+        <text class="m-sub">{{oil.sub}}</text>
+      </view>
+
+      <view class="mp-card metric-card" hover-class="press" bindtap="goPage" data-url="/pages/daily/gold/gold">
+        <view class="m-top">
+          <text class="m-label">上海金 Au99</text>
+          <text class="m-tag up">{{gold.pct}}</text>
+        </view>
+        <view class="m-val-row">
+          <text class="m-val up">{{gold.price}}</text>
+          <text class="m-unit">元/g</text>
+        </view>
+        <text class="m-sub">{{gold.sub}}</text>
+      </view>
+
+      <view class="mp-card metric-card" hover-class="press" bindtap="goPage" data-url="/pages/daily/sunset/sunset">
+        <view class="m-top">
+          <text class="m-label">今日晚霞指数</text>
+          <text class="m-tag rose">{{sunset.grade}}</text>
+        </view>
+        <view class="m-val-row">
+          <text class="m-val brand">{{sunset.score}}</text>
+          <text class="m-unit">/ 100</text>
+        </view>
+        <text class="m-sub">{{sunset.sub}}</text>
+      </view>
+
+      <view class="mp-card metric-card" hover-class="press" bindtap="goPage" data-url="/pages/fun/countdown/countdown">
+        <view class="m-top">
+          <text class="m-label">{{countdown.name}}</text>
+          <text class="m-tag ok">倒数</text>
+        </view>
+        <view class="m-val-row">
+          <text class="m-val">{{countdown.days}}</text>
+          <text class="m-unit">天</text>
+        </view>
+        <text class="m-sub">{{countdown.date}}</text>
+      </view>
+    </view>
+
+    <!-- 订阅提醒卡 -->
+    <view class="mp-card sub-card">
+      <view class="sub-head">
+        <text class="sub-title">微信免费提醒</text>
+        <text class="sub-pill">一次性订阅</text>
+      </view>
+      <view class="sub-row">
+        <view class="sub-info">
+          <text class="sub-name">油价调价前夜提醒</text>
+          <text class="sub-desc">预计涨价前一天 18:00 推送通知</text>
+        </view>
+        <view class="sub-btn {{subOil ? 'done' : ''}}" hover-class="press" bindtap="toggleSub" data-key="subOil">
+          <text>{{subOil ? '已开启' : '订阅'}}</text>
+        </view>
+      </view>
+      <view class="sub-row border-top">
+        <view class="sub-info">
+          <text class="sub-name">火烧云大片预警（≥75分）</text>
+          <text class="sub-desc">日落前 1 小时提醒出门拍摄</text>
+        </view>
+        <view class="sub-btn {{subSunset ? 'done' : ''}}" hover-class="press" bindtap="toggleSub" data-key="subSunset">
+          <text>{{subSunset ? '已开启' : '订阅'}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 离屏 Canvas 2D 用于本地绘制高清 3:4 日签海报 -->
+    <canvas type="2d" id="briefCanvas" class="offscreen-canvas"></canvas>
+  </scroll-view>
+
+  <view class="mp-dock dock-row">
+    <button class="mp-well dock-share" open-type="share" hover-class="press">发给好友</button>
+    <button class="mp-btn-primary dock-main" hover-class="press" bindtap="generatePoster">
+      {{generating ? '正在生成日签…' : '保存今日早报日签海报'}}
+    </button>
+  </view>
+</view>

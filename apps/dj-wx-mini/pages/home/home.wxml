@@ -76,7 +76,7 @@
           <text class="section-title">常用工具</text>
           <text class="section-sub">免费即用</text>
         </view>
-        <text class="link-brand" bindtap="goToTools">全部 47+ ›</text>
+        <text class="link-brand" bindtap="goToTools">全部 51+ ›</text>
       </view>
       <view class="hot-grid">
         <view
