@@ -1,6 +1,6 @@
 # AGENTS.md — jiu9-toolbox 开发与协作指南
 
-本文件为所有 AI Agent（Antigravity / Claude Code / Codex 等）提供项目级上下文、架构约定与开发红线。**任何功能迭代与 UI 改动，必须以 [docs/PRODUCT_UI_SPEC_v2.md](./docs/PRODUCT_UI_SPEC_v2.md) 与 [docs/ui-mockups/](./docs/ui-mockups/index.html) 为唯一基准。**
+本文件为所有 AI Agent（Antigravity / Claude Code / Codex 等）提供项目级上下文、架构约定与开发红线。**任何功能迭代与 UI 改动，必须以 [docs/VERSIONS.md](./docs/VERSIONS.md)、[docs/PRODUCT_UI_SPEC_v2.md](./docs/PRODUCT_UI_SPEC_v2.md) 与 [docs/ui-mockups/](./docs/ui-mockups/index.html) 为唯一基准。**
 
 ---
 
@@ -11,8 +11,9 @@
 ```text
 jiu9-toolbox/
 ├── docs/
+│   ├── VERSIONS.md              # 版本迭代台账（当前最新基线、变更记录与 UI 稿索引，SSOT）
 │   ├── PRODUCT_UI_SPEC_v2.md    # 正式产品架构、功能规划与 UI 设计规范（SSOT）
-│   └── ui-mockups/              # 8 大模块高保真双色交互 UI 稿（HTML）
+│   └── ui-mockups/              # 全量高保真双色交互 UI 稿（HTML）
 ├── apps/
 │   ├── dj-wx-mini/              # 微信小程序原生前端（WXML / JS / WXSS）
 │   ├── crawler-api/             # FastAPI 核心后端（:8091）：多平台解析、FFmpeg/图片工具、今日数据、微信安全
@@ -26,6 +27,10 @@ jiu9-toolbox/
 
 ## 2. 核心技术约束与红线（必读）
 
+0. **版本迭代机制与基线约束（强约束）**：
+   - **严禁脱离上版另起炉灶**：每一个新版本的功能规划、交互流程与高保真 UI 稿，**必须严格基于上一个已提审/已上线版本（见 [docs/VERSIONS.md](./docs/VERSIONS.md) 最新基线）的现有功能与 UI 体系做增量演进**，不得无故推倒重来或破坏既有高频路径。
+   - **设计先行、基线对照**：启动新版本设计前，必须先核对 `docs/VERSIONS.md`、`docs/PRODUCT_UI_SPEC_v2.md` 与对应上版 `docs/ui-mockups/` 高保真稿，明确列出「继承项 / 优化项 / 新增项」并经用户确认后再编码。
+   - **版本号三端对齐与向后兼容**：版本号统一以**微信小程序实际提审/发布版本号**为准（当前最新基线：`v1.4.0`），发版时必须同步更新 `apps/dj-wx-mini/pages/about/about.wxml`、`docs/VERSIONS.md` 与 Git Tag；后端接口变更必须向下兼容当前线上旧版小程序。
 1. **微信小程序个人主体合规红线**：
    - 禁止上架「深度合成 / AI 生成」类目功能。后端 `AI_PROXY_ENABLED=0`、`ASR_ENABLED=0`，前端 AI 入口保持注释隐藏（源码保留，待企业主体后恢复）。
    - 新增创作者工具优先使用纯本地规则、Canvas 或后端 FFmpeg 处理（如违禁词检测、封面安全区、分镜拆解图）。

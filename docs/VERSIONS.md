@@ -1,0 +1,43 @@
+# jiu9-toolbox 版本迭代台账（Version Ledger）
+
+> **强制约束**：本文件为项目版本演进的唯一真实来源（SSOT）。**每一个新版本的功能规划与 UI 设计，必须严格基于本台账中上一个已提审/已上线版本的功能与高保真 UI 稿进行增量演进**，严禁脱离上版基线另起炉灶。版本号统一以**微信小程序实际提审/发布版本号**为准。
+
+---
+
+## 版本演进规范
+
+1. **基线继承**：设计 `vX.Y.Z` 之前，必须先读取上一版本的台账记录、`docs/PRODUCT_UI_SPEC_v2.md` 与对应 `docs/ui-mockups/` UI 稿，明确「继承项 / 优化项 / 新增项」并经确认后开工。
+2. **向后兼容**：后端 API 变更必须向下兼容当前线上小程序版本（只增不破坏旧字段/旧路由），确保后端可先于小程序审核安全上线。
+3. **三端对齐**：每次封板提审前，必须同步对齐三处版本号：
+   - 微信开发者工具上传版本号
+   - 小程序「关于」页展示版本号（`apps/dj-wx-mini/pages/about/about.wxml`）
+   - 本台账 `docs/VERSIONS.md` 与 Git Tag（后续统一使用 `v1.x.x` 对齐小程序版本号）
+
+---
+
+## 版本历史记录
+
+### v1.4.0（当前最新基线 · 已提审 · 2026-12-09）
+- **状态**：已提交微信审核（对应内部实现与文档阶段：`v2.1` 粘性升级包；Git 提交：`30673ec` / `5059eb1`）
+- **继承基线**：`v1.3.0`（Design System v2 双色系重构版，对应内部 `v2.0.0` / `6e2e02e`）
+- **功能与体验变更**：
+  1. **真机深色模式视觉修正**：提亮深色文字对比度（`--mp-text` / `--mp-text-2` / `--mp-text-3`）、图标底块透明度提至 `0.24`，全站单色 SVG 图标统一启用 `filter: brightness(0) invert(0.95)`，同步提亮 `theme.json` 深色 TabBar。
+  2. **本地灵感文件夹 + 素材拆解笔记**（本地 `safe-storage` 优先，暂不做云端同步）：新增 `utils/inspiration-store.js`、`pages/kj/note/note`，素材库支持自定义文件夹筛选、快速拆解标签、笔记预览与导出。
+  3. **一键二创配方（FFmpeg Pipeline）**：后端新增 `POST /api/tools/pipeline`（1–3 步串行组合 + `wx_sec` 文案校验）；前端新增 `pages/tools/pipeline`（3 套预设配方 + 自定义勾选 + `ad-quota.js` 联动）。
+  4. **我的每日早报 + Canvas 2D 本地日签海报**：新增 `pages/daily/brief/brief`，聚合油价/金价/朝霞与春节倒数，支持订阅提醒开关与离屏 Canvas 导出 750×1000 日签 PNG 存相册。
+  5. **邀请好友得免广告额度社交裂变**：新增 `pages/about/invite/invite`，`onShareAppMessage` 携带 `?inviter=<code>`，`pages/home/home.js` 自动发放好友助力 `+10` 次免广额度，分享者享每日首分享 `+5` 次及里程碑奖励。
+  6. **工具箱与入口**：工具总数升级至 **51 款**（首页「全部 51+ ›」），「我的」页接入邀请入口与额度直达。
+- **对应高保真 UI 稿**：
+  - 继承基础 8 模块：`docs/ui-mockups/module-01..08*.html`
+  - 本版新增：`docs/ui-mockups/v21-01-cloud-folders-ui.html`、`v21-02-workflow-preset-ui.html`、`v21-03-04-brief-growth-ui.html`
+- **后端部署**：阿里云 `47.115.144.24`（`jiu9-crawler-api`）已部署 `/api/tools/pipeline` 并验证通过，向后兼容 `v1.3.0`。
+
+---
+
+### v1.3.0（已上线 · 2026-12-08）
+- **状态**：已发布上线（对应内部重构代号：`v2.0.0` / Git Tag `v2.0.0` / `6e2e02e`）
+- **核心能力**：
+  - 全站 8 大模块 UI 重构与原生双色系（`"darkmode": true` + `theme.json` + `--mp-*` 变量）。
+  - 5 大主推平台（抖音/小红书/快手/B站/微博）+ 海外平台经 `204.152.221.172` 中转流式透传。
+  - 阶梯免费 + 激励视频额度机制（`utils/ad-quota.js`）、本地视频上传（`POST /api/tools/process_upload`）、新增创作者工具（违禁词检测、封面安全区）。
+- **对应高保真 UI 稿**：`docs/ui-mockups/module-01-home-ui.html` 至 `module-08-profile-h5-ui.html`。
