@@ -8,9 +8,9 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 WORKDIR /app
 
-# ffmpeg（视频小工具）+ 思源黑体（文字水印需要中文字体）
+# ffmpeg（视频小工具）+ 文泉驿正黑（仅 ~16MB，替代 ~300MB 的 fonts-noto-cjk，大幅缩减镜像体积并解决跨洋推 ACR 超时）
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    ffmpeg fonts-noto-cjk \
+    ffmpeg fonts-wqy-zenhei \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
