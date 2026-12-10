@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone, date as date_cls
 from typing import Optional
 
 import httpx
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import StreamingResponse
 
 router = APIRouter()
@@ -325,9 +325,14 @@ GRADES = [(75, "爆表级", "条件极佳，大概率出现漫天火烧云，务
 
 @router.get("/sunset", summary="朝霞/晚霞火烧云预测")
 async def daily_sunset(lat: float = Query(..., ge=-90, le=90),
-                       lng: float = Query(..., ge=-180, le=180),
+                       lng: Optional[float] = Query(None, ge=-180, le=180),
+                       lon: Optional[float] = Query(None, ge=-180, le=180),
                        mode: str = Query("sunrise", pattern="^(sunrise|sunset)$"),
                        day: str = Query("tomorrow", pattern="^(today|tomorrow)$")):
+    if lng is None:
+        lng = lon
+    if lng is None:
+        raise HTTPException(status_code=422, detail="缺少经度参数 lng")
     ckey = f"clouds:{round(lat, 2)}:{round(lng, 2)}"
     clouds = _cache_get(ckey, 1800)
     if clouds is None:

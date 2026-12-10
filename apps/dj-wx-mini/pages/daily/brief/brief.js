@@ -76,7 +76,7 @@ Page({
 
     // 3. 晚霞指数（默认上海坐标）
     wx.request({
-      url: `${api.dailySunsetApi}?lat=31.2304&lon=121.4737&mode=sunset&day=today`,
+      url: `${api.dailySunsetApi}?lat=31.2304&lng=121.4737&mode=sunset&day=today`,
       timeout: 8000,
       success: (res) => {
         const d = res.data?.data || res.data;
