@@ -7,7 +7,9 @@ import yaml
 from fastapi import APIRouter, Request, Query, HTTPException  # 导入FastAPI组件
 from starlette.responses import FileResponse, StreamingResponse
 
+from urllib.parse import urlparse, parse_qs
 from app.api.models.APIResponseModel import ErrorResponseModel  # 导入响应模型
+from app.api.overseas import should_route_media_overseas, forward_media_stream
 from crawlers.hybrid.hybrid_crawler import HybridCrawler  # 导入混合数据爬虫
 
 router = APIRouter()
@@ -94,6 +96,23 @@ async def download_file_hybrid(request: Request,
         message = "Download endpoint is disabled in the configuration file. | 配置文件中已禁用下载端点。"
         return ErrorResponseModel(code=code, message=message, router=request.url.path,
                                   params=dict(request.query_params))
+
+    # 若前端把本服务的 /api/video/download_video 代理直链再次传给 /api/download，直接解包透传
+    try:
+        _p = urlparse(url)
+        if _p.path == "/api/video/download_video":
+            _qs = parse_qs(_p.query)
+            _inner_url = (_qs.get("url") or [""])[0]
+            _inner_tt = (_qs.get("tt_id") or [""])[0]
+            if _inner_url and should_route_media_overseas(_inner_url, request):
+                return await forward_media_stream(
+                    "/api/video/download_video",
+                    _inner_url,
+                    default_mime="video/mp4",
+                    extra_params={"tt_id": _inner_tt} if _inner_tt else None,
+                )
+    except Exception:
+        pass
 
     # 直链代理模式：不走解析，直接代理下载 CDN 视频/图片
     # 支持自动检测 CDN 直链（douyinvod/bilivideo/kwimgs 等），也支持手动传 direct=true

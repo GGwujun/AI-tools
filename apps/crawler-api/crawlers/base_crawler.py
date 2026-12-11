@@ -68,7 +68,9 @@ class BaseCrawler:
             crawler_headers: dict = {},
     ):
         if isinstance(proxies, dict):
-            self.proxies = proxies
+            # 过滤掉未配置（null/空）的代理项，全部为空时直连
+            cleaned = {k: v for k, v in proxies.items() if v}
+            self.proxies = cleaned or None
             # [f"{k}://{v}" for k, v in proxies.items()]
         else:
             self.proxies = None

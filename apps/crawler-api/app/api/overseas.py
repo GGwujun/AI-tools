@@ -24,6 +24,7 @@ OVERSEAS_MEDIA_HOSTS = (
     "tiktok.com",
     "tiktokcdn.com",
     "tiktokcdn-us.com",
+    "tiktokcdn-eu.com",
     "tiktokv.com",
     "muscdn.com",
     "byteoversea.com",
@@ -39,6 +40,17 @@ def get_overseas_base() -> str:
 
 def get_overseas_token() -> str:
     return (os.getenv("OVERSEAS_TOKEN") or "").strip()
+
+
+def get_overseas_verify() -> bool:
+    if os.getenv("OVERSEAS_TLS_INSECURE", "").strip() in ("1", "true", "yes"):
+        return False
+    base = get_overseas_base()
+    if not base.startswith("https://"):
+        return True
+    host = (urlparse(base).hostname or "").strip()
+    # 纯 IP 的自签 HTTPS 中转节点跳过域名证书校验（仍受 TLS 加密保护防 DPI 阻断）
+    return not all(part.isdigit() for part in host.split(".")) if host else True
 
 
 def _host_matches(url: str, suffixes: tuple) -> bool:
@@ -78,7 +90,7 @@ def build_overseas_headers() -> dict:
 async def forward_hybrid_parse(url: str, minimal: bool) -> dict:
     base = get_overseas_base()
     target = f"{base}/api/hybrid/video_data"
-    async with httpx.AsyncClient(timeout=30.0) as client:
+    async with httpx.AsyncClient(timeout=30.0, verify=get_overseas_verify()) as client:
         resp = await client.get(
             target,
             params={"url": url, "minimal": str(minimal).lower()},
@@ -89,12 +101,25 @@ async def forward_hybrid_parse(url: str, minimal: bool) -> dict:
         return payload.get("data", payload)
 
 
-async def forward_media_stream(endpoint_path: str, media_url: str, default_mime: str = "application/octet-stream") -> StreamingResponse:
+async def forward_media_stream(
+    endpoint_path: str,
+    media_url: str,
+    default_mime: str = "application/octet-stream",
+    extra_params: Optional[dict] = None,
+) -> StreamingResponse:
     """将海外节点返回的媒体流边读边透传给客户端，避免占用宿主机内存。"""
     base = get_overseas_base()
     target = f"{base}{endpoint_path}"
-    client = httpx.AsyncClient(timeout=httpx.Timeout(connect=15.0, read=120.0, write=30.0, pool=15.0))
-    req = client.build_request("GET", target, params={"url": media_url}, headers=build_overseas_headers())
+    params = {"url": media_url}
+    if extra_params:
+        for k, v in extra_params.items():
+            if v:
+                params[k] = v
+    client = httpx.AsyncClient(
+        timeout=httpx.Timeout(connect=15.0, read=120.0, write=30.0, pool=15.0),
+        verify=get_overseas_verify(),
+    )
+    req = client.build_request("GET", target, params=params, headers=build_overseas_headers())
     resp = await client.send(req, stream=True)
     if resp.status_code >= 400:
         await resp.aclose()

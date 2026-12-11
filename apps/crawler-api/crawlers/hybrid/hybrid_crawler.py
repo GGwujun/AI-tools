@@ -37,6 +37,7 @@ from crawlers.bilibili.web.web_crawler import BilibiliWebCrawler  # 导入B站We
 from crawlers.douyin.web.web_crawler import DouyinWebCrawler  # 导入抖音Web爬虫
 from crawlers.kuaishou.web.web_crawler import KuaishouWebCrawler  # 导入快手Web爬虫
 from crawlers.tiktok.web.web_crawler import TikTokWebCrawler  # 导入TikTok Web爬虫
+from crawlers.tiktok.web.html_extractor import fetch_tiktok_from_html  # 导入TikTok网页直抓提取器
 from crawlers.tiktok.app.app_crawler import TikTokAPPCrawler  # 导入TikTok App爬虫
 from crawlers.weibo.web.web_crawler import WeiboWebCrawler  # 导入微博Web爬虫
 from crawlers.xiaohongshu.web.web_crawler import XiaohongshuWebCrawler  # 导入小红书Web爬虫
@@ -98,14 +99,12 @@ class HybridCrawler:
         # 解析TikTok视频/Parse TikTok video
         elif "tiktok" in url:
             platform = "tiktok"
-            aweme_id = await self.TikTokWebCrawler.get_aweme_id(url)
-
-            # 2024-09-14: Switch to TikTokAPPCrawler instead of TikTokWebCrawler
-            # data = await self.TikTokWebCrawler.fetch_one_video(aweme_id)
-            # data = data.get("itemInfo").get("itemStruct")
-
-            data = await self.TikTokAPPCrawler.fetch_one_video(aweme_id)
-            # $.imagePost exists if aweme_type is photo
+            try:
+                data = await fetch_tiktok_from_html(url)
+            except Exception:
+                aweme_id = await self.TikTokWebCrawler.get_aweme_id(url)
+                data = await self.TikTokAPPCrawler.fetch_one_video(aweme_id)
+            aweme_id = data.get("aweme_id") or await self.TikTokWebCrawler.get_aweme_id(url)
             aweme_type = data.get("aweme_type")
         elif "xhslink" in url or "xiaohongshu" in url:
             platform = "xiaohongshu"
@@ -161,7 +160,7 @@ class HybridCrawler:
             'dynamic_cover': data.get("video", {}).get("dynamic_cover")
         }
 
-        if platform in ("xiaohongshu", "kuaishou", "weibo"):
+        if platform in ("xiaohongshu", "kuaishou", "weibo") or (platform == "tiktok" and "cover" in data):
             common_cover_data = {
                 'cover': data.get('cover'),
                 'origin_cover': data.get('cover'),
@@ -252,8 +251,28 @@ class HybridCrawler:
                 }
         # TikTok数据处理/TikTok data processing
         elif platform == 'tiktok':
+            if "video_urls" in data or "images" in data:
+                if url_type == 'video':
+                    video_url = (data.get('video_urls') or [None])[0]
+                    wm_url = data.get('wm_video_url') or video_url
+                    api_data = {
+                        'video_data': {
+                            'wm_video_url': wm_url,
+                            'wm_video_url_HQ': wm_url,
+                            'nwm_video_url': video_url,
+                            'nwm_video_url_HQ': video_url
+                        }
+                    }
+                elif url_type == 'image':
+                    image_list = data.get('images') or []
+                    api_data = {
+                        'image_data': {
+                            'no_watermark_image_list': image_list,
+                            'watermark_image_list': image_list
+                        }
+                    }
             # TikTok视频数据处理/TikTok video data processing
-            if url_type == 'video':
+            elif url_type == 'video':
                 # 将信息储存在字典中/Store information in a dictionary
                 # wm_video = data['video']['downloadAddr']
                 # wm_video = data['video']['download_addr']['url_list'][0]

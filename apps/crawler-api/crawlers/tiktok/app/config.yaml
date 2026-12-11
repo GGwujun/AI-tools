@@ -6,5 +6,5 @@ TokenManager:
       Cookie: CykaBlyat=XD
 
     proxies:
-      "http": "http://127.0.0.1:7890" # 如果你使用的是 Clash 代理
-      "https": "http://127.0.0.1:7890"
+      "http": null # 海外节点直连 TikTok；本地开发如需 Clash 改为 http://127.0.0.1:7890
+      "https": null

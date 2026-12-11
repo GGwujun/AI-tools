@@ -38,11 +38,14 @@ class TokenManager:
     token_conf = tiktok_manager.get("msToken", None)
     ttwid_conf = tiktok_manager.get("ttwid", None)
     odin_tt_conf = tiktok_manager.get("odin_tt", None)
-    proxies_conf = tiktok_manager.get("proxies", None)
+    proxies_conf = tiktok_manager.get("proxies", None) or {}
+    # 未配置代理（null/空）时直连；海外节点可直连 TikTok，无需本地 Clash
     proxies = {
-        "http://": proxies_conf.get("http", None),
-        "https://": proxies_conf.get("https", None),
-    }
+        k: v for k, v in {
+            "http://": proxies_conf.get("http", None),
+            "https://": proxies_conf.get("https", None),
+        }.items() if v
+    } or None
 
     @classmethod
     def gen_real_msToken(cls) -> str:
