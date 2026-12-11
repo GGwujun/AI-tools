@@ -7,6 +7,7 @@ const {
 const { getParseTasks, getParseTaskResult } = require('../../utils/task-store');
 const storage = require('../../utils/safe-storage');
 const adQuota = require('../../utils/ad-quota');
+const { trackPageView } = require('../../utils/track');
 
 function formatRecentTime(dateString) {
   if (!dateString) return '刚刚';
@@ -154,6 +155,7 @@ Page({
   },
 
   onShow() {
+    trackPageView('home');
     this.refreshPage();
   },
 

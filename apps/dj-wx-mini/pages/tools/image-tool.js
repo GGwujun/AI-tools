@@ -3,7 +3,7 @@
 const api = require('../../config/api');
 const storage = require('../../utils/safe-storage');
 const auth = require('../../utils/auth');
-const { track } = require('../../utils/track');
+const { track, trackFail } = require('../../utils/track');
 
 const TWELVE_HOURS = 12 * 60 * 60 * 1000;
 
@@ -434,7 +434,7 @@ Page({
       })
       .catch((e) => {
         this.setData({ error: e.message || '处理失败，请稍后重试' });
-        track('tool_fail', { tool: this.data.tool, ok: false });
+        trackFail('tool_fail', this.data.tool, e);
       })
       .then(() => {
         this.stopElapsed();
@@ -473,7 +473,12 @@ Page({
             reject(new Error('上传返回异常，请稍后重试'));
           }
         },
-        fail: () => reject(new Error('图片上传失败，请检查网络'))
+        fail: (err) => {
+          const raw = (err && err.errMsg) || '图片上传失败，请检查网络';
+          const errObj = new Error(/domain list/i.test(raw) ? '图片上传域名未配置，请联系管理员' : '图片上传失败，请检查网络');
+          errObj.errMsg = raw;
+          reject(errObj);
+        }
       });
     });
 
@@ -555,20 +560,26 @@ Page({
       success: (res) => {
         wx.hideLoading();
         if (res.statusCode !== 200) {
+          trackFail('save_fail', this.data.tool, `download status ${res.statusCode}`);
           wx.showToast({ title: `下载失败（${res.statusCode}）`, icon: 'none' });
           return;
         }
         wx.saveImageToPhotosAlbum({
           filePath: res.tempFilePath,
-          success: () => wx.showToast({ title: '已保存到相册' }),
+          success: () => {
+            track('save_ok', { tool: this.data.tool });
+            wx.showToast({ title: '已保存到相册' });
+          },
           fail: (err) => {
+            trackFail('save_fail', this.data.tool, err);
             const denied = /auth|denied/i.test(err.errMsg || '');
             wx.showToast({ title: denied ? '请在设置中开启相册权限' : '保存失败', icon: 'none' });
           }
         });
       },
-      fail: () => {
+      fail: (err) => {
         wx.hideLoading();
+        trackFail('save_fail', this.data.tool, err);
         wx.showToast({ title: '下载失败，文件可能已过期', icon: 'none' });
       }
     });

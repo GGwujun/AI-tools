@@ -3,7 +3,9 @@
 
     <!-- 工具说明 -->
     <view class="tool-header">
-      <image class="tool-header-icon" src="{{toolIcon}}" mode="aspectFit"></image>
+      <view class="tool-header-icon-wrap">
+        <image class="tool-header-icon" src="{{toolIcon}}" mode="aspectFit"></image>
+      </view>
       <view class="tool-header-main">
         <text class="tool-header-name">{{toolName}}</text>
         <text class="tool-header-desc">{{toolDesc}}</text>
@@ -146,7 +148,9 @@
     <!-- 结果：文件 -->
     <view wx:if="{{result && result.output_type === 'file'}}" class="card result-card">
       <view class="file-meta">
-        <image class="file-icon" src="{{toolIcon}}" mode="aspectFit"></image>
+        <view class="file-icon-wrap">
+          <image class="file-icon" src="{{toolIcon}}" mode="aspectFit"></image>
+        </view>
         <view class="file-main">
           <text class="file-name">{{result.filename}}</text>
           <text class="file-sub">{{result.sizeText}}{{result.duration ? ' · 约 ' + result.duration + ' 秒' : ''}}</text>

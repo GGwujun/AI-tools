@@ -38,6 +38,8 @@
     "pages/creator/cover-safe/cover-safe",
     "pages/kj/note/note",
     "pages/tools/pipeline",
+    "pages/tools/storyboard",
+    "pages/tools/dedup",
     "pages/daily/brief/brief",
     "pages/about/invite/invite"
   ],

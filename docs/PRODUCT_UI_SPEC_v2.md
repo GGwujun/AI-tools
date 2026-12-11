@@ -116,3 +116,16 @@
 5. **邀请好友得免广额度社交裂变**：
    - 新增 `pages/about/invite/invite`，通过 `onShareAppMessage` 携带 `?inviter=<code>`；`pages/home/home.js` 接收后自动发放 `+10` 次免广额度（单设备防重），分享者每日首分享立奖 `+5` 次并解锁里程碑。
 
+---
+
+## 8. v1.5.0 深度工作台与运营观测体系（2026-12-11）
+
+1. **运营漏斗与错误详情观测**：
+   - `track.py` 与 `utils/track.js` 统一承载 `page_view`、`tool_use/tool_fail`、`save_ok/save_fail`、`ad_watch`、`share_invite`、`daily_view`，`trackFail` 自动归因并截取真实 `errMsg`（`domain_blocked / timeout / auth_denied / too_large / server_5xx / network`），`/api/track/summary` 直接返回 `tool_stats`、`save_stats`、`page_views`、`recent_errors`。
+2. **工具详情页深色图标容器规范**：
+   - 凡需叠加 `filter: brightness(0) invert(0.95)` 的 `<image>` 图标，禁止将 `background` 直接写在同一 `<image>` 上，必须外包 `<view class="*-wrap">` 承接背景色。
+3. **一键分镜拉片图（`POST /api/tools/storyboard` + `pages/tools/storyboard`）**：
+   - 支持链接与本地相册视频（≤50MB），6/9 格与前 15s 密集/全片均匀模式，输出带时间码与笔记区的长图。
+4. **五维二创优化工作台（`POST /api/tools/dedup` + `pages/tools/dedup`）**：
+   - 单 Pass FFmpeg 完成元数据抹除、3% 微裁剪、色彩微扰、1.03x 微变速与可选镜像，并返回处理前后 MD5 与参数体检对比单。
+

@@ -3,7 +3,9 @@
 
     <!-- 工具说明 -->
     <view class="tool-header">
-      <image class="tool-header-icon" src="/images/icons_svg/video.svg" mode="aspectFit"></image>
+      <view class="tool-header-icon-wrap">
+        <image class="tool-header-icon" src="/images/icons_svg/video.svg" mode="aspectFit"></image>
+      </view>
       <view class="tool-header-main">
         <text class="tool-header-name">双视频合成</text>
         <text class="tool-header-desc">两个视频同框或画中画，短视频自动定格补齐</text>
@@ -110,7 +112,9 @@
     <!-- 结果：文件 -->
     <view wx:if="{{result}}" class="card result-card">
       <view class="file-meta">
-        <image class="file-icon" src="/images/icons_svg/video.svg" mode="aspectFit"></image>
+        <view class="file-icon-wrap">
+          <image class="file-icon" src="/images/icons_svg/video.svg" mode="aspectFit"></image>
+        </view>
         <view class="file-main">
           <text class="file-name">{{result.filename}}</text>
           <text class="file-sub">{{result.sizeText}}{{result.duration ? ' · 约 ' + result.duration + ' 秒' : ''}}</text>

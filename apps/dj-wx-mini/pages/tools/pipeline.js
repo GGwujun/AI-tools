@@ -1,5 +1,6 @@
 const api = require('../../config/api');
 const auth = require('../../utils/auth');
+const { track, trackFail } = require('../../utils/track');
 const adQuota = require('../../utils/ad-quota');
 
 const PRESETS = [
@@ -173,14 +174,18 @@ Page({
           data.sizeText = formatSize(data.size);
           data.absUrl = data.url && data.url.startsWith('http') ? data.url : `${api.toolsFileBase}${data.url}`;
           this.setData({ result: data });
+          track('tool_use', { tool: 'pipeline' });
           wx.showToast({ title: '配方成片已生成', icon: 'success' });
         } else {
           const detail = payload.detail || payload.message || `执行失败 (${res.statusCode})`;
-          this.setData({ error: typeof detail === 'string' ? detail : JSON.stringify(detail) });
+          const msg = typeof detail === 'string' ? detail : JSON.stringify(detail);
+          this.setData({ error: msg });
+          trackFail('tool_fail', 'pipeline', `HTTP ${res.statusCode}: ${msg}`);
         }
       },
-      fail: () => {
+      fail: (err) => {
         this.setData({ error: '网络超时或异常，建议缩短视频时长后重试' });
+        trackFail('tool_fail', 'pipeline', err);
       },
       complete: () => {
         this.stopTimer();
@@ -207,12 +212,23 @@ Page({
         if (res.statusCode === 200) {
           wx.saveVideoToPhotosAlbum({
             filePath: res.tempFilePath,
-            success: () => wx.showToast({ title: '已保存到相册', icon: 'success' }),
-            fail: () => wx.showToast({ title: '保存失败，请检查相册权限', icon: 'none' })
+            success: () => {
+              track('save_ok', { tool: 'pipeline' });
+              wx.showToast({ title: '已保存到相册', icon: 'success' });
+            },
+            fail: (err) => {
+              trackFail('save_fail', 'pipeline', err);
+              wx.showToast({ title: '保存失败，请检查相册权限', icon: 'none' });
+            }
           });
+        } else {
+          trackFail('save_fail', 'pipeline', `download status ${res.statusCode}`);
         }
       },
-      fail: () => wx.showToast({ title: '下载失败，可复制直链下载', icon: 'none' }),
+      fail: (err) => {
+        trackFail('save_fail', 'pipeline', err);
+        wx.showToast({ title: '下载失败，可复制直链下载', icon: 'none' });
+      },
       complete: () => wx.hideLoading()
     });
   },

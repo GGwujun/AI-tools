@@ -1,6 +1,7 @@
 const storage = require('../../../utils/safe-storage');
 const auth = require('../../../utils/auth');
 const adQuota = require('../../../utils/ad-quota');
+const { track, trackPageView } = require('../../../utils/track');
 
 const STATS_KEY = 'inviteStats_v21';
 const CODE_KEY = 'inviteCode_v21';
@@ -54,6 +55,7 @@ Page({
   },
 
   onShow() {
+    trackPageView('invite');
     this.refreshState();
   },
 
@@ -107,6 +109,7 @@ Page({
 
   onShareAppMessage() {
     const code = this.data.inviteCode || getOrCreateInviteCode();
+    track('share_invite', { tool: 'invite' });
     // 微信转发回调后异步发放今日首次分享奖励
     setTimeout(() => {
       this.grantDailyShareBonus();

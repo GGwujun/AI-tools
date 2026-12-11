@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>v1.5.0 UI 稿 01 · 一键分镜拉片图</title>
+  <style>
+    :root {
+      --page-bg: #EEF2F7; --mp-bg: #F4F6FA; --mp-card: #FFFFFF; --mp-card-border: rgba(15,23,42,0.06);
+      --mp-well: #F1F4F9; --mp-well-border: rgba(15,23,42,0.06); --mp-text: #0F172A; --mp-text-2: #475569;
+      --mp-text-3: #64748B; --mp-divider: rgba(15,23,42,0.08); --mp-brand: #165DFF; --mp-brand-soft: rgba(22,93,255,0.10);
+      --mp-ok: #059669; --mp-ok-soft: rgba(5,150,105,0.12); --mp-bar: rgba(255,255,255,0.96); --shadow: 0 24px 60px rgba(15,23,42,0.12);
+    }
+    body.dark {
+      --page-bg: #050811; --mp-bg: #0B0F19; --mp-card: #151B2B; --mp-card-border: rgba(255,255,255,0.08);
+      --mp-well: #1B2336; --mp-well-border: rgba(255,255,255,0.08); --mp-text: #F8FAFC; --mp-text-2: #CBD5E1;
+      --mp-text-3: #94A3B8; --mp-divider: rgba(255,255,255,0.09); --mp-brand: #4C8DFF; --mp-brand-soft: rgba(76,141,255,0.20);
+      --mp-ok: #34D399; --mp-ok-soft: rgba(52,211,153,0.20); --mp-bar: rgba(21,27,43,0.96); --shadow: 0 24px 64px rgba(0,0,0,0.55);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--page-bg); color: var(--mp-text); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; padding: 28px 20px 60px; }
+    .tnum { font-variant-numeric: tabular-nums; }
+    .topbar { max-width: 900px; margin: 0 auto 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .topbar h1 { font-size: 20px; font-weight: 700; }
+    .topbar p { font-size: 13px; color: var(--mp-text-3); margin-top: 4px; }
+    .theme-btn { border: 1px solid var(--mp-card-border); background: var(--mp-card); color: var(--mp-text); padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .stage { max-width: 900px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(375px, 1fr)); gap: 28px; justify-items: center; }
+    .phone-wrap { width: 390px; }
+    .phone-label { font-size: 12px; font-weight: 600; color: var(--mp-text-3); margin-bottom: 10px; text-align: center; }
+    .phone { width: 390px; height: 800px; border-radius: 40px; overflow: hidden; background: var(--mp-bg); border: 1px solid var(--mp-card-border); box-shadow: var(--shadow); display: flex; flex-direction: column; position: relative; }
+    .nav { height: 52px; padding: 0 18px; display: flex; align-items: center; justify-content: space-between; background: var(--mp-card); border-bottom: 1px solid var(--mp-divider); }
+    .nav-title { font-size: 16px; font-weight: 700; }
+    .nav-pill { font-size: 11px; font-weight: 600; color: var(--mp-brand); background: var(--mp-brand-soft); padding: 4px 10px; border-radius: 999px; }
+    .scroll { flex: 1; overflow-y: auto; padding: 14px 14px 96px; display: flex; flex-direction: column; gap: 12px; }
+    .card { background: var(--mp-card); border: 1px solid var(--mp-card-border); border-radius: 18px; padding: 14px; }
+    .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .card-title { font-size: 14px; font-weight: 700; }
+    .card-sub { font-size: 11px; color: var(--mp-text-3); }
+    .source-box { background: var(--mp-well); border: 1px solid var(--mp-well-border); border-radius: 12px; padding: 10px; font-size: 12px; color: var(--mp-text-2); line-height: 1.5; }
+    .btn-mini-row { display: flex; gap: 8px; margin-top: 8px; }
+    .btn-mini { flex: 1; text-align: center; padding: 7px 0; border-radius: 10px; font-size: 12px; font-weight: 600; background: var(--mp-brand-soft); color: var(--mp-brand); cursor: pointer; }
+    .btn-mini.ghost { background: var(--mp-well); color: var(--mp-text-2); }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .chip { padding: 7px 12px; border-radius: 10px; font-size: 12px; font-weight: 600; background: var(--mp-well); color: var(--mp-text-2); cursor: pointer; border: 1px solid transparent; }
+    .chip.active { background: var(--mp-brand-soft); color: var(--mp-brand); border-color: var(--mp-brand); }
+    .sheet-preview { background: #0F172A; border-radius: 14px; padding: 12px; color: #F8FAFC; }
+    .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.12); }
+    .sheet-title { font-size: 12px; font-weight: 700; }
+    .sheet-meta { font-size: 10px; color: #94A3B8; }
+    .sheet-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .shot { border-radius: 7px; overflow: hidden; background: #1E293B; position: relative; height: 92px; display: flex; flex-direction: column; justify-content: flex-end; padding: 5px; }
+    .shot.c1 { background: linear-gradient(155deg, #1E3A8A, #0F172A); }
+    .shot.c2 { background: linear-gradient(155deg, #0F766E, #164E63); }
+    .shot.c3 { background: linear-gradient(155deg, #9A3412, #451A03); }
+    .shot.c4 { background: linear-gradient(155deg, #6D28D9, #1E1B4B); }
+    .shot.c5 { background: linear-gradient(155deg, #0369A1, #0F172A); }
+    .shot.c6 { background: linear-gradient(155deg, #BE123C, #1F2937); }
+    .shot-time { align-self: flex-start; font-size: 9px; font-weight: 700; background: rgba(0,0,0,0.65); padding: 2px 5px; border-radius: 4px; color: #FDE047; }
+    .sheet-foot { margin-top: 8px; font-size: 10px; color: #CBD5E1; display: flex; justify-content: space-between; }
+    .dock { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 14px 18px; background: var(--mp-bar); border-top: 1px solid var(--mp-divider); display: flex; gap: 8px; }
+    .cta { flex: 1; height: 44px; border: none; border-radius: 13px; color: #FFF; font-size: 14px; font-weight: 700; background: linear-gradient(135deg, #165DFF, #3B82F6); cursor: pointer; }
+    .btn-ghost { height: 44px; padding: 0 14px; border-radius: 13px; border: 1px solid var(--mp-divider); background: var(--mp-well); color: var(--mp-text); font-size: 13px; font-weight: 600; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div>
+      <h1>v1.5.0 高保真 UI 稿 01 · 一键分镜拉片图</h1>
+      <p>3 秒将任意同行爆款拆成带时间码的高清分镜长图，适合自拍复刻与团队对接</p>
+    </div>
+    <button class="theme-btn" onclick="document.body.classList.toggle('dark')">切换日间 / 夜间模式</button>
+  </div>
+
+  <div class="stage">
+    <div class="phone-wrap">
+      <div class="phone-label">参数设置与实时版式选择</div>
+      <div class="phone">
+        <div class="nav">
+          <span class="nav-title">一键分镜拉片图</span>
+          <span class="nav-pill">3 秒出长图</span>
+        </div>
+        <div class="scroll">
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">视频来源</span>
+              <span class="card-sub">支持抖音/小红书/B站/TikTok</span>
+            </div>
+            <div class="source-box">https://v.douyin.com/wuYYrGm67rw/ （已自动识别：探店口播 18s）</div>
+            <div class="btn-mini-row">
+              <div class="btn-mini">从剪贴板粘贴</div>
+              <div class="btn-mini ghost">选本地相册视频</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">抽帧策略与版式</span>
+              <span class="card-sub">自动加注时间码与标题头</span>
+            </div>
+            <div class="chip-row">
+              <span class="chip active" onclick="pick(this)">黄金前 15 秒密集</span>
+              <span class="chip" onclick="pick(this)">全片均匀拆解</span>
+            </div>
+            <div class="chip-row" style="margin-top:8px">
+              <span class="chip active" onclick="setGrid(6, this)">6 格分镜（3×2）</span>
+              <span class="chip" onclick="setGrid(9, this)">9 格分镜（3×3）</span>
+            </div>
+            <div class="chip-row" style="margin-top:8px">
+              <span class="chip active">含顶部标题与时长</span>
+              <span class="chip active">底部留出笔记区</span>
+            </div>
+          </div>
+        </div>
+        <div class="dock">
+          <button class="cta">立即生成分镜拉片图</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="phone-wrap">
+      <div class="phone-label">生成结果 · 高清分镜长图直出</div>
+      <div class="phone">
+        <div class="nav">
+          <span class="nav-title">分镜拉片图已生成</span>
+          <span class="nav-pill tnum">6 帧 · 680 KB</span>
+        </div>
+        <div class="scroll">
+          <div class="card">
+            <div class="sheet-preview">
+              <div class="sheet-head">
+                <span class="sheet-title">探店黄金前15秒分镜拆解</span>
+                <span class="sheet-meta tnum">18.4s · 3×2</span>
+              </div>
+              <div id="gridBox" class="sheet-grid tnum">
+                <div class="shot c1"><span class="shot-time">00:00</span></div>
+                <div class="shot c2"><span class="shot-time">00:02</span></div>
+                <div class="shot c3"><span class="shot-time">00:05</span></div>
+                <div class="shot c4"><span class="shot-time">00:08</span></div>
+                <div class="shot c5"><span class="shot-time">00:11</span></div>
+                <div class="shot c6"><span class="shot-time">00:14</span></div>
+              </div>
+              <div class="sheet-foot">
+                <span>拍摄节奏备注：__________________</span>
+                <span>无水印助手</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="dock">
+          <button class="btn-ghost">存到素材笔记</button>
+          <button class="cta">保存高清分镜图到相册</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    function pick(el){ el.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.remove('active')); el.classList.add('active'); }
+    function setGrid(n, el){
+      pick(el);
+      const box = document.getElementById('gridBox');
+      const times = ['00:00','00:02','00:04','00:06','00:08','00:10','00:12','00:14','00:16'];
+      const cls = ['c1','c2','c3','c4','c5','c6','c1','c2','c3'];
+      box.innerHTML = times.slice(0, n).map((t, i)=>`<div class="shot ${cls[i]}"><span class="shot-time">${t}</span></div>`).join('');
+    }
+  </script>
+</body>
+</html>

@@ -3,7 +3,9 @@
 
     <!-- 工具说明 -->
     <view class="tool-header">
-      <image class="tool-header-icon" src="{{toolIcon}}" mode="aspectFit"></image>
+      <view class="tool-header-icon-wrap">
+        <image class="tool-header-icon" src="{{toolIcon}}" mode="aspectFit"></image>
+      </view>
       <view class="tool-header-main">
         <text class="tool-header-name">{{toolName}}</text>
         <text class="tool-header-desc">{{toolDesc}}</text>

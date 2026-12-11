@@ -17,15 +17,25 @@
   margin-bottom: 24rpx;
   border-radius: 30rpx;
   background: linear-gradient(135deg, rgba(21, 101, 255, 0.08), rgba(122, 47, 242, 0.06));
-  border: 1rpx solid #e8effc;
+  border: 1rpx solid var(--mp-card-border);
 }
 
-.tool-header-icon {
+.tool-header-icon-wrap {
   width: 88rpx;
   height: 88rpx;
   margin-right: 24rpx;
   border-radius: 22rpx;
   background: var(--mp-card);
+  border: 1rpx solid var(--mp-card-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tool-header-icon {
+  width: 48rpx;
+  height: 48rpx;
 }
 
 .tool-header-name {

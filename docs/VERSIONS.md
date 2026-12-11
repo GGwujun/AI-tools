@@ -17,7 +17,20 @@
 
 ## 版本历史记录
 
-### v1.4.0（当前最新基线 · 已上线 · 2026-12-10）
+### v1.5.0（当前最新基线 · 待提审 · 2026-12-11）
+- **状态**：开发完成待部署与提审
+- **继承基线**：`v1.4.0`（2026-12-10 已上线）
+- **核心变更（继承 + 优化 + 新增）**：
+  1. **修复工具页深色模式白框图标 Bug**：为 `video-tool`、`image-tool`、`merge-tool` 的 `.tool-header-icon` 与 `.file-icon` 增加外层容器（`*-wrap`）承接底色，SVG 自身透明反白，消除夜间白框。
+  2. **运营漏斗与全站错误详情埋点**：后端 `track.py` 扩展 `page_view` / `save_ok` / `save_fail` / `ad_watch` / `share_invite` / `daily_view` 及 `tool_stats` / `save_stats` / `recent_errors` 聚合；前端 `utils/track.js` 新增 `trackPageView` 与 `trackFail`（自动提取真实 `errMsg` 与状态码），全面覆盖上传、下载、保存相册、每日早报与广告链路。
+  3. **一键分镜拉片图**：后端新增 `POST /api/tools/storyboard`，前端新增 `pages/tools/storyboard`，支持链接与本地视频导入、前 15 秒密集/全片均匀采样、6/9 格带时间码长图直出。
+  4. **五维二创优化工作台**：后端新增 `POST /api/tools/dedup`，前端新增 `pages/tools/dedup`，单次 FFmpeg 重构元数据/微裁剪/色彩微扰/1.03x 微变速/镜像，输出处理前后 MD5 与参数对比体检单。
+  5. **体验打磨**：每日早报支持 10 城切换（联动当地油价与晚霞）并固化 `lng=` 参数；解析结果页去重 `video_size` 请求并接入「分镜拉片图」「五维二创优化」直通入口；工具总数升至 **53 款**。
+- **对应高保真 UI 稿**：`docs/ui-mockups/v15-01-storyboard-ui.html`、`v15-02-dedup-studio-ui.html`（继承 `v1.4.0` 全部既有稿件）。
+
+---
+
+### v1.4.0（已上线 · 2026-12-10）
 - **状态**：已审核通过并发布上线（2026-12-09 提审，2026-12-10 上线；对应内部实现与文档阶段：`v2.1` 粘性升级包；Git Tag `v1.4.0` / `b53cf98`）
 - **继承基线**：`v1.3.0`（Design System v2 双色系重构版，对应内部 `v2.0.0` / `6e2e02e`）
 - **功能与体验变更**：

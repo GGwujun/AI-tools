@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>v1.5.0 UI 稿 02 · 五维二创优化工作台</title>
+  <style>
+    :root {
+      --page-bg: #EEF2F7; --mp-bg: #F4F6FA; --mp-card: #FFFFFF; --mp-card-border: rgba(15,23,42,0.06);
+      --mp-well: #F1F4F9; --mp-well-border: rgba(15,23,42,0.06); --mp-text: #0F172A; --mp-text-2: #475569;
+      --mp-text-3: #64748B; --mp-divider: rgba(15,23,42,0.08); --mp-brand: #165DFF; --mp-brand-soft: rgba(22,93,255,0.10);
+      --mp-ok: #059669; --mp-ok-soft: rgba(5,150,105,0.12); --mp-bar: rgba(255,255,255,0.96); --shadow: 0 24px 60px rgba(15,23,42,0.12);
+    }
+    body.dark {
+      --page-bg: #050811; --mp-bg: #0B0F19; --mp-card: #151B2B; --mp-card-border: rgba(255,255,255,0.08);
+      --mp-well: #1B2336; --mp-well-border: rgba(255,255,255,0.08); --mp-text: #F8FAFC; --mp-text-2: #CBD5E1;
+      --mp-text-3: #94A3B8; --mp-divider: rgba(255,255,255,0.09); --mp-brand: #4C8DFF; --mp-brand-soft: rgba(76,141,255,0.20);
+      --mp-ok: #34D399; --mp-ok-soft: rgba(52,211,153,0.20); --mp-bar: rgba(21,27,43,0.96); --shadow: 0 24px 64px rgba(0,0,0,0.55);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--page-bg); color: var(--mp-text); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; padding: 28px 20px 60px; }
+    .tnum { font-variant-numeric: tabular-nums; }
+    .topbar { max-width: 900px; margin: 0 auto 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .topbar h1 { font-size: 20px; font-weight: 700; }
+    .topbar p { font-size: 13px; color: var(--mp-text-3); margin-top: 4px; }
+    .theme-btn { border: 1px solid var(--mp-card-border); background: var(--mp-card); color: var(--mp-text); padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .stage { max-width: 900px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(375px, 1fr)); gap: 28px; justify-items: center; }
+    .phone-wrap { width: 390px; }
+    .phone-label { font-size: 12px; font-weight: 600; color: var(--mp-text-3); margin-bottom: 10px; text-align: center; }
+    .phone { width: 390px; height: 800px; border-radius: 40px; overflow: hidden; background: var(--mp-bg); border: 1px solid var(--mp-card-border); box-shadow: var(--shadow); display: flex; flex-direction: column; position: relative; }
+    .nav { height: 52px; padding: 0 18px; display: flex; align-items: center; justify-content: space-between; background: var(--mp-card); border-bottom: 1px solid var(--mp-divider); }
+    .nav-title { font-size: 16px; font-weight: 700; }
+    .nav-pill { font-size: 11px; font-weight: 600; color: var(--mp-brand); background: var(--mp-brand-soft); padding: 4px 10px; border-radius: 999px; }
+    .scroll { flex: 1; overflow-y: auto; padding: 14px 14px 96px; display: flex; flex-direction: column; gap: 12px; }
+    .card { background: var(--mp-card); border: 1px solid var(--mp-card-border); border-radius: 18px; padding: 14px; }
+    .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .card-title { font-size: 14px; font-weight: 700; }
+    .card-sub { font-size: 11px; color: var(--mp-text-3); }
+    .dim-list { display: flex; flex-direction: column; gap: 8px; }
+    .dim-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 12px; background: var(--mp-well); cursor: pointer; }
+    .dim-name { font-size: 13px; font-weight: 600; }
+    .dim-desc { font-size: 11px; color: var(--mp-text-3); margin-top: 2px; }
+    .toggle { width: 40px; height: 22px; border-radius: 999px; background: #94A3B8; position: relative; transition: 0.2s; flex-shrink: 0; }
+    .toggle.on { background: var(--mp-brand); }
+    .toggle::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #FFF; transition: 0.2s; }
+    .toggle.on::after { left: 20px; }
+    .report-table { display: flex; flex-direction: column; gap: 8px; }
+    .rep-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; padding: 9px 10px; border-radius: 10px; background: var(--mp-well); }
+    .rep-lbl { color: var(--mp-text-3); }
+    .rep-val { font-weight: 700; }
+    .ok-tag { color: var(--mp-ok); background: var(--mp-ok-soft); padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .dock { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 14px 18px; background: var(--mp-bar); border-top: 1px solid var(--mp-divider); display: flex; gap: 8px; }
+    .cta { flex: 1; height: 44px; border: none; border-radius: 13px; color: #FFF; font-size: 14px; font-weight: 700; background: linear-gradient(135deg, #165DFF, #3B82F6); cursor: pointer; }
+    .btn-ghost { height: 44px; padding: 0 14px; border-radius: 13px; border: 1px solid var(--mp-divider); background: var(--mp-well); color: var(--mp-text); font-size: 13px; font-weight: 600; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div>
+      <h1>v1.5.0 高保真 UI 稿 02 · 五维二创优化工作台</h1>
+      <p>单次 FFmpeg 极速处理 5 大视频指纹维度，输出处理前后对比体检报告</p>
+    </div>
+    <button class="theme-btn" onclick="document.body.classList.toggle('dark')">切换日间 / 夜间模式</button>
+  </div>
+
+  <div class="stage">
+    <div class="phone-wrap">
+      <div class="phone-label">五维参数配置（单 Pass 极速处理）</div>
+      <div class="phone">
+        <div class="nav">
+          <span class="nav-title">五维二创优化</span>
+          <span class="nav-pill tnum" id="dimCount">已启用 4 / 5 维</span>
+        </div>
+        <div class="scroll">
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">优化维度开关</span>
+              <span class="card-sub">肉眼近乎无感，指纹全更新</span>
+            </div>
+            <div class="dim-list">
+              <div class="dim-row" onclick="toggleDim(this)">
+                <div><div class="dim-name">1. 剥离原片元数据</div><div class="dim-desc">清除编码器、设备及原平台时间标签</div></div>
+                <div class="toggle on"></div>
+              </div>
+              <div class="dim-row" onclick="toggleDim(this)">
+                <div><div class="dim-name">2. 边缘微裁剪 + 缩放</div><div class="dim-desc">裁掉 3% 四周黑边并重构画面像素</div></div>
+                <div class="toggle on"></div>
+              </div>
+              <div class="dim-row" onclick="toggleDim(this)">
+                <div><div class="dim-name">3. 轻度色彩与明暗微扰</div><div class="dim-desc">亮度/对比度/饱和度 +3% 提亮通透</div></div>
+                <div class="toggle on"></div>
+              </div>
+              <div class="dim-row" onclick="toggleDim(this)">
+                <div><div class="dim-name">4. 1.03x 自然微变速</div><div class="dim-desc">音画同步微提速，不变调不卡顿</div></div>
+                <div class="toggle on"></div>
+              </div>
+              <div class="dim-row" onclick="toggleDim(this)">
+                <div><div class="dim-name">5. 水平镜像翻转（可选）</div><div class="dim-desc">无文字画面建议开启，口播含字请关闭</div></div>
+                <div class="toggle"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="dock">
+          <button class="cta">一键执行五维优化</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="phone-wrap">
+      <div class="phone-label">完成态 · 处理前后对比体检报告</div>
+      <div class="phone">
+        <div class="nav">
+          <span class="nav-title">二创优化体检单</span>
+          <span class="ok-tag">4 项已完成</span>
+        </div>
+        <div class="scroll">
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">指纹与参数对比报告</span>
+              <span class="card-sub tnum">耗时 4.2s</span>
+            </div>
+            <div class="report-table tnum">
+              <div class="rep-row"><span class="rep-lbl">文件 MD5 指纹</span><span class="rep-val" style="color:var(--mp-ok)">a91f... → 7c83...（已重置）</span></div>
+              <div class="rep-row"><span class="rep-lbl">封装元数据</span><span class="rep-val">已抹除原平台编码签名</span></div>
+              <div class="rep-row"><span class="rep-lbl">像素与裁剪</span><span class="rep-val">1080×1920（内裁 3% 重构）</span></div>
+              <div class="rep-row"><span class="rep-lbl">节奏与音轨</span><span class="rep-val">1.03x（18.4s → 17.8s）</span></div>
+              <div class="rep-row"><span class="rep-lbl">输出体积</span><span class="rep-val">8.1 MB → 7.4 MB</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="dock">
+          <button class="btn-ghost">复制下载直链</button>
+          <button class="cta">保存优化后视频到相册</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    function toggleDim(row){
+      row.querySelector('.toggle').classList.toggle('on');
+      const n = document.querySelectorAll('.toggle.on').length;
+      document.getElementById('dimCount').textContent = `已启用 ${n} / 5 维`;
+    }
+  </script>
+</body>
+</html>

@@ -1,5 +1,20 @@
 const api = require('../../../config/api');
 const storage = require('../../../utils/safe-storage');
+const { track, trackFail } = require('../../../utils/track');
+
+const BRIEF_CITIES = [
+  { name: '上海', lat: 31.2304, lng: 121.4737 },
+  { name: '北京', lat: 39.9042, lng: 116.4074 },
+  { name: '广州', lat: 23.1291, lng: 113.2644 },
+  { name: '深圳', lat: 22.5431, lng: 114.0579 },
+  { name: '杭州', lat: 30.2741, lng: 120.1551 },
+  { name: '成都', lat: 30.5728, lng: 104.0668 },
+  { name: '武汉', lat: 30.5928, lng: 114.3055 },
+  { name: '南京', lat: 32.0603, lng: 118.7969 },
+  { name: '西安', lat: 34.3416, lng: 108.9398 },
+  { name: '重庆', lat: 29.5630, lng: 106.5516 }
+];
+const CITY_IDX_KEY = 'briefCityIdx_v15';
 
 function formatTodayLine() {
   const d = new Date();
@@ -17,6 +32,8 @@ function getNextCountdown() {
 Page({
   data: {
     dateLine: formatTodayLine(),
+    cityNames: BRIEF_CITIES.map((c) => c.name),
+    cityIndex: 0,
     oil: { prov: '上海', p92: '--', sub: '正在获取实时油价…' },
     gold: { price: '--', pct: '行情', sub: '正在获取实时金价…' },
     sunset: { score: '--', grade: '观测', sub: '正在计算云量模型…' },
@@ -27,32 +44,44 @@ Page({
   },
 
   onLoad() {
+    const savedIdx = Number(storage.get(CITY_IDX_KEY, 0)) || 0;
+    const cityIndex = savedIdx >= 0 && savedIdx < BRIEF_CITIES.length ? savedIdx : 0;
     this.setData({
+      cityIndex,
       subOil: !!storage.get('briefSubOil', false),
       subSunset: !!storage.get('briefSubSunset', false)
     });
+    track('daily_view', { tool: 'brief' });
     this.fetchAll();
   },
 
+  onCityChange(e) {
+    const cityIndex = Number(e.detail.value) || 0;
+    storage.set(CITY_IDX_KEY, cityIndex);
+    this.setData({ cityIndex }, () => this.fetchAll());
+  },
+
   fetchAll() {
+    const city = BRIEF_CITIES[this.data.cityIndex] || BRIEF_CITIES[0];
     // 1. 油价
     wx.request({
       url: api.dailyOilApi,
       timeout: 8000,
       success: (res) => {
         const list = res.data?.data?.provinces || res.data?.provinces || [];
-        const target = list.find((p) => (p.prov || '').includes('上海')) || list[0];
+        const target = list.find((p) => (p.prov || '').includes(city.name)) || list[0];
         if (target) {
           const p92 = Number(target.p92 || target.p92Text || 0);
           this.setData({
             oil: {
-              prov: target.prov || '全国',
+              prov: target.prov || city.name,
               p92: p92 ? p92.toFixed(2) : '--',
               sub: p92 ? `50L 加满约 ¥${(p92 * 50).toFixed(0)}` : '点击查看 31 省油价'
             }
           });
         }
-      }
+      },
+      fail: (err) => trackFail('tool_fail', 'brief_oil', err)
     });
 
     // 2. 金价
@@ -71,14 +100,19 @@ Page({
             }
           });
         }
-      }
+      },
+      fail: (err) => trackFail('tool_fail', 'brief_gold', err)
     });
 
-    // 3. 晚霞指数（默认上海坐标）
+    // 3. 晚霞指数（按所选城市坐标）
     wx.request({
-      url: `${api.dailySunsetApi}?lat=31.2304&lng=121.4737&mode=sunset&day=today`,
+      url: `${api.dailySunsetApi}?lat=${city.lat}&lng=${city.lng}&mode=sunset&day=today`,
       timeout: 8000,
       success: (res) => {
+        if (res.statusCode !== 200) {
+          trackFail('tool_fail', 'brief_sunset', `HTTP ${res.statusCode}`);
+          return;
+        }
         const d = res.data?.data || res.data;
         if (d && d.score != null) {
           const win = d.window ? `${d.window.start}-${d.window.end}` : '点击查看云量';
@@ -86,11 +120,12 @@ Page({
             sunset: {
               score: String(d.score),
               grade: d.score >= 75 ? '出片' : '可拍',
-              sub: `黄金窗 ${win}`
+              sub: `${city.name}黄金窗 ${win}`
             }
           });
         }
-      }
+      },
+      fail: (err) => trackFail('tool_fail', 'brief_sunset', err)
     });
   },
 
@@ -197,11 +232,20 @@ Page({
         success: (out) => {
           wx.saveImageToPhotosAlbum({
             filePath: out.tempFilePath,
-            success: () => wx.showToast({ title: '日签海报已存入相册', icon: 'success' }),
-            fail: () => wx.previewImage({ urls: [out.tempFilePath] })
+            success: () => {
+              track('save_ok', { tool: 'brief_poster' });
+              wx.showToast({ title: '日签海报已存入相册', icon: 'success' });
+            },
+            fail: (err) => {
+              trackFail('save_fail', 'brief_poster', err);
+              wx.previewImage({ urls: [out.tempFilePath] });
+            }
           });
         },
-        fail: () => wx.showToast({ title: '导出海报失败', icon: 'none' }),
+        fail: (err) => {
+          trackFail('save_fail', 'brief_poster', err);
+          wx.showToast({ title: '导出海报失败', icon: 'none' });
+        },
         complete: () => this.setData({ generating: false })
       });
     });

@@ -1,0 +1,106 @@
+<view class="page">
+  <scroll-view scroll-y class="scroll with-dock">
+
+    <!-- 顶部说明卡 -->
+    <view class="mp-card head-card">
+      <view class="head-top">
+        <text class="head-title">五维二创优化工作台</text>
+        <text class="head-badge tnum">已开 {{enabledCount}} / 5 维</text>
+      </view>
+      <text class="head-desc">单次 FFmpeg 极速重构视频元数据、边缘像素、色彩曲线与微变速节奏，并生成处理前后对比体检单。</text>
+    </view>
+
+    <!-- 视频来源卡 -->
+    <view class="mp-card sec-card">
+      <view class="sec-head">
+        <text class="sec-title">视频来源</text>
+        <view class="mini-actions">
+          <text class="mini-pill brand" bindtap="chooseLocalVideo">选本地视频</text>
+          <text class="mini-pill" bindtap="pasteUrl">粘贴链接</text>
+        </view>
+      </view>
+
+      <view wx:if="{{localPath}}" class="mp-well local-box">
+        <text class="local-name">已选本地视频：{{localLabel}}</text>
+        <text class="local-clear" bindtap="clearLocal">清除</text>
+      </view>
+      <textarea
+        wx:else
+        class="url-input"
+        value="{{sourceUrl}}"
+        placeholder="粘贴抖音、小红书、快手、B站或 TikTok 链接..."
+        maxlength="1000"
+        auto-height
+        bindinput="onUrlInput"
+      ></textarea>
+    </view>
+
+    <!-- 五维开关 -->
+    <view class="mp-card sec-card">
+      <view class="sec-head">
+        <text class="sec-title">优化维度开关</text>
+        <text class="sec-sub">肉眼近乎无感，指纹全更新</text>
+      </view>
+
+      <view class="dim-list">
+        <view class="mp-well dim-row" wx:for="{{dims}}" wx:key="key" bindtap="toggleDim" data-key="{{item.key}}">
+          <view class="dim-copy">
+            <text class="dim-name">{{item.name}}</text>
+            <text class="dim-desc">{{item.desc}}</text>
+          </view>
+          <switch checked="{{form[item.key]}}" color="#165DFF" catchtap="noop" bindchange="onDimSwitch" data-key="{{item.key}}" />
+        </view>
+      </view>
+    </view>
+
+    <!-- 进行中 / 错误 -->
+    <view wx:if="{{running}}" class="mp-card state-card tnum">
+      <text class="state-title">正在执行单 Pass 五维重构（{{elapsed}}s）…</text>
+      <text class="state-sub">一次编码同时完成 5 项指纹优化，不多次损画质</text>
+    </view>
+    <view wx:if="{{error}}" class="mp-card err-card">
+      <text class="err-text">{{error}}</text>
+    </view>
+
+    <!-- 体检报告 -->
+    <view wx:if="{{result}}" class="mp-card res-card">
+      <view class="sec-head">
+        <text class="sec-title">二创优化体检单</text>
+        <text class="ok-badge tnum">耗时 {{result.elapsedSec}}s</text>
+      </view>
+
+      <view class="rep-list tnum">
+        <view class="mp-well rep-row">
+          <text class="rep-lbl">文件 MD5 指纹</text>
+          <text class="rep-val ok">{{result.orig_md5}} → {{result.new_md5}}（已重置）</text>
+        </view>
+        <view class="mp-well rep-row">
+          <text class="rep-lbl">分辨率</text>
+          <text class="rep-val">{{result.width}} × {{result.height}}</text>
+        </view>
+        <view class="mp-well rep-row">
+          <text class="rep-lbl">视频时长</text>
+          <text class="rep-val">{{result.orig_duration}}s → {{result.new_duration}}s</text>
+        </view>
+        <view class="mp-well rep-row">
+          <text class="rep-lbl">文件体积</text>
+          <text class="rep-val">{{result.origSizeText}} → {{result.sizeText}}</text>
+        </view>
+        <view class="mp-well rep-row">
+          <text class="rep-lbl">已生效维度</text>
+          <text class="rep-val">{{result.appliedText}}</text>
+        </view>
+      </view>
+
+      <view class="res-ops">
+        <view class="res-btn" hover-class="press" bindtap="copyResultLink">复制下载直链</view>
+      </view>
+    </view>
+
+  </scroll-view>
+
+  <view class="mp-dock">
+    <button wx:if="{{result}}" class="mp-btn-primary dock-btn" hover-class="press" bindtap="saveResult">保存优化后视频到相册</button>
+    <button wx:else class="mp-btn-primary dock-btn" loading="{{running}}" disabled="{{running}}" hover-class="press" bindtap="startRun">一键执行五维优化</button>
+  </view>
+</view>

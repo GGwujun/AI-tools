@@ -1,8 +1,15 @@
 <view class="page">
   <scroll-view scroll-y class="scroll with-dock">
-    <view class="brief-head">
-      <text class="brief-date">{{dateLine}}</text>
-      <text class="brief-greet">早安，今日精选 4 项动态</text>
+    <view class="brief-head" style="display:flex;align-items:flex-end;justify-content:space-between;gap:16rpx;">
+      <view>
+        <text class="brief-date">{{dateLine}}</text>
+        <text class="brief-greet">早安，今日精选 4 项动态</text>
+      </view>
+      <picker mode="selector" range="{{cityNames}}" value="{{cityIndex}}" bindchange="onCityChange">
+        <view style="padding:10rpx 20rpx;border-radius:999rpx;background:var(--mp-card);border:1rpx solid var(--mp-card-border);font-size:24rpx;font-weight:600;color:var(--mp-brand);">
+          {{cityNames[cityIndex]}} ▾
+        </view>
+      </picker>
     </view>
 
     <!-- 2x2 早报核心指标格 -->

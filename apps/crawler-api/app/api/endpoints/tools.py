@@ -37,7 +37,7 @@ CDN_PATTERNS = [
     'ixigua.com', 'huoshanvod.com', 'vlabvod.com', '365yg.com',
     'sinaimg.cn', 'weibocdn.com', 'alicdn.com', 'bdstatic.com',
     'bcebos.com', 'izuiyou.com', 'smtcdns.com', 'cibntv.net',
-    'qpic.cn', 'qnssl.com', 'myqcloud.com',
+    'qpic.cn', 'qnssl.com', 'myqcloud.com', 'wtf.dsx-family.site',
 ]
 
 # 资源限制
@@ -1454,3 +1454,279 @@ async def tools_qrcode_post(body: QrcodeBody, request: Request):
     with open(os.path.join(TOOLS_DIR, name), 'wb') as fp:
         fp.write(png)
     return {'code': 200, 'message': 'ok', 'data': {'url': f'/api/tools/file/{name}'}}
+
+
+# ---------------------------------------------------------------------------
+# v1.5.0 新增工作台 1：一键分镜拉片图 (POST /api/tools/storyboard)
+# ---------------------------------------------------------------------------
+
+def _file_md5(path: str) -> str:
+    h = hashlib.md5()
+    with open(path, 'rb') as f:
+        for chunk in iter(lambda: f.read(65536), b''):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+async def _acquire_video_from_request(request: Request):
+    """兼容 JSON({url, direct, ...}) 与 multipart(file, params) 两种入参，返回 (src_path, params_dict)。"""
+    content_type = (request.headers.get('content-type') or '').lower()
+    os.makedirs(TOOLS_DIR, exist_ok=True)
+    if _cleanup_outputs() > MAX_DIR_BYTES:
+        raise HTTPException(status_code=503, detail='服务器繁忙，请稍后再试')
+
+    if content_type.startswith('application/json'):
+        try:
+            body = await request.json()
+        except Exception:
+            raise HTTPException(status_code=400, detail='请求体不是合法 JSON')
+        url = str(body.get('url') or '').strip()
+        if not url:
+            raise HTTPException(status_code=400, detail='缺少视频链接')
+        direct = bool(body.get('direct', False))
+        src_path = _out_path('_src', 'mp4')
+        direct_url, headers = await _resolve_direct_url(url, direct)
+        await _download_source(direct_url, headers, src_path)
+        return src_path, body
+
+    form = await request.form()
+    up = form.get('file')
+    if up is None or not hasattr(up, 'read'):
+        raise HTTPException(status_code=400, detail='请上传视频文件')
+    try:
+        parsed_params = json.loads(form.get('params')) if form.get('params') else {}
+        if not isinstance(parsed_params, dict):
+            parsed_params = {}
+    except Exception:
+        raise HTTPException(status_code=400, detail='params 不是合法 JSON')
+
+    ext = os.path.splitext(getattr(up, 'filename', '') or '')[1].lstrip('.').lower()
+    if ext not in ('mp4', 'mov', 'webm', 'm4v'):
+        ext = 'mp4'
+    src_path = _out_path('_up', ext)
+    total = 0
+    try:
+        async with aiofiles.open(src_path, 'wb') as out:
+            while True:
+                chunk = await up.read(65536)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > MAX_UPLOAD_VIDEO_BYTES:
+                    raise HTTPException(status_code=413, detail='本地上传视频不能超过 50MB')
+                await out.write(chunk)
+    except Exception:
+        _quiet_remove(src_path)
+        raise
+    return src_path, parsed_params
+
+
+def _fmt_sec(sec: float) -> str:
+    s = max(0, int(round(sec)))
+    return f'{s // 60:02d}:{s % 60:02d}'
+
+
+@router.post('/storyboard', summary='v1.5.0 一键分镜拉片图（6/9 格带时间码长图）')
+async def tools_storyboard(request: Request):
+    src_path, params = await _acquire_video_from_request(request)
+    frame_paths = []
+    try:
+        meta = await _probe(src_path)
+        if not meta['has_video'] or meta['duration'] <= 0:
+            raise HTTPException(status_code=400, detail='无法读取视频画面或时长')
+        if meta['duration'] > MAX_ASSESS_SECONDS:
+            raise HTTPException(status_code=400, detail=f'最长支持 {MAX_ASSESS_SECONDS // 60} 分钟内的视频')
+
+        grid = 9 if int(params.get('grid') or 6) == 9 else 6
+        mode = params.get('mode') if params.get('mode') in ('dense15', 'uniform') else 'dense15'
+        show_header = bool(params.get('show_header', True))
+        show_notes = bool(params.get('show_notes', True))
+        title_raw = str(params.get('title') or '').strip()[:24]
+        if title_raw:
+            await wx_sec.ensure_text_ok(request, title_raw)
+
+        dur = meta['duration']
+        span = min(dur, 15.0) if (mode == 'dense15' and dur > 4.0) else dur
+        # 避开最末尾 0.2s 黑帧
+        max_t = max(0.2, span - 0.2)
+        timestamps = [round((max_t * i) / max(1, grid - 1), 2) for i in range(grid)]
+
+        font = _find_font().replace('\\', '/').replace(':', '\\:')
+        cell_w = 360
+        cell_h = 480 if meta['height'] >= meta['width'] else 240
+
+        async with _semaphore:
+            for idx, ts in enumerate(timestamps):
+                fp = _out_path('sb_f', 'jpg', idx)
+                frame_paths.append(fp)
+                ts_label = _escape_drawtext(_fmt_sec(ts))
+                vf = (
+                    f'scale={cell_w}:{cell_h}:force_original_aspect_ratio=increase,'
+                    f'crop={cell_w}:{cell_h},setsar=1,'
+                    f"drawbox=x=10:y=10:w=74:h=28:color=black@0.65:t=fill,"
+                    f"drawtext=fontfile='{font}':text='{ts_label}':x=18:y=15:fontsize=18:fontcolor=0xFDE047"
+                )
+                await _run_ffmpeg(FFMPEG_BASE + ['-ss', str(ts), '-i', src_path, '-frames:v', '1', '-vf', vf, '-q:v', '2', fp], timeout=60)
+
+            rows = 3 if grid == 9 else 2
+            cols = 3
+            gap = 12
+            pad_x = 24
+            head_h = 64 if show_header else 20
+            foot_h = 54 if show_notes else 20
+            canvas_w = pad_x * 2 + cols * cell_w + (cols - 1) * gap
+            canvas_h = head_h + rows * cell_h + (rows - 1) * gap + foot_h
+
+            inputs = []
+            for fp in frame_paths:
+                inputs += ['-i', fp]
+
+            fc_parts = [f'color=c=0x0F172A:s={canvas_w}x{canvas_h}[bg0]']
+            cur = '[bg0]'
+            for idx in range(grid):
+                r = idx // cols
+                c = idx % cols
+                ox = pad_x + c * (cell_w + gap)
+                oy = head_h + r * (cell_h + gap)
+                nxt = f'[b{idx}]'
+                fc_parts.append(f'{cur}[{idx}:v]overlay=x={ox}:y={oy}{nxt}')
+                cur = nxt
+
+            if show_header:
+                header_text = _escape_drawtext(title_raw or '分镜拉片拆解')
+                dur_text = _escape_drawtext(f'{dur:.1f}s · {grid}格')
+                fc_parts.append(
+                    f"{cur}drawtext=fontfile='{font}':text='{header_text}':x={pad_x}:y=20:fontsize=26:fontcolor=white[h1];"
+                    f"[h1]drawtext=fontfile='{font}':text='{dur_text}':x=w-text_w-{pad_x}:y=24:fontsize=20:fontcolor=0x94A3B8[h2]"
+                )
+                cur = '[h2]'
+
+            if show_notes:
+                note_y = canvas_h - 34
+                note_text = _escape_drawtext('拍摄节奏备注：________________________________________')
+                brand_text = _escape_drawtext('无水印助手')
+                fc_parts.append(
+                    f"{cur}drawtext=fontfile='{font}':text='{note_text}':x={pad_x}:y={note_y}:fontsize=18:fontcolor=0xCBD5E1[f1];"
+                    f"[f1]drawtext=fontfile='{font}':text='{brand_text}':x=w-text_w-{pad_x}:y={note_y}:fontsize=18:fontcolor=0x60A5FA[out]"
+                )
+                cur = '[out]'
+            else:
+                fc_parts.append(f'{cur}null[out]')
+                cur = '[out]'
+
+            out_path = _out_path('storyboard', 'jpg')
+            args = FFMPEG_BASE + inputs + [
+                '-filter_complex', ';'.join(fc_parts),
+                '-map', '[out]', '-frames:v', '1', '-q:v', '2', out_path
+            ]
+            await _run_ffmpeg(args, timeout=120)
+
+        return {
+            'code': 200,
+            'message': 'ok',
+            'data': _file_result('storyboard', out_path, {
+                'frames': grid,
+                'mode': mode,
+                'duration': round(dur, 1),
+                'timestamps': [_fmt_sec(t) for t in timestamps],
+            }),
+        }
+    finally:
+        _quiet_remove(src_path)
+        for fp in frame_paths:
+            _quiet_remove(fp)
+
+
+# ---------------------------------------------------------------------------
+# v1.5.0 新增工作台 2：五维二创优化工作台 (POST /api/tools/dedup)
+# ---------------------------------------------------------------------------
+
+@router.post('/dedup', summary='v1.5.0 五维二创优化工作台（单Pass清洗 + 体检报告）')
+async def tools_dedup(request: Request):
+    t0 = time.time()
+    src_path, params = await _acquire_video_from_request(request)
+    try:
+        meta = await _probe(src_path)
+        if not meta['has_video'] or meta['duration'] <= 0:
+            raise HTTPException(status_code=400, detail='无法读取视频画面，请确认链接或文件有效')
+        if meta['duration'] > MAX_ASSESS_SECONDS:
+            raise HTTPException(status_code=400, detail=f'最长支持 {MAX_ASSESS_SECONDS // 60} 分钟内的视频')
+
+        strip_meta = bool(params.get('strip_meta', True))
+        micro_crop = bool(params.get('micro_crop', True))
+        color_shift = bool(params.get('color_shift', True))
+        micro_speed = bool(params.get('micro_speed', True))
+        mirror = bool(params.get('mirror', False))
+
+        if not any((strip_meta, micro_crop, color_shift, micro_speed, mirror)):
+            raise HTTPException(status_code=400, detail='请至少启用 1 项优化维度')
+
+        orig_size = os.path.getsize(src_path)
+        orig_md5 = _file_md5(src_path)
+
+        vfs = []
+        afs = []
+        applied = []
+
+        if mirror:
+            vfs.append('hflip')
+            applied.append('水平镜像翻转')
+
+        if micro_crop:
+            # 裁剪掉 3% 边缘并按偶数宽高重构像素，肉眼几乎无感
+            vfs.append('crop=trunc(iw*0.97/2)*2:trunc(ih*0.97/2)*2:(iw-ow)/2:(ih-oh)/2')
+            applied.append('边缘微裁剪 3%')
+
+        if color_shift:
+            vfs.append('eq=brightness=0.02:contrast=1.03:saturation=1.04')
+            applied.append('轻度色彩微扰')
+
+        if micro_speed:
+            vfs.append('setpts=PTS/1.03')
+            if meta['has_audio']:
+                afs.append('atempo=1.03')
+            applied.append('1.03x 自然微变速')
+
+        if not vfs:
+            vfs.append('scale=trunc(iw/2)*2:trunc(ih/2)*2')
+
+        out_path = _out_path('dedup', 'mp4')
+        args = FFMPEG_BASE + ['-i', src_path]
+        if strip_meta:
+            args += ['-map_metadata', '-1', '-metadata', f'comment=dj_{secrets.token_hex(4)}']
+            applied.insert(0, '抹除原片元数据')
+
+        args += ['-vf', ','.join(vfs)]
+        if meta['has_audio']:
+            if afs:
+                args += ['-af', ','.join(afs)]
+            args += ['-c:a', 'aac', '-b:a', '128k']
+        else:
+            args += ['-an']
+
+        args += ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out_path]
+
+        async with _semaphore:
+            await _run_ffmpeg(args, timeout=FFMPEG_TIMEOUT)
+
+        new_meta = await _probe(out_path)
+        new_md5 = _file_md5(out_path)
+        elapsed_ms = int((time.time() - t0) * 1000)
+
+        return {
+            'code': 200,
+            'message': 'ok',
+            'data': _file_result('dedup', out_path, {
+                'orig_size': orig_size,
+                'orig_md5': orig_md5[:12],
+                'new_md5': new_md5[:12],
+                'orig_duration': round(meta['duration'], 1),
+                'new_duration': round(new_meta['duration'], 1),
+                'width': new_meta['width'] or meta['width'],
+                'height': new_meta['height'] or meta['height'],
+                'applied': applied,
+                'elapsed_ms': elapsed_ms,
+            }),
+        }
+    finally:
+        _quiet_remove(src_path)

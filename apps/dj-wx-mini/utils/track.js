@@ -1,8 +1,8 @@
 // 轻量埋点：匿名事件上报（fire-and-forget，失败静默，不影响业务）
 // 事件白名单与后端 track.py ALLOWED_EVENTS 对齐：
-//   parse_ok / parse_fail / tool_use / tool_fail / draft_done / ai_tool_use /
-//   sec_blocked / js_error
-// parse_fail 额外带 reason（失败短码）与 route（线路名），后端按平台×原因聚合。
+//   parse_ok / parse_fail / tool_use / tool_fail / save_ok / save_fail /
+//   page_view / ad_watch / share_invite / daily_view / draft_done /
+//   ai_tool_use / sec_blocked / js_error
 const api = require('../config/api');
 
 const ERROR_THROTTLE_MS = 10 * 1000;  // 同一条错误 10s 内只报一次
@@ -24,7 +24,7 @@ function track(event, extra) {
       platform: (extra && extra.platform) || '',
       reason: (extra && extra.reason) || '',
       route: (extra && extra.route) || '',
-      msg: (extra && extra.msg) || '',
+      msg: (extra && extra.msg) ? String(extra.msg).slice(0, 200) : '',
       ok: extra ? extra.ok !== false : true
     };
     wx.request({
@@ -46,6 +46,44 @@ function track(event, extra) {
 }
 
 /**
+ * 运营页面访问埋点（带简单会话去重，避免频繁切回重复刷）
+ */
+const viewedPages = {};
+function trackPageView(page) {
+  if (!page) return;
+  const now = Date.now();
+  if (viewedPages[page] && now - viewedPages[page] < 30000) return;
+  viewedPages[page] = now;
+  track('page_view', { tool: page, ok: true });
+}
+
+/**
+ * 结构化错误详情上报：自动提取 errMsg / statusCode / detail，避免吞掉具体报错
+ */
+function classifyClientError(errOrMsg) {
+  const s = String((errOrMsg && (errOrMsg.errMsg || errOrMsg.message)) || errOrMsg || '');
+  if (/domain list|not in domain/i.test(s)) return 'domain_blocked';
+  if (/timeout/i.test(s)) return 'timeout';
+  if (/auth|permission|deny|scope/i.test(s)) return 'auth_denied';
+  if (/413|too large|超过/i.test(s)) return 'too_large';
+  if (/422|400/i.test(s)) return 'bad_request';
+  if (/500|502|503|504/i.test(s)) return 'server_5xx';
+  if (/fail|network|err/i.test(s)) return 'network';
+  return 'client_error';
+}
+
+function trackFail(event, tool, errOrMsg, extra) {
+  const rawMsg = (errOrMsg && (errOrMsg.errMsg || errOrMsg.message)) || String(errOrMsg || 'unknown');
+  const reason = (extra && extra.reason) || classifyClientError(rawMsg);
+  track(event, Object.assign({}, extra || {}, {
+    tool: tool || '',
+    reason,
+    msg: rawMsg.slice(0, 200),
+    ok: false
+  }));
+}
+
+/**
  * 前端全局错误上报（app.js onError / onUnhandledRejection / onPageNotFound）
  * 自带节流：同文本 10s 去重 + 会话总量封顶。
  */
@@ -61,4 +99,9 @@ function trackError(message) {
   track('js_error', { msg, ok: false });
 }
 
-module.exports = { track, trackError };
+module.exports = {
+  track,
+  trackPageView,
+  trackFail,
+  trackError
+};

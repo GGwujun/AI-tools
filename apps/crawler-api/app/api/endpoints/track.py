@@ -24,7 +24,12 @@ TZ8 = timezone(timedelta(hours=8))
 
 ALLOWED_EVENTS = {
     'parse_ok', 'parse_fail',          # 视频解析成功/失败（home/batch/video 共用 parse-runner）
-    'tool_use', 'tool_fail',           # ffmpeg 视频小工具（video-tool/image-tool）
+    'tool_use', 'tool_fail',           # ffmpeg/本地小工具成功/失败
+    'save_ok', 'save_fail',            # 保存视频/图片/海报到相册成功/失败
+    'page_view',                       # 核心页面/Tab 访问漏斗
+    'ad_watch',                        # 激励视频观看与拉取情况
+    'share_invite',                    # 邀请/分享裂变行为
+    'daily_view',                      # 今日数据子页面浏览
     'draft_done',                      # 一键出稿完成（AI 已下架，事件保留）
     'ai_tool_use',                     # AI 文案工具族生成成功（AI 已下架，事件保留）
     'sec_blocked',                     # 内容安全检测拦截（msgSecCheck/mediaCheckAsync）
@@ -137,6 +142,10 @@ async def track_summary():
     # 近 7 天解析成功率：按平台/线路拆开，失败再按 reason 归因
     parse_by_platform: dict = defaultdict(lambda: {'ok': 0, 'fail': 0, 'reasons': defaultdict(int)})
     parse_by_route: dict = defaultdict(lambda: {'ok': 0, 'fail': 0})
+    tool_stats: dict = defaultdict(lambda: {'ok': 0, 'fail': 0, 'reasons': defaultdict(int)})
+    save_stats: dict = {'ok': 0, 'fail': 0, 'reasons': defaultdict(int)}
+    page_views: dict = defaultdict(int)
+    recent_errors: list = []
     days_ago_limit = (datetime.now(TZ8) - timedelta(days=7)).date()
 
     def _feed(path):
@@ -162,17 +171,44 @@ async def track_summary():
                     continue
                 by_day[day][event] += 1
 
-                if event not in ('parse_ok', 'parse_fail'):
-                    continue
-                platform = rec.get('platform') or 'unknown'
-                route = rec.get('route') or 'unknown'
-                if event == 'parse_ok':
-                    parse_by_platform[platform]['ok'] += 1
-                    parse_by_route[route]['ok'] += 1
-                else:
-                    parse_by_platform[platform]['fail'] += 1
-                    parse_by_platform[platform]['reasons'][rec.get('reason') or 'unknown'] += 1
-                    parse_by_route[route]['fail'] += 1
+                if rec.get('msg') and (rec.get('ok') is False or event in ('js_error', 'tool_fail', 'save_fail', 'parse_fail')):
+                    recent_errors.append({
+                        'ts': rec.get('ts', ''),
+                        'event': event,
+                        'tool': rec.get('tool', ''),
+                        'platform': rec.get('platform', ''),
+                        'reason': rec.get('reason', ''),
+                        'msg': rec.get('msg', ''),
+                    })
+                    if len(recent_errors) > 30:
+                        recent_errors.pop(0)
+
+                if event in ('parse_ok', 'parse_fail'):
+                    platform = rec.get('platform') or 'unknown'
+                    route = rec.get('route') or 'unknown'
+                    if event == 'parse_ok':
+                        parse_by_platform[platform]['ok'] += 1
+                        parse_by_route[route]['ok'] += 1
+                    else:
+                        parse_by_platform[platform]['fail'] += 1
+                        parse_by_platform[platform]['reasons'][rec.get('reason') or 'unknown'] += 1
+                        parse_by_route[route]['fail'] += 1
+                elif event in ('tool_use', 'tool_fail'):
+                    tname = rec.get('tool') or 'unknown'
+                    if event == 'tool_use':
+                        tool_stats[tname]['ok'] += 1
+                    else:
+                        tool_stats[tname]['fail'] += 1
+                        tool_stats[tname]['reasons'][rec.get('reason') or 'unknown'] += 1
+                elif event in ('save_ok', 'save_fail'):
+                    if event == 'save_ok':
+                        save_stats['ok'] += 1
+                    else:
+                        save_stats['fail'] += 1
+                        save_stats['reasons'][rec.get('reason') or 'unknown'] += 1
+                elif event == 'page_view':
+                    pname = rec.get('tool') or 'unknown'
+                    page_views[pname] += 1
 
     _feed(TRACK_FILE)
     _feed(TRACK_FILE_OLD)
@@ -190,6 +226,10 @@ async def track_summary():
         'window_days': 7,
         'parse_by_platform': {k: _with_rate(v) for k, v in parse_by_platform.items()},
         'parse_by_route': {k: _with_rate(v) for k, v in parse_by_route.items()},
+        'tool_stats': {k: _with_rate(v) for k, v in tool_stats.items()},
+        'save_stats': _with_rate(save_stats),
+        'page_views': dict(page_views),
+        'recent_errors': recent_errors[-20:],
     }
     _summary_cache['at'] = now
     _summary_cache['data'] = data

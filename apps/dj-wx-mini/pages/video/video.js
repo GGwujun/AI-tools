@@ -2,6 +2,7 @@
 const adQuota = require('../../utils/ad-quota');
 const { inferPlatformLabelFromUrl, detectPlatform } = require('../../utils/parse-link');
 const { parseVideo, inferFailureReason } = require('../../utils/parse-runner');
+const { track, trackFail } = require('../../utils/track');
 const api = require('../../config/api');
 
 function formatDateTime(dateString) {
@@ -392,10 +393,11 @@ Page({
           { id: 'image_compress', name: '图片压缩', page: 'image-tool' }
         ]
       : [
+          { id: 'storyboard', name: '分镜拉片图', page: 'storyboard' },
+          { id: 'dedup', name: '五维二创优化', page: 'dedup' },
           { id: 'extract_audio', name: '提取音频', page: 'video-tool' },
           { id: 'compress', name: '视频压缩', page: 'video-tool' },
           { id: 'clip', name: '裁剪片段', page: 'video-tool' },
-          { id: 'frames', name: '分镜抽帧', page: 'video-tool' },
           { id: 'gif', name: '转 GIF', page: 'video-tool' },
           { id: 'screenshot', name: '高清截图', page: 'video-tool' }
         ];
@@ -480,6 +482,13 @@ Page({
     const sourceUrl = resultData.videourl || resultData.pics?.[0] || '';
     if (!sourceUrl) {
       wx.showToast({ title: '缺少来源链接', icon: 'none' });
+      return;
+    }
+    if (targetPage === 'storyboard' || targetPage === 'dedup') {
+      const targetRoute = targetPage === 'storyboard' ? '/pages/tools/storyboard' : '/pages/tools/dedup';
+      wx.navigateTo({
+        url: `${targetRoute}?url=${encodeURIComponent(sourceUrl)}&title=${encodeURIComponent((resultData.title || '').slice(0, 24))}`
+      });
       return;
     }
 
@@ -694,9 +703,11 @@ Page({
       wx.saveImageToPhotosAlbum({
         filePath: url,
         success: () => {
+          track('save_ok', { tool: 'video_image' });
           wx.showToast({ title: successTitle, icon: 'success' });
         },
-        fail: () => {
+        fail: (err) => {
+          trackFail('save_fail', 'video_image', err);
           wx.showToast({ title: '保存失败', icon: 'none' });
         }
       });
@@ -712,6 +723,7 @@ Page({
       success: (res) => {
         if (res.statusCode !== 200) {
           wx.hideLoading();
+          trackFail('save_fail', 'video_image', `download status ${res.statusCode}`);
           wx.showToast({ title: '下载图片失败', icon: 'none' });
           return;
         }
@@ -720,16 +732,19 @@ Page({
           filePath: res.tempFilePath,
           success: () => {
             wx.hideLoading();
+            track('save_ok', { tool: 'video_image' });
             wx.showToast({ title: successTitle, icon: 'success' });
           },
-          fail: () => {
+          fail: (err) => {
             wx.hideLoading();
+            trackFail('save_fail', 'video_image', err);
             wx.showToast({ title: '保存失败', icon: 'none' });
           }
         });
       },
-      fail: () => {
+      fail: (err) => {
         wx.hideLoading();
+        trackFail('save_fail', 'video_image', err);
         wx.showToast({ title: '下载图片失败', icon: 'none' });
       }
     });
@@ -877,11 +892,12 @@ Page({
       // 直接下载
       this.startVideoDownload(downurl);
     } else {
+      if (this._probingSize) return;
+      this._probingSize = true;
       // 先提示用户正在计算视频大小
       wx.showLoading({
         title: '计算视频大小...',
       });
-      console.log("正在获取视频大小");
       const apiUrl = `${api.getVideoSize}?url=${encodeURIComponent(downurl)}`;
       wx.request({
         url: apiUrl,
@@ -891,6 +907,7 @@ Page({
           wx.hideLoading();
 
           if (res.data.error) {
+            trackFail('save_fail', 'video_size', res.data.error);
             wx.showToast({
               title: '获取视频大小失败',
               icon: 'none'
@@ -921,11 +938,15 @@ Page({
         },
         fail: (err) => {
           wx.hideLoading(); // 确保在失败时也隐藏提示框
+          trackFail('save_fail', 'video_size', err);
           wx.showToast({
             title: '获取视频大小失败',
             icon: 'none'
           });
           console.error('获取视频大小失败:', err);
+        },
+        complete: () => {
+          this._probingSize = false;
         }
       });
     }
@@ -948,6 +969,7 @@ Page({
           log?.info?.apply(log, ['视频下载成功', res, url])
           saveVideo(res.tempFilePath);
         } else {
+          trackFail('save_fail', 'video_download', `status ${res.statusCode}`);
           wx.showToast({
             title: '视频下载失败',
             icon: 'none'
@@ -957,6 +979,7 @@ Page({
       },
       fail: (err) => {
         wx.hideLoading(); // 在失败时也确保隐藏加载动画
+        trackFail('save_fail', 'video_download', err);
         wx.showToast({
           title: '下载失败，请点击左侧复制链接打开浏览器下载',
           icon: 'none'
@@ -986,6 +1009,7 @@ Page({
             wx.saveVideoToPhotosAlbum({
               filePath: filePath,
               success: () => {
+                track('save_ok', { tool: 'video_download' });
                 wx.showToast({
                   title: '视频保存成功',
                   icon: 'success'
@@ -993,6 +1017,7 @@ Page({
                 log?.info?.apply(log, ['用户已授权访问相册,保存到相册成功', filePath])
               },
               fail: (err) => {
+                trackFail('save_fail', 'video_album', err);
                 wx.showToast({
                   title: '保存到相册失败',
                   icon: 'none',

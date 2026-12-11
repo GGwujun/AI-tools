@@ -1,6 +1,7 @@
 // 双视频合成：同框（左右/上下）或画中画，后端 ffmpeg filter_complex 处理
 const api = require('../../config/api');
 const storage = require('../../utils/safe-storage');
+const { track, trackFail } = require('../../utils/track');
 
 const TWELVE_HOURS = 12 * 60 * 60 * 1000;
 
@@ -176,9 +177,12 @@ Page({
           result.tip = payload.tip || '';
           result.sizeText = result.size ? formatSize(result.size) : '';
           this.setData({ result });
+          track('tool_use', { tool: 'merge' });
         } else {
           const detail = payload.detail || payload.message || `处理失败（${res.statusCode}）`;
-          this.setData({ error: typeof detail === 'string' ? detail : JSON.stringify(detail) });
+          const msg = typeof detail === 'string' ? detail : JSON.stringify(detail);
+          this.setData({ error: msg });
+          trackFail('tool_fail', 'merge', `HTTP ${res.statusCode}: ${msg}`);
         }
       },
       fail: (err) => {
@@ -186,6 +190,7 @@ Page({
           ? '处理超时，视频可能太大，请稍后重试'
           : '网络异常，请稍后重试';
         this.setData({ error: message });
+        trackFail('tool_fail', 'merge', err);
       },
       complete: () => {
         this.stopElapsed();
@@ -248,10 +253,12 @@ Page({
         wx.saveVideoToPhotosAlbum({
           filePath,
           success: () => {
+            track('save_ok', { tool: 'merge' });
             wx.showToast({ title: '已保存到相册' });
             resolve();
           },
           fail: (err) => {
+            trackFail('save_fail', 'merge', err);
             const denied = /auth|denied/i.test(err.errMsg || '');
             wx.showToast({ title: denied ? '请在设置中开启相册权限' : '保存失败', icon: 'none' });
             resolve();

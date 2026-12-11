@@ -1,4 +1,5 @@
 const storage = require('../../utils/safe-storage');
+const { trackPageView } = require('../../utils/track');
 
 // 工具箱 v2.0：重组为 4 大均衡分类（消除原效率工具单卡孤岛），保留 AI 工具注释待企业主体恢复。
 const TOOL_SECTIONS = [
@@ -7,7 +8,9 @@ const TOOL_SECTIONS = [
     title: '音视频工坊',
     subtitle: '提取、裁剪、压缩、转格式与提词',
     tools: [
-      { key: 'pipeline', name: '一键二创配方', icon: '/images/icons_svg/hot.svg', color: 'blue', desc: '多步 FFmpeg 自动连跑', badge: '上新', kw: '配方 自动化 批处理 二创' },
+      { key: 'storyboard', name: '一键分镜拉片图', icon: '/images/icons_svg/thumbnail.svg', color: 'indigo', desc: '抽帧拼带时间码长图', badge: '上新', kw: '分镜 拉片 拆解 长图' },
+      { key: 'dedup', name: '五维二创优化', icon: '/images/icons_svg/refresh.svg', color: 'green', desc: '元数据与五维指纹重构', badge: '上新', kw: '二创 去重 指纹 元数据 优化' },
+      { key: 'pipeline', name: '一键二创配方', icon: '/images/icons_svg/hot.svg', color: 'blue', desc: '多步 FFmpeg 自动连跑', badge: '配方', kw: '配方 自动化 批处理 二创' },
       { key: 'extract_audio', name: '音频提取', icon: '/images/icons_svg/extract-audio.svg', color: 'indigo', desc: '视频转 MP3 音轨', kw: 'mp3 声音 bgm 音乐' },
       { key: 'compress', name: '视频压缩', icon: '/images/icons_svg/package.svg', color: 'orange', desc: '缩小体积方便发送', kw: '瘦身 变小' },
       { key: 'clip', name: '视频裁剪', icon: '/images/icons_svg/duration.svg', color: 'blue', desc: '精准截取需要片段', kw: '剪辑 时长' },
@@ -89,6 +92,8 @@ const IMAGE_TOOL_KEYS = ['image_compress', 'image_stitch', 'image_watermark', 'i
 const AI_TOOL_KEYS = [];
 
 const ROUTE_MAP = {
+  storyboard: '/pages/tools/storyboard',
+  dedup: '/pages/tools/dedup',
   pipeline: '/pages/tools/pipeline',
   brief: '/pages/daily/brief/brief',
   teleprompter: '/pages/fun/teleprompter/teleprompter',
@@ -137,7 +142,7 @@ Page({
     activeCat: 'all',
     categories: [
       { id: 'all', label: '全部' },
-      { id: 'media', label: '音视频与创作 (20)' },
+      { id: 'media', label: '音视频与创作 (22)' },
       { id: 'image', label: '图片 (9)' },
       { id: 'daily', label: '今日数据 (7)' },
       { id: 'life', label: '生活趣味 (15)' }
@@ -152,6 +157,7 @@ Page({
   },
 
   onShow() {
+    trackPageView('tools');
     this.loadRecentTools();
   },
 

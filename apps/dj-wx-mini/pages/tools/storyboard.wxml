@@ -1,0 +1,98 @@
+<view class="page">
+  <scroll-view scroll-y class="scroll with-dock">
+
+    <!-- 顶部说明卡 -->
+    <view class="mp-card head-card">
+      <view class="head-top">
+        <text class="head-title">一键分镜拉片图</text>
+        <text class="head-badge">3 秒出长图</text>
+      </view>
+      <text class="head-desc">输入视频链接或选本地视频，自动抽帧并拼成带时间码的高清分镜拆解图，照着拍同款或发搭档一步到位。</text>
+    </view>
+
+    <!-- 视频来源卡 -->
+    <view class="mp-card sec-card">
+      <view class="sec-head">
+        <text class="sec-title">视频来源</text>
+        <view class="mini-actions">
+          <text class="mini-pill brand" bindtap="chooseLocalVideo">选本地视频</text>
+          <text class="mini-pill" bindtap="pasteUrl">粘贴链接</text>
+        </view>
+      </view>
+
+      <view wx:if="{{localPath}}" class="mp-well local-box">
+        <text class="local-name">已选本地视频：{{localLabel}}</text>
+        <text class="local-clear" bindtap="clearLocal">清除</text>
+      </view>
+      <textarea
+        wx:else
+        class="url-input"
+        value="{{sourceUrl}}"
+        placeholder="粘贴抖音、小红书、快手、B站或 TikTok 链接..."
+        maxlength="1000"
+        auto-height
+        bindinput="onUrlInput"
+      ></textarea>
+    </view>
+
+    <!-- 抽帧策略与版式 -->
+    <view class="mp-card sec-card">
+      <view class="sec-head">
+        <text class="sec-title">抽帧策略与版式</text>
+        <text class="sec-sub">自动加注时间码</text>
+      </view>
+
+      <text class="sub-lbl">采样模式</text>
+      <view class="chip-row">
+        <view class="chip {{mode === 'dense15' ? 'active' : ''}}" bindtap="setMode" data-val="dense15">黄金前 15 秒密集</view>
+        <view class="chip {{mode === 'uniform' ? 'active' : ''}}" bindtap="setMode" data-val="uniform">全片均匀拆解</view>
+      </view>
+
+      <text class="sub-lbl">分镜格数</text>
+      <view class="chip-row tnum">
+        <view class="chip {{grid === 6 ? 'active' : ''}}" bindtap="setGrid" data-val="6">6 格分镜（3×2）</view>
+        <view class="chip {{grid === 9 ? 'active' : ''}}" bindtap="setGrid" data-val="9">9 格分镜（3×3）</view>
+      </view>
+
+      <text class="sub-lbl">标题备注（可选）</text>
+      <input class="title-input" value="{{title}}" maxlength="24" placeholder="如：探店黄金前 15 秒拆解" bindinput="onTitleInput" />
+
+      <view class="switch-row">
+        <text class="switch-lbl">显示顶部标题与时长</text>
+        <switch checked="{{showHeader}}" color="#165DFF" bindchange="onToggleHeader" />
+      </view>
+      <view class="switch-row">
+        <text class="switch-lbl">底部留出拍摄节奏笔记区</text>
+        <switch checked="{{showNotes}}" color="#165DFF" bindchange="onToggleNotes" />
+      </view>
+    </view>
+
+    <!-- 进行中 / 错误 -->
+    <view wx:if="{{running}}" class="mp-card state-card tnum">
+      <text class="state-title">正在抽帧拼接分镜图（{{elapsed}}s）…</text>
+      <text class="state-sub">提取关键帧并加注时间码中，通常 3~8 秒完成</text>
+    </view>
+    <view wx:if="{{error}}" class="mp-card err-card">
+      <text class="err-text">{{error}}</text>
+    </view>
+
+    <!-- 结果展示 -->
+    <view wx:if="{{result}}" class="mp-card res-card">
+      <view class="sec-head">
+        <text class="sec-title">分镜拉片图已生成</text>
+        <text class="ok-badge tnum">{{result.frames}} 帧 · {{result.duration}}s · {{result.sizeText}}</text>
+      </view>
+      <image class="res-img" src="{{result.absUrl}}" mode="widthFix" bindtap="previewResult"></image>
+      <view class="res-ops">
+        <view class="res-btn" hover-class="press" bindtap="copyResultLink">复制图片直链</view>
+        <view class="res-btn" hover-class="press" bindtap="previewResult">全屏放大看</view>
+      </view>
+    </view>
+
+  </scroll-view>
+
+  <view class="mp-dock">
+    <button wx:if="{{result}}" class="mp-btn-primary dock-btn" hover-class="press" bindtap="saveResult">保存高清分镜图到相册</button>
+    <button wx:else class="mp-btn-primary dock-btn" loading="{{running}}" disabled="{{running}}" hover-class="press" bindtap="startRun">立即生成分镜拉片图</button>
+  </view>
+</view>

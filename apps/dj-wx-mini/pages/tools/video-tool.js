@@ -2,7 +2,7 @@
 const api = require('../../config/api');
 const storage = require('../../utils/safe-storage');
 const auth = require('../../utils/auth');
-const { track } = require('../../utils/track');
+const { track, trackFail } = require('../../utils/track');
 
 const TWELVE_HOURS = 12 * 60 * 60 * 1000;
 
@@ -530,8 +530,9 @@ Page({
         track('tool_use', { tool: this.data.tool });
       } else {
         const detail = payload.detail || payload.message || `处理失败（${statusCode}）`;
-        this.setData({ error: typeof detail === 'string' ? detail : JSON.stringify(detail) });
-        track('tool_fail', { tool: this.data.tool, ok: false });
+        const msg = typeof detail === 'string' ? detail : JSON.stringify(detail);
+        this.setData({ error: msg });
+        trackFail('tool_fail', this.data.tool, `HTTP ${statusCode}: ${msg}`);
         if (String(detail).indexOf('违规') >= 0) track('sec_blocked', { tool: this.data.tool, ok: false });
       }
     };
@@ -541,7 +542,7 @@ Page({
         ? '处理超时，视频可能太大，请稍后重试'
         : '网络异常，请稍后重试';
       this.setData({ error: message });
-      track('tool_fail', { tool: this.data.tool, ok: false });
+      trackFail('tool_fail', this.data.tool, err);
     };
 
     const onComplete = () => {
@@ -633,11 +634,13 @@ Page({
           if (res.statusCode === 200) {
             resolve(res.tempFilePath);
           } else {
+            trackFail('save_fail', this.data.tool, `download status ${res.statusCode}`);
             reject(new Error(`下载失败（${res.statusCode}）`));
           }
         },
-        fail: () => {
+        fail: (err) => {
           wx.hideLoading();
+          trackFail('save_fail', this.data.tool, err);
           reject(new Error('下载失败，文件可能已过期'));
         }
       });

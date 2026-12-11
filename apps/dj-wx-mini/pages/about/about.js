@@ -1,6 +1,7 @@
 const storage = require('../../utils/safe-storage');
 const auth = require('../../utils/auth');
 const adQuota = require('../../utils/ad-quota');
+const { trackPageView } = require('../../utils/track');
 
 Page({
   data: {
@@ -19,6 +20,7 @@ Page({
   },
 
   onShow() {
+    trackPageView('about');
     this.refreshPage();
   },
 
@@ -126,7 +128,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '无水印助手 · 免费提取高清无水印原片与 51 款创作者工具',
+      title: '无水印助手 · 免费提取高清无水印原片与 53 款创作者工具',
       path: '/pages/home/home'
     };
   }
