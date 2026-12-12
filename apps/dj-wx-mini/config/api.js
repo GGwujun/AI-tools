@@ -67,6 +67,7 @@ module.exports = {
   toolsPipelineApi: `${current.toolsFileBase}/api/tools/pipeline`,
   toolsStoryboardApi: `${current.toolsFileBase}/api/tools/storyboard`,
   toolsDedupApi: `${current.toolsFileBase}/api/tools/dedup`,
+  toolsExtractSubtitlesApi: `${current.toolsFileBase}/api/tools/extract_subtitles`,
   toolsMergeApi: `${current.toolsFileBase}/api/tools/merge`,
   toolsFileBase: current.toolsFileBase,
   // 图片小工具（先逐张上传暂存，再提交处理）

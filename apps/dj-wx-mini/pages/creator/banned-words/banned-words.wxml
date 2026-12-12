@@ -57,6 +57,7 @@
   <!-- 吸底操作栏 -->
   <view class="mp-dock dock-row">
     <view wx:if="{{hits.length}}" class="mp-well dock-sub-btn" hover-class="press" bindtap="replaceAll">一键净化</view>
+    <view wx:elif="{{text}}" class="mp-well dock-sub-btn" hover-class="press" bindtap="goTeleprompter">进提词器</view>
     <button class="mp-btn-primary dock-main-btn" hover-class="press" bindtap="runCheck">
       {{checked && !hits.length ? '复制安全文案' : '立即检测违禁词'}}
     </button>

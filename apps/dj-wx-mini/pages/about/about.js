@@ -128,7 +128,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '无水印助手 · 免费提取高清无水印原片与 53 款创作者工具',
+      title: '无水印助手 · 免费提取高清无水印原片与 54 款创作者工具',
       path: '/pages/home/home'
     };
   }

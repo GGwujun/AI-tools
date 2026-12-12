@@ -393,6 +393,7 @@ Page({
           { id: 'image_compress', name: '图片压缩', page: 'image-tool' }
         ]
       : [
+          { id: 'subtitle_extract', name: '提取台词字幕', page: 'subtitle-extract' },
           { id: 'storyboard', name: '分镜拉片图', page: 'storyboard' },
           { id: 'dedup', name: '五维二创优化', page: 'dedup' },
           { id: 'extract_audio', name: '提取音频', page: 'video-tool' },
@@ -484,8 +485,10 @@ Page({
       wx.showToast({ title: '缺少来源链接', icon: 'none' });
       return;
     }
-    if (targetPage === 'storyboard' || targetPage === 'dedup') {
-      const targetRoute = targetPage === 'storyboard' ? '/pages/tools/storyboard' : '/pages/tools/dedup';
+    if (targetPage === 'storyboard' || targetPage === 'dedup' || targetPage === 'subtitle-extract') {
+      const targetRoute = targetPage === 'storyboard'
+        ? '/pages/tools/storyboard'
+        : (targetPage === 'dedup' ? '/pages/tools/dedup' : '/pages/tools/subtitle-extract');
       wx.navigateTo({
         url: `${targetRoute}?url=${encodeURIComponent(sourceUrl)}&title=${encodeURIComponent((resultData.title || '').slice(0, 24))}`
       });

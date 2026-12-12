@@ -50,8 +50,10 @@ const TOOL_CONFIG = {
     tip: '压缩需要重新编码，1 分钟视频约需 30 秒',
     fields: [
       {
-        key: 'quality', label: '压缩力度', type: 'choice', default: 'balanced',
+        key: 'quality', label: '压缩目标（支持微信直发控体积）', type: 'choice', default: 'balanced',
         options: [
+          { value: 'wx_25mb', label: '微信直发 ≤24MB' },
+          { value: 'wx_10mb', label: '极速省流 ≤9MB' },
           { value: 'high', label: '优先清晰' },
           { value: 'balanced', label: '均衡（推荐）' },
           { value: 'small', label: '优先体积' }
@@ -263,6 +265,7 @@ Page({
     sourceUrl: '',
     localVideoPath: '',
     localVideoLabel: '',
+    clipCurrentTime: 0,
     form: {},
     position: 'br',
     positionRows: POSITION_ROWS,
@@ -342,6 +345,18 @@ Page({
         this.setData({ sourceUrl: text, localVideoPath: '', localVideoLabel: '' });
       }
     });
+  },
+
+  onClipTimeUpdate(e) {
+    const t = Number(e && e.detail && e.detail.currentTime) || 0;
+    this.setData({ clipCurrentTime: Number(t.toFixed(1)) });
+  },
+
+  markClipPoint(e) {
+    const which = e.currentTarget.dataset.which;
+    const val = String(this.data.clipCurrentTime || 0);
+    this.setData({ [`form.${which}`]: val });
+    wx.showToast({ title: `已设为${which === 'start' ? '起点' : '终点'} ${val}s`, icon: 'none' });
   },
 
   chooseLocalVideo() {

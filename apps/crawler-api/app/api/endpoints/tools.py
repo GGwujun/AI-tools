@@ -320,16 +320,41 @@ async def tool_clip(src: str, params: dict, meta: dict) -> dict:
 
 
 async def tool_compress(src: str, params: dict, meta: dict) -> dict:
-    crf_map = {'high': '26', 'balanced': '29', 'small': '32'}
-    crf = crf_map.get(params.get('quality'), '29')
+    quality = params.get('quality')
+    target_limits = {'wx_25mb': 23.5 * 1024 * 1024, 'wx_10mb': 9.2 * 1024 * 1024}
     out = _out_path('compressed', 'mp4')
-    await _run_ffmpeg(FFMPEG_BASE + ['-i', src, '-c:v', 'libx264', '-crf', crf,
-                                     '-preset', 'veryfast', '-c:a', 'aac', '-b:a', '96k',
-                                     '-movflags', '+faststart', out])
+    orig_bytes = os.path.getsize(src)
+
+    if quality in target_limits:
+        target_bytes = target_limits[quality]
+        if orig_bytes <= target_bytes:
+            shutil.copyfile(src, out)
+            return _file_result('compressed', out, {
+                'note': '原视频已小于目标体积，直接保留原画质',
+                'duration': round(meta['duration'], 1),
+            })
+        dur = max(1.0, float(meta.get('duration') or 10.0))
+        total_kbps = int((target_bytes * 8 / 1000) / dur)
+        video_kbps = max(220, total_kbps - 96)
+        await _run_ffmpeg(FFMPEG_BASE + [
+            '-i', src, '-c:v', 'libx264',
+            '-b:v', f'{video_kbps}k',
+            '-maxrate', f'{int(video_kbps * 1.25)}k',
+            '-bufsize', f'{video_kbps * 2}k',
+            '-preset', 'veryfast',
+            '-c:a', 'aac', '-b:a', '96k',
+            '-movflags', '+faststart', out,
+        ])
+    else:
+        crf_map = {'high': '26', 'balanced': '29', 'small': '32'}
+        crf = crf_map.get(quality, '29')
+        await _run_ffmpeg(FFMPEG_BASE + ['-i', src, '-c:v', 'libx264', '-crf', crf,
+                                         '-preset', 'veryfast', '-c:a', 'aac', '-b:a', '96k',
+                                         '-movflags', '+faststart', out])
 
     note = ''
     # 极端情况：压完反而更大 → 直接返回原片
-    if os.path.getsize(out) >= os.path.getsize(src):
+    if os.path.getsize(out) >= orig_bytes:
         os.remove(out)
         shutil.copyfile(src, out)
         note = '原视频已经很精简，未再压缩'
@@ -1727,6 +1752,144 @@ async def tools_dedup(request: Request):
                 'applied': applied,
                 'elapsed_ms': elapsed_ms,
             }),
+        }
+    finally:
+        _quiet_remove(src_path)
+
+
+# ---------------------------------------------------------------------------
+# v1.6.0 新增工作台：视频字幕 / 台词提取 (POST /api/tools/extract_subtitles)
+# ---------------------------------------------------------------------------
+
+def _fmt_srt_time(sec: float) -> str:
+    ms_total = max(0, int(round(sec * 1000)))
+    h, rem = divmod(ms_total, 3600000)
+    m, rem = divmod(rem, 60000)
+    s, ms = divmod(rem, 1000)
+    return f'{h:02d}:{m:02d}:{s:02d},{ms:03d}'
+
+
+def _segments_to_srt(segments: list) -> str:
+    lines = []
+    for i, seg in enumerate(segments, 1):
+        lines.append(str(i))
+        lines.append(f"{_fmt_srt_time(seg['start'])} --> {_fmt_srt_time(seg['end'])}")
+        lines.append(seg['text'])
+        lines.append('')
+    return '\n'.join(lines)
+
+
+async def _try_bilibili_subtitles(url: str):
+    """尝试抓取 B 站原生 CC/AI 字幕列表，无则返回 None。"""
+    if not ('bilibili.com' in url or 'b23.tv' in url):
+        return None
+    try:
+        uni = await HybridCrawler.BilibiliWebCrawler.fetch_unified_video_by_url(url)
+        extra = uni.get('extra') or {}
+        bvid = extra.get('bvid') or uni.get('aweme_id')
+        cid = extra.get('cid')
+        if not (bvid and cid):
+            return None
+        bili_headers = (await HybridCrawler.get_platform_headers('bilibili')) or {}
+        headers = bili_headers.get('headers') or {'User-Agent': DEFAULT_UA, 'Referer': 'https://www.bilibili.com/'}
+        async with httpx.AsyncClient(timeout=12.0, headers=headers) as client:
+            r = await client.get('https://api.bilibili.com/x/player/v2', params={'bvid': bvid, 'cid': cid})
+            subs = ((r.json().get('data') or {}).get('subtitle') or {}).get('subtitles') or []
+            if not subs:
+                return None
+            sub_url = subs[0].get('subtitle_url') or ''
+            if sub_url.startswith('//'):
+                sub_url = 'https:' + sub_url
+            if not sub_url:
+                return None
+            sr = await client.get(sub_url)
+            body = sr.json().get('body') or []
+            segments = []
+            for row in body:
+                txt = str(row.get('content') or '').strip()
+                if not txt:
+                    continue
+                segments.append({
+                    'start': round(float(row.get('from') or 0), 2),
+                    'end': round(float(row.get('to') or 0), 2),
+                    'time_label': _fmt_sec(float(row.get('from') or 0)),
+                    'text': txt,
+                })
+            if not segments:
+                return None
+            return {
+                'source': 'bilibili_cc',
+                'source_label': 'B站原生字幕',
+                'duration': round(segments[-1]['end'], 1),
+                'segments': segments,
+                'full_text': '\n'.join(s['text'] for s in segments),
+                'srt': _segments_to_srt(segments),
+            }
+    except Exception:
+        return None
+
+
+def _split_asr_to_segments(text: str, duration: float) -> list:
+    parts = [p.strip() for p in re.split(r'[。！？；\n]+', text) if p.strip()]
+    if not parts:
+        parts = [text.strip()]
+    dur = max(1.0, float(duration or len(parts) * 3))
+    step = dur / len(parts)
+    segs = []
+    for i, p in enumerate(parts):
+        st = round(i * step, 2)
+        ed = round((i + 1) * step, 2)
+        segs.append({'start': st, 'end': ed, 'time_label': _fmt_sec(st), 'text': p})
+    return segs
+
+
+@router.post('/extract_subtitles', summary='v1.6.0 视频字幕与台词提取（B站原生字幕优先 + ASR兜底）')
+async def tools_extract_subtitles(request: Request):
+    content_type = (request.headers.get('content-type') or '').lower()
+    if content_type.startswith('application/json'):
+        try:
+            body = await request.json()
+        except Exception:
+            raise HTTPException(status_code=400, detail='请求体不是合法 JSON')
+        url = str(body.get('url') or '').strip()
+        if url:
+            bili_res = await _try_bilibili_subtitles(url)
+            if bili_res:
+                return {'code': 200, 'message': 'ok', 'data': bili_res}
+
+    src_path, _ = await _acquire_video_from_request(request)
+    try:
+        meta = await _probe(src_path)
+        if not meta['has_audio']:
+            raise HTTPException(status_code=400, detail='该视频没有音轨，无法提取语音台词')
+        if meta['duration'] > ASR_MAX_SECONDS:
+            raise HTTPException(status_code=400, detail='最长支持 10 分钟内的视频提取台词')
+
+        if not os.getenv('ZHIPU_API_KEY', ''):
+            raise HTTPException(
+                status_code=400,
+                detail='该视频无内嵌软字幕，且服务端暂未配置语音转文字密钥（可先用「音频提取」导出 MP3）',
+            )
+
+        async with _semaphore:
+            asr_res = await tool_asr(src_path, {}, meta)
+
+        full_text = (asr_res.get('text') or '').strip()
+        if not full_text:
+            raise HTTPException(status_code=400, detail='未识别到清晰人声台词')
+
+        segments = _split_asr_to_segments(full_text, meta['duration'])
+        return {
+            'code': 200,
+            'message': 'ok',
+            'data': {
+                'source': 'asr',
+                'source_label': '语音识别转写',
+                'duration': round(meta['duration'], 1),
+                'segments': segments,
+                'full_text': full_text,
+                'srt': _segments_to_srt(segments),
+            },
         }
     finally:
         _quiet_remove(src_path)

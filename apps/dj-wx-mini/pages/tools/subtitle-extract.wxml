@@ -1,0 +1,91 @@
+<view class="page">
+  <scroll-view scroll-y class="scroll with-dock">
+
+    <!-- 顶部说明卡 -->
+    <view class="mp-card head-card">
+      <view class="head-top">
+        <text class="head-title">视频台词与字幕提取</text>
+        <text class="head-badge">B站秒抓 · 全平台转写</text>
+      </view>
+      <text class="head-desc">提取教学/口播视频里的完整字幕与逐字稿，支持时间轴搜索、导出 SRT 字幕，或一键送去违禁词检测与提词器。</text>
+    </view>
+
+    <!-- 视频来源卡 -->
+    <view class="mp-card sec-card">
+      <view class="sec-head">
+        <text class="sec-title">视频来源</text>
+        <view class="mini-actions">
+          <text class="mini-pill brand" bindtap="chooseLocalVideo">选本地视频</text>
+          <text class="mini-pill" bindtap="pasteUrl">粘贴链接</text>
+        </view>
+      </view>
+
+      <view wx:if="{{localPath}}" class="mp-well local-box">
+        <text class="local-name">已选本地视频：{{localLabel}}</text>
+        <text class="local-clear" bindtap="clearLocal">清除</text>
+      </view>
+      <textarea
+        wx:else
+        class="url-input"
+        value="{{sourceUrl}}"
+        placeholder="粘贴 B站、抖音、小红书、快手或 TikTok 链接..."
+        maxlength="1000"
+        auto-height
+        bindinput="onUrlInput"
+      ></textarea>
+    </view>
+
+    <!-- 进行中 / 错误 -->
+    <view wx:if="{{running}}" class="mp-card state-card tnum">
+      <text class="state-title">正在提取台词与字幕（{{elapsed}}s）…</text>
+      <text class="state-sub">B站优先读取原生字幕，其余视频提取音轨识别</text>
+    </view>
+    <view wx:if="{{error}}" class="mp-card err-card">
+      <text class="err-text">{{error}}</text>
+    </view>
+
+    <!-- 提取结果 -->
+    <view wx:if="{{result}}" class="mp-card res-card">
+      <view class="sec-head">
+        <text class="sec-title">提取结果（{{result.source_label}}）</text>
+        <text class="ok-badge tnum">{{result.segments.length}} 句 · {{result.duration}}s</text>
+      </view>
+
+      <!-- 视图切换与关键词过滤 -->
+      <view class="view-bar">
+        <view class="seg-tabs">
+          <text class="seg-tab {{viewMode === 'timeline' ? 'active' : ''}}" bindtap="setViewMode" data-mode="timeline">时间轴</text>
+          <text class="seg-tab {{viewMode === 'plain' ? 'active' : ''}}" bindtap="setViewMode" data-mode="plain">纯文本</text>
+        </view>
+        <input class="kw-input" value="{{keyword}}" placeholder="搜索台词关键词…" bindinput="onKeywordInput" />
+      </view>
+
+      <!-- 时间轴列表 -->
+      <view wx:if="{{viewMode === 'timeline'}}" class="seg-list">
+        <view class="mp-well seg-row" wx:for="{{filteredSegments}}" wx:key="index">
+          <text class="seg-time tnum">{{item.time_label}}</text>
+          <text class="seg-text" user-select>{{item.text}}</text>
+        </view>
+      </view>
+
+      <!-- 纯文本视图 -->
+      <view wx:else class="mp-well plain-box">
+        <text class="plain-text" user-select>{{result.full_text}}</text>
+      </view>
+
+      <!-- 闭环快捷操作 -->
+      <view class="action-grid">
+        <view class="act-btn" hover-class="press" bindtap="copyPlain">复制纯文本</view>
+        <view class="act-btn" hover-class="press" bindtap="copySrt">复制 SRT 字幕</view>
+        <view class="act-btn brand" hover-class="press" bindtap="goBannedWords">违禁词检测 ›</view>
+        <view class="act-btn brand" hover-class="press" bindtap="goTeleprompter">导入提词器 ›</view>
+      </view>
+    </view>
+
+  </scroll-view>
+
+  <view class="mp-dock">
+    <button wx:if="{{result}}" class="mp-btn-primary dock-btn" hover-class="press" bindtap="copyPlain">一键复制全部台词</button>
+    <button wx:else class="mp-btn-primary dock-btn" loading="{{running}}" disabled="{{running}}" hover-class="press" bindtap="startRun">立即提取字幕与台词</button>
+  </view>
+</view>

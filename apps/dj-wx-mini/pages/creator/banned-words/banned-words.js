@@ -42,6 +42,18 @@ Page({
     hits: []
   },
 
+  onLoad(options) {
+    if (options && options.text) {
+      const text = decodeURIComponent(options.text);
+      this.setData({
+        text,
+        readSeconds: Math.ceil(text.trim().length / 4.2),
+        checked: true,
+        hits: detectHits(text)
+      });
+    }
+  },
+
   onInput(e) {
     const text = e.detail.value || '';
     this.setData({
@@ -127,5 +139,16 @@ Page({
       hits
     });
     wx.showToast({ title: '已一键净化全部风险词', icon: 'success' });
+  },
+
+  goTeleprompter() {
+    const text = (this.data.text || '').trim();
+    if (!text) {
+      wx.showToast({ title: '请先输入文案', icon: 'none' });
+      return;
+    }
+    wx.navigateTo({
+      url: `/pages/fun/teleprompter/teleprompter?text=${encodeURIComponent(text.slice(0, 1500))}`
+    });
   }
 });

@@ -40,6 +40,7 @@
     "pages/tools/pipeline",
     "pages/tools/storyboard",
     "pages/tools/dedup",
+    "pages/tools/subtitle-extract",
     "pages/daily/brief/brief",
     "pages/about/invite/invite"
   ],

@@ -129,3 +129,14 @@
 4. **五维二创优化工作台（`POST /api/tools/dedup` + `pages/tools/dedup`）**：
    - 单 Pass FFmpeg 完成元数据抹除、3% 微裁剪、色彩微扰、1.03x 微变速与可选镜像，并返回处理前后 MD5 与参数体检对比单。
 
+---
+
+## 9. v1.6.0 内容提取与可视化闭环升级（2026-12-12）
+
+1. **视频台词与字幕提取工作台（`POST /api/tools/extract_subtitles` + `pages/tools/subtitle-extract`）**：
+   - B 站优先直抓原生 CC 字幕时间轴，其余视频与本地视频提取音轨转写，支持时间轴/纯文本切换、关键词过滤、SRT 复制，以及一键跳转 `banned-words` 和 `teleprompter`。
+2. **微信场景精准控体积压缩**：
+   - `tool_compress` 新增 `wx_25mb` / `wx_10mb` 档位，按视频时长反算目标码率，直接适配微信文件大小限制。
+3. **可视化视频裁剪与文本闭环**：
+   - `video-tool` 的 `clip` 模式内嵌 `<video>` 播放器支持边播边打起点/终点；`banned-words` 与 `teleprompter` 支持 `?text=` 直传，形成完整口播备料流水线。
+

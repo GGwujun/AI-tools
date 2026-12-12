@@ -30,11 +30,12 @@ Page({
     progress: 0
   },
 
-  onLoad() {
+  onLoad(options) {
     const info = wx.getWindowInfo ? wx.getWindowInfo() : {};
+    const incomingText = options && options.text ? decodeURIComponent(options.text) : '';
     this.setData({
       statusBarHeight: info.statusBarHeight || 20,
-      text: storage.get(TEXT_KEY) || '',
+      text: incomingText || storage.get(TEXT_KEY) || '',
       fontIndex: this.loadSetting('teleprompterFont', 2, FONT_STEPS.length),
       speedIndex: this.loadSetting('teleprompterSpeed', 2, SPEED_STEPS.length)
     }, () => this.applySteps());

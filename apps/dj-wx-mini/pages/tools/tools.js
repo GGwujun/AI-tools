@@ -8,6 +8,7 @@ const TOOL_SECTIONS = [
     title: '音视频工坊',
     subtitle: '提取、裁剪、压缩、转格式与提词',
     tools: [
+      { key: 'subtitle_extract', name: '台词字幕提取', icon: '/images/icons_svg/copy-text.svg', color: 'blue', desc: 'B站秒抓 · 语音转逐字稿', badge: '上新', kw: '字幕 台词 语音转文字 逐字稿 srt' },
       { key: 'storyboard', name: '一键分镜拉片图', icon: '/images/icons_svg/thumbnail.svg', color: 'indigo', desc: '抽帧拼带时间码长图', badge: '上新', kw: '分镜 拉片 拆解 长图' },
       { key: 'dedup', name: '五维二创优化', icon: '/images/icons_svg/refresh.svg', color: 'green', desc: '元数据与五维指纹重构', badge: '上新', kw: '二创 去重 指纹 元数据 优化' },
       { key: 'pipeline', name: '一键二创配方', icon: '/images/icons_svg/hot.svg', color: 'blue', desc: '多步 FFmpeg 自动连跑', badge: '配方', kw: '配方 自动化 批处理 二创' },
@@ -92,6 +93,7 @@ const IMAGE_TOOL_KEYS = ['image_compress', 'image_stitch', 'image_watermark', 'i
 const AI_TOOL_KEYS = [];
 
 const ROUTE_MAP = {
+  subtitle_extract: '/pages/tools/subtitle-extract',
   storyboard: '/pages/tools/storyboard',
   dedup: '/pages/tools/dedup',
   pipeline: '/pages/tools/pipeline',
@@ -142,7 +144,7 @@ Page({
     activeCat: 'all',
     categories: [
       { id: 'all', label: '全部' },
-      { id: 'media', label: '音视频与创作 (22)' },
+      { id: 'media', label: '音视频与创作 (23)' },
       { id: 'image', label: '图片 (9)' },
       { id: 'daily', label: '今日数据 (7)' },
       { id: 'life', label: '生活趣味 (15)' }
