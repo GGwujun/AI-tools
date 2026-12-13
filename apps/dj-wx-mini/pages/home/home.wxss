@@ -208,16 +208,16 @@
 .platform-tags {
   display: flex;
   align-items: center;
-  gap: 10rpx;
-  flex-wrap: nowrap;
-  overflow: hidden;
+  gap: 8rpx;
+  flex-wrap: wrap;
 }
 
 .plat-tag {
-  padding: 6rpx 14rpx;
+  padding: 6rpx 12rpx;
   border-radius: 10rpx;
   font-size: 20rpx;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .plat-tag.slate { background: var(--t-slate-bg); color: var(--t-slate-fg); }

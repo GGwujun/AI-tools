@@ -99,7 +99,8 @@ Page({
       { name: '小红书', desc: '高清视频 / 实况 / 图集' },
       { name: '快手', desc: '无水印视频 / 图集' },
       { name: 'B 站', desc: '高清视频 / 原图封面' },
-      { name: '微博', desc: '高清视频 / 动图图集' }
+      { name: '微博', desc: '高清视频 / 动图图集' },
+      { name: 'TikTok', desc: '海外短视频 / 图集（海外节点加速）' }
     ],
     hotTools: [
       { key: 'extract_audio', name: '音频提取', color: 'indigo', icon: '/images/icons_svg/extract-audio.svg', url: '/pages/tools/video-tool?tool=extract_audio' },

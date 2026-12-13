@@ -30,7 +30,7 @@
         <textarea
           class="input-box"
           value="{{draftInput}}"
-          placeholder="粘贴抖音、小红书、快手、B站、微博分享口令或链接，支持多条换行批量解析…"
+          placeholder="粘贴抖音、小红书、快手、B站、微博、TikTok分享口令或链接，支持多条换行批量解析…"
           placeholder-class="input-placeholder"
           maxlength="2000"
           auto-height
@@ -54,7 +54,7 @@
         {{ctaText}}
       </button>
 
-      <!-- 精简 5 大平台徽标条 -->
+      <!-- 精简 6 大平台徽标条 -->
       <view class="platform-bar">
         <view class="platform-tags">
           <text class="plat-tag slate">抖音</text>
@@ -62,9 +62,10 @@
           <text class="plat-tag orange">快手</text>
           <text class="plat-tag blue">B站</text>
           <text class="plat-tag amber">微博</text>
+          <text class="plat-tag slate">TikTok</text>
         </view>
         <view class="platform-more" hover-class="press" bindtap="openPlatformSheet">
-          <text>共 5 平台 ›</text>
+          <text>共 6 平台 ›</text>
         </view>
       </view>
     </view>

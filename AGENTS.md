@@ -44,7 +44,7 @@ jiu9-toolbox/
    - **严禁卡片套卡片**；严禁硬编码浅色/深色背景导致夜间反白，必须使用 `app.wxss` 定义的 `--mp-*` CSS 变量。
    - 严禁在 UI 文案与按钮中堆砌系统 Emoji（`⏰🌍💰💾` 等），统一使用线性图标与语义标签；数值/行情/倒数统一使用 `font-variant-numeric: tabular-nums`。
 3. **平台支持口径与海外分流**：
-   - 前端显式主推 **5 大高稳定平台**：抖音、小红书、快手、B 站、微博；TikTok / 未来 YouTube 走后台隐式兼容，不放首屏显眼 Logo；不承诺微信视频号与微视。
+   - 前端显式主推 **6 大平台**：抖音、小红书、快手、B 站、微博、TikTok；未来 YouTube 走后台隐式兼容；不承诺微信视频号与微视。
    - 海外平台解析与媒体下载通过 `crawler-api` 环境变量 `OVERSEAS_BASE_URL` + `OVERSEAS_TOKEN` 路由至海外中转节点（`204.152.221.172`）并流式透传（`StreamingResponse`），国内平台保持阿里云直连。
 4. **严禁提交真实 Cookie / 密钥**：
    - `apps/crawler-api/crawlers/*/web/config.yaml` 等 Cookie 文件在生产环境通过 Docker 只读 volume 挂载，切勿将真实个人 Cookie 或 `ZHIPU_API_KEY` / `WX_APPSECRET` 提交进仓库。
