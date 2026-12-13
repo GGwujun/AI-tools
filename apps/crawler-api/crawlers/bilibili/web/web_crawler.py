@@ -74,7 +74,18 @@ class BilibiliWebCrawler:
 
     async def resolve_url(self, url: str) -> str:
         raw_url = self.normalize_input_url(url)
+        if self.extract_bv_id(raw_url):
+            return raw_url
         kwargs = await self.get_bilibili_headers()
+        proxies = {k: v for k, v in (kwargs.get("proxies") or {}).items() if v} or None
+        headers = {k: str(v) for k, v in (kwargs.get("headers") or {}).items() if v is not None}
+        # 短链（b23.tv / bili2233.cn）只读 302 Location 即可拿到 BV 号，避免跟随跳转到 www.bilibili.com 网页触发 412 风控
+        import httpx
+        async with httpx.AsyncClient(follow_redirects=False, timeout=10.0, proxies=proxies) as client:
+            resp = await client.get(raw_url, headers=headers)
+        location = resp.headers.get("location") or resp.headers.get("Location")
+        if location:
+            return str(location)
         base_crawler = BaseCrawler(proxies=kwargs["proxies"], crawler_headers=kwargs["headers"])
         async with base_crawler as crawler:
             response = await crawler.fetch_response(raw_url)

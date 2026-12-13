@@ -81,12 +81,12 @@ class HybridCrawler:
             data = data.get("aweme_detail")
             # $.aweme_detail.aweme_type
             aweme_type = data.get("aweme_type")
-        elif "b23.tv" in url or "bilibili.com" in url:
+        elif "b23.tv" in url or "bili2233.cn" in url or "bilibili.com" in url:
             platform = "bilibili"
             data = await self.BilibiliWebCrawler.fetch_unified_video_by_url(url)
             aweme_id = data.get("aweme_id")
             aweme_type = 0
-        elif "weibo.com" in url or "weibocdn.com" in url:
+        elif "weibo.com" in url or "weibo.cn" in url or "weibocdn.com" in url:
             platform = "weibo"
             data = await self.WeiboWebCrawler.fetch_one_post(url)
             aweme_id = data.get("post_id")

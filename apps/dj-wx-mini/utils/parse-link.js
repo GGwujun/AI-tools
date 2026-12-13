@@ -35,8 +35,8 @@ function detectPlatform(url) {
   if (/kuaishou\.com|chenzhongtech\.com|gifshow\.com/i.test(url)) return 'kuaishou';
   if (/tiktok\.com|vm\.tiktok\.com|vt\.tiktok\.com/i.test(url)) return 'tiktok';
   if (/xhslink\.com|xiaohongshu\.com|xiao?hongshu/i.test(url)) return 'xiaohongshu';
-  if (/b23\.tv|bilibili\.com/i.test(url)) return 'bilibili';
-  if (/weibo\.com|weibocdn\.com/i.test(url)) return 'weibo';
+  if (/b23\.tv|bili2233\.cn|bilibili\.com/i.test(url)) return 'bilibili';
+  if (/weibo\.com|weibo\.cn|weibocdn\.com/i.test(url)) return 'weibo';
   if (/weixin\.qq\.com\/sph|channels\.weixin\.qq\.com/i.test(url)) return 'wechatChannel';
   return null;
 }
