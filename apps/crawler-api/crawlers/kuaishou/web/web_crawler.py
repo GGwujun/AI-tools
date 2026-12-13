@@ -20,7 +20,7 @@ class KuaishouWebCrawler:
                 "origin": ks_config["headers"]["origin"],
                 "referer": ks_config["headers"]["referer"],
                 "user-agent": ks_config["headers"]["user-agent"],
-                "cookie": ks_config["headers"]["cookie"],
+                "cookie": ks_config["headers"].get("cookie") or "",
             },
             "proxies": {
                 "http://": ks_config["proxies"]["http"],

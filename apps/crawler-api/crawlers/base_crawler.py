@@ -75,8 +75,9 @@ class BaseCrawler:
         else:
             self.proxies = None
 
-        # 爬虫请求头 / Crawler request header
-        self.crawler_headers = crawler_headers or {}
+        # 爬虫请求头 / Crawler request header（过滤掉 YAML 未配置的 None 项，避免 httpx 初始化 .encode() 崩溃）
+        raw_headers = crawler_headers or {}
+        self.crawler_headers = {k: str(v) for k, v in raw_headers.items() if v is not None}
 
         # 异步的任务数 / Number of asynchronous tasks
         self._max_tasks = max_tasks
