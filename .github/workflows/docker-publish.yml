@@ -91,21 +91,28 @@ jobs:
           username: ${{ secrets.ALIYUN_REGISTRY_USERNAME }}
           password: ${{ secrets.ALIYUN_REGISTRY_PASSWORD }}
 
-      # 先拉取 ACR 上现有的 :latest 作为 --cache-from，复用未变更的 ffmpeg/fonts-noto-cjk/pip 大层，
-      # 只重建并上传改动的业务代码层，避免跨洋重复上传 ~500MB 基础层触发 25 分钟超时。
-      - name: Build & push to Aliyun ACR (amd64)
+      # 复用 ghcr 步骤的 GHA 层缓存导出标准 docker v2 amd64 镜像到本地守护进程（禁用 provenance/sbom 兼容个人版 ACR），
+      # 再用原生 docker push 推送至阿里云 ACR，避免跨洋 docker pull 500MB 基础层导致 25 分钟超时。
+      - name: Build amd64 image for Aliyun ACR (from GHA cache)
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/amd64
+          load: true
+          provenance: false
+          sbom: false
+          tags: ${{ env.ALIYUN_REGISTRY }}/${{ env.ALIYUN_NAMESPACE }}/${{ matrix.app }}:${{ github.ref_name == 'master' && 'latest' || github.ref_name }}
+          cache-from: type=gha,scope=${{ matrix.app }}-ghcr
+
+      - name: Push to Aliyun ACR (amd64)
         timeout-minutes: 25
         run: |
-          cd ${{ matrix.context }}
           REG="${{ env.ALIYUN_REGISTRY }}/${{ env.ALIYUN_NAMESPACE }}/${{ matrix.app }}"
+          SRC="$REG:${{ github.ref_name == 'master' && 'latest' || github.ref_name }}"
           IFS=',' read -ra TAG_LIST <<< "${{ steps.tags.outputs.tags }}"
-          FIRST="${TAG_LIST[0]}"
-          echo "Pulling $REG:latest for layer cache..."
-          docker pull "$REG:latest" || true
-          echo "Building $REG:$FIRST with --cache-from $REG:latest"
-          DOCKER_BUILDKIT=0 docker build --cache-from "$REG:latest" -f Dockerfile -t "$REG:$FIRST" .
           for t in "${TAG_LIST[@]}"; do
-            docker tag "$REG:$FIRST" "$REG:$t"
+            docker tag "$SRC" "$REG:$t"
             echo "Pushing $REG:$t"
             docker push "$REG:$t"
           done
