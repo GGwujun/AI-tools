@@ -2,7 +2,7 @@
 // 环境选择：开发者工具自动连本地后端（真机预览/体验版/正式版走线上），
 // 想在开发者工具里连线上时把 FORCE_ENV 改成 'online'
 
-const FORCE_ENV = ''; // '' 自动 | 'online' | 'local'
+const FORCE_ENV = 'online'; // '' 自动 | 'online' | 'local'
 
 function detectEnv() {
   if (FORCE_ENV) return FORCE_ENV;
