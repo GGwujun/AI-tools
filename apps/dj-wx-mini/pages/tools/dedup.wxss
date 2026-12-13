@@ -26,6 +26,7 @@
 .err-card { border-color: var(--s-err-fg); }
 .err-text { font-size: 24rpx; color: var(--s-err-fg); line-height: 1.5; }
 .ok-badge { font-size: 22rpx; font-weight: 600; color: var(--mp-ok); background: var(--mp-ok-soft); padding: 6rpx 14rpx; border-radius: 999rpx; }
+.res-video { width: 100%; height: 420rpx; border-radius: 16rpx; background: #000000; margin-bottom: 18rpx; display: block; }
 .rep-list { display: flex; flex-direction: column; gap: 12rpx; }
 .rep-row { display: flex; align-items: center; justify-content: space-between; padding: 18rpx 20rpx; gap: 16rpx; }
 .rep-lbl { font-size: 23rpx; color: var(--mp-text-3); flex-shrink: 0; }

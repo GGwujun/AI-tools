@@ -69,6 +69,8 @@
         <text class="ok-badge tnum">耗时 {{result.elapsedSec}}s</text>
       </view>
 
+      <video class="res-video" src="{{result.absUrl}}" controls show-fullscreen-btn object-fit="contain"></video>
+
       <view class="rep-list tnum">
         <view class="mp-well rep-row">
           <text class="rep-lbl">文件 MD5 指纹</text>
