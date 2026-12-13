@@ -396,11 +396,9 @@ Page({
           { id: 'subtitle_extract', name: '提取台词字幕', page: 'subtitle-extract' },
           { id: 'storyboard', name: '分镜拉片图', page: 'storyboard' },
           { id: 'dedup', name: '五维二创优化', page: 'dedup' },
-          { id: 'extract_audio', name: '提取音频', page: 'video-tool' },
           { id: 'compress', name: '视频压缩', page: 'video-tool' },
           { id: 'clip', name: '裁剪片段', page: 'video-tool' },
-          { id: 'gif', name: '转 GIF', page: 'video-tool' },
-          { id: 'screenshot', name: '高清截图', page: 'video-tool' }
+          { id: 'gif', name: '转 GIF', page: 'video-tool' }
         ];
 
     const selectedPicFlags = pics.map(() => true);
