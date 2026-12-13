@@ -1,0 +1,63 @@
+<view class="page">
+  <view class="mp-card input-card">
+    <view class="card-head">
+      <text class="card-title">粘贴抖音 / TikTok 博主主页链接</text>
+      <text class="paste-link" bindtap="pasteUrl">粘贴</text>
+    </view>
+    <textarea
+      class="mp-well url-input"
+      value="{{profileUrl}}"
+      placeholder="粘贴博主主页分享链接，一次拉取近 20 条作品并自动标出爆款..."
+      maxlength="500"
+      auto-height
+      bindinput="onInput"
+    ></textarea>
+    <button class="mp-btn-primary fetch-btn" loading="{{loading}}" bindtap="fetchProfile">
+      {{loading ? '正在拉取博主作品...' : '一键扒取近 20 条作品'}}
+    </button>
+    <text wx:if="{{error}}" class="err-msg">{{error}}</text>
+  </view>
+
+  <block wx:if="{{items.length}}">
+    <view class="mp-card summary-card">
+      <view class="author-bar">
+        <image wx:if="{{author.avatar}}" class="avatar" src="{{author.avatar}}" mode="aspectFill"></image>
+        <view class="author-meta">
+          <text class="author-name">{{author.nickname || '目标博主'}}</text>
+          <text class="author-sub tnum">近 {{items.length}} 条均值点赞 {{avgDigg}}</text>
+        </view>
+      </view>
+      <view class="sort-tabs">
+        <view class="sort-tab {{sortBy === 'digg' ? 'active' : ''}}" bindtap="changeSort" data-sort="digg">点赞最高</view>
+        <view class="sort-tab {{sortBy === 'latest' ? 'active' : ''}}" bindtap="changeSort" data-sort="latest">最新发布</view>
+        <view class="sort-tab {{sortBy === 'comment' ? 'active' : ''}}" bindtap="changeSort" data-sort="comment">评论热议</view>
+      </view>
+    </view>
+
+    <view class="list-wrap">
+      <view wx:for="{{items}}" wx:key="aweme_id" class="mp-card post-card">
+        <view class="post-check {{item.selected ? 'checked' : ''}}" bindtap="toggleSelect" data-id="{{item.aweme_id}}">
+          <text wx:if="{{item.selected}}">✓</text>
+        </view>
+        <image wx:if="{{item.cover}}" class="post-cover" src="{{item.cover}}" mode="aspectFill" bindtap="openDetail" data-url="{{item.share_url}}"></image>
+        <view class="post-info" bindtap="openDetail" data-url="{{item.share_url}}">
+          <view class="post-title-row">
+            <text wx:if="{{item.is_hot}}" class="hot-tag">爆款</text>
+            <text class="post-desc">{{item.desc}}</text>
+          </view>
+          <view class="post-stats tnum">
+            <text>赞 {{item.diggText}}</text>
+            <text>评 {{item.commentText}}</text>
+            <text class="go-detail">去拆解 ›</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{selectedCount}}" class="mp-dock batch-dock">
+      <button class="mp-btn-primary dock-btn" bindtap="batchParseSelected">
+        批量去水印保存已选 {{selectedCount}} 条
+      </button>
+    </view>
+  </block>
+</view>

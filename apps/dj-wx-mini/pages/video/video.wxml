@@ -23,6 +23,7 @@
           </swiper>
           <video
             wx:elif="{{resultData.downurl}}"
+            id="resultVideo"
             class="preview-video"
             src="{{resultData.downurl}}"
             poster="{{resultData.photo}}"
@@ -107,6 +108,15 @@
         </view>
       </view>
 
+      <!-- 一屏三态切换栏（仅视频结果展示） -->
+      <view wx:if="{{resultData.downurl}}" class="mp-card hub-tabs">
+        <view class="hub-tab {{activeTab === 'video' ? 'active' : ''}}" bindtap="switchHubTab" data-tab="video">原片视频</view>
+        <view class="hub-tab {{activeTab === 'transcript' ? 'active' : ''}}" bindtap="switchHubTab" data-tab="transcript">台词逐字稿</view>
+        <view class="hub-tab {{activeTab === 'storyboard' ? 'active' : ''}}" bindtap="switchHubTab" data-tab="storyboard">分镜拆解</view>
+      </view>
+
+      <!-- Tab 1: 原片视频工具 -->
+      <block wx:if="{{!resultData.downurl || activeTab === 'video'}}">
       <!-- 4 项轻量快捷提取（含原声 BGM） -->
       <view class="mp-card action-grid">
         <view class="action-item" hover-class="press" bindtap="openDocExtract">
@@ -161,6 +171,72 @@
           </view>
         </view>
       </view>
+      </block>
+
+      <!-- Tab 2: 台词逐字稿 × 按台词勾选剪视频 -->
+      <block wx:elif="{{activeTab === 'transcript'}}">
+        <view class="mp-card hub-panel">
+          <view class="tools-head">
+            <text class="tools-title">勾选台词直接剪出精华视频</text>
+            <text wx:if="{{transcriptSegments.length}}" class="tools-more" bindtap="copyFullTranscript">复制全文</text>
+          </view>
+
+          <view wx:if="{{transcriptLoading}}" class="hub-status">正在提取带时间戳逐字稿，请稍候...</view>
+          <view wx:elif="{{transcriptError}}" class="hub-status error">
+            <text>{{transcriptError}}</text>
+            <view class="hub-retry" bindtap="loadTranscript">重试提取</view>
+          </view>
+          <block wx:elif="{{transcriptSegments.length}}">
+            <view class="cue-list">
+              <view
+                wx:for="{{transcriptSegments}}"
+                wx:key="index"
+                class="mp-well cue-row {{item.selected ? 'selected' : ''}}"
+              >
+                <view class="cue-check {{item.selected ? 'checked' : ''}}" bindtap="toggleCueSelect" data-index="{{index}}">
+                  <text wx:if="{{item.selected}}">✓</text>
+                </view>
+                <view class="cue-body" bindtap="seekToCue" data-start="{{item.start}}">
+                  <text class="cue-time tnum">{{item.startLabel}} - {{item.endLabel}}</text>
+                  <text class="cue-text">{{item.text}}</text>
+                </view>
+              </view>
+            </view>
+
+            <view class="clip-bar">
+              <text class="clip-summary tnum">{{selectedCueCount ? '已选 ' + selectedCueCount + ' 句 · 约 ' + selectedCueDuration + ' 秒' : '点文字跳转试听，勾选句子导出精华'}}</text>
+              <button
+                class="mp-btn-primary clip-export-btn"
+                disabled="{{!selectedCueCount || clipRunning}}"
+                bindtap="exportSelectedCues"
+              >
+                {{clipRunning ? '正在无损切片...' : '导出选中片段'}}
+              </button>
+            </view>
+
+            <view wx:if="{{clippedVideoUrl}}" class="clipped-preview">
+              <video class="clipped-video" src="{{clippedVideoUrl}}" controls object-fit="contain"></video>
+              <button class="mp-btn-primary" bindtap="saveClippedVideo">保存精华片段到相册</button>
+            </view>
+          </block>
+        </view>
+      </block>
+
+      <!-- Tab 3: 分镜拆解 -->
+      <block wx:elif="{{activeTab === 'storyboard'}}">
+        <view class="mp-card hub-panel">
+          <view class="tools-head">
+            <text class="tools-title">关键镜头分镜拉片图</text>
+            <text wx:if="{{storyboardUrl}}" class="tools-more" bindtap="saveStoryboardImage">保存分镜图</text>
+          </view>
+          <view wx:if="{{storyboardLoading}}" class="hub-status">正在拆解视频关键帧...</view>
+          <view wx:elif="{{storyboardError}}" class="hub-status error">
+            <text>{{storyboardError}}</text>
+            <view class="hub-retry" bindtap="loadStoryboard">重试生成</view>
+          </view>
+          <image wx:elif="{{storyboardUrl}}" class="storyboard-img" src="{{storyboardUrl}}" mode="widthFix" bindtap="previewStoryboard"></image>
+        </view>
+      </block>
 
       <text class="save-tip">无水印直链有时效性，建议解析后及时保存 · 今日剩余免广告额度 {{quotaSummary.totalAvailable}} 次</text>
       <ad wx:if="{{bannerAdUnitId}}" class="banner-ad" unit-id="{{bannerAdUnitId}}"></ad>

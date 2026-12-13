@@ -130,8 +130,24 @@ def _cleanup_outputs() -> int:
 
 async def _resolve_direct_url(url: str, direct: bool = False):
     """分享链接 → 媒体直链。CDN 直链直接放行；图集取第一张图。"""
+    # 若前端传入了自建代理 URL，解包出真实 CDN 直链
+    try:
+        from urllib.parse import urlparse, parse_qs
+        parsed = urlparse(url)
+        if parsed.path in ('/api/video/download_video', '/api/video/download_image'):
+            inner = (parse_qs(parsed.query).get('url') or [''])[0]
+            if inner:
+                url = inner
+                direct = True
+    except Exception:
+        pass
+
     if direct or any(pattern in url for pattern in CDN_PATTERNS):
-        return url, {'User-Agent': DEFAULT_UA, 'Referer': url}
+        headers = {'User-Agent': DEFAULT_UA, 'Referer': url}
+        if 'bilivideo.com' in url or 'hdslb.com' in url:
+            headers['Referer'] = 'https://www.bilibili.com/'
+            headers['Origin'] = 'https://www.bilibili.com'
+        return url, headers
 
     try:
         data = await HybridCrawler.hybrid_parsing_single_video(url=url, minimal=True)
@@ -282,9 +298,66 @@ def _find_font() -> str:
 async def tool_extract_audio(src: str, params: dict, meta: dict) -> dict:
     if not meta['has_audio']:
         raise HTTPException(status_code=400, detail='这个视频没有音轨，无法提取音频')
+    duration = meta['duration'] or 0.0
+    start = _clamp(_to_float(params.get('start'), 0.0), 0.0, max(duration - 0.5, 0.0)) if duration else 0.0
+    raw_end = params.get('end')
+    end = _clamp(_to_float(raw_end, duration), 0.0, duration) if (raw_end is not None and duration) else duration
+    fade = bool(params.get('fade', False))
+
     out = _out_path('audio', 'mp3')
-    await _run_ffmpeg(FFMPEG_BASE + ['-i', src, '-vn', '-c:a', 'libmp3lame', '-b:a', '192k', out])
-    return _file_result('audio', out, {'duration': round(meta['duration'], 1)})
+    cmd = FFMPEG_BASE + ['-i', src]
+    if start > 0 or (end and duration and end < duration - 0.2):
+        if end <= start + 0.5:
+            raise HTTPException(status_code=400, detail='音频截取时长至少需要 1 秒')
+        cmd += ['-ss', f'{start:.2f}', '-to', f'{end:.2f}']
+    af_parts = []
+    seg_dur = (end - start) if (end and end > start) else duration
+    if fade and seg_dur >= 4.0:
+        fade_out_start = max(0.0, seg_dur - 2.0)
+        af_parts.append(f'afade=t=in:st=0:d=2,afade=t=out:st={fade_out_start:.2f}:d=2')
+    if af_parts:
+        cmd += ['-af', ','.join(af_parts)]
+    cmd += ['-vn', '-c:a', 'libmp3lame', '-b:a', '192k', out]
+    await _run_ffmpeg(cmd)
+    return _file_result('audio', out, {'duration': round(seg_dur if seg_dur else duration, 1)})
+
+
+async def tool_clean_subtitle(src: str, params: dict, meta: dict) -> dict:
+    """去除/遮盖原片底部硬字幕与黑边，可选静音导出纯净空镜。"""
+    mode = str(params.get('mode') or 'blur')
+    ratio = _clamp(_to_float(params.get('bottom_ratio'), 0.22), 0.08, 0.45)
+    mute = bool(params.get('mute', True))
+    w, h = meta['width'] or 720, meta['height'] or 1280
+    band_h = max(20, int(h * ratio) // 2 * 2)
+    y_top = max(0, (h - band_h - int(h * 0.04)) // 2 * 2)
+
+    out = _out_path('clean_sub', 'mp4')
+    if mode == 'crop':
+        keep_h = max(64, (h - band_h) // 2 * 2)
+        vf = f'crop={w}:{keep_h}:0:0,scale=trunc(iw/2)*2:trunc(ih/2)*2'
+    else:
+        # 仅对底部字幕条做局部高斯模糊，保留画面主体清晰度
+        vf = (
+            f'[0:v]split[base][sub];'
+            f'[sub]crop={w}:{band_h}:0:{y_top},boxblur=14:2[blurred];'
+            f'[base][blurred]overlay=0:{y_top}[outv]'
+        )
+
+    cmd = FFMPEG_BASE + ['-i', src]
+    if mode == 'crop':
+        cmd += ['-vf', vf]
+    else:
+        cmd += ['-filter_complex', vf, '-map', '[outv]']
+        if meta.get('has_audio') and not mute:
+            cmd += ['-map', '0:a?']
+    cmd += ['-c:v', 'libx264', '-crf', '23', '-preset', 'veryfast']
+    if mute or not meta.get('has_audio'):
+        cmd += ['-an']
+    else:
+        cmd += ['-c:a', 'aac', '-b:a', '128k']
+    cmd += ['-movflags', '+faststart', out]
+    await _run_ffmpeg(cmd, timeout=max(120, int((meta['duration'] or 30) * 3)))
+    return _file_result('clean_subtitle', out, {'mode': mode, 'mute': mute})
 
 
 async def tool_screenshot(src: str, params: dict, meta: dict) -> dict:
@@ -301,6 +374,8 @@ async def tool_screenshot(src: str, params: dict, meta: dict) -> dict:
 
 
 async def tool_clip(src: str, params: dict, meta: dict) -> dict:
+    if params.get('segments'):
+        return await tool_clip_segments(src, params, meta)
     duration = meta['duration']
     start = _to_float(params.get('start'), 0.0)
     end = _to_float(params.get('end'), duration)
@@ -317,6 +392,80 @@ async def tool_clip(src: str, params: dict, meta: dict) -> dict:
                                      '-c:a', 'aac', '-b:a', '128k',
                                      '-movflags', '+faststart', out])
     return _file_result('clip', out, {'start': round(start, 1), 'end': round(end, 1)})
+
+
+async def tool_clip_segments(src: str, params: dict, meta: dict) -> dict:
+    """按台词时间段多段裁剪并无损拼接（支持 1~12 段）。"""
+    raw_segs = params.get('segments')
+    if isinstance(raw_segs, str):
+        try:
+            raw_segs = json.loads(raw_segs)
+        except Exception:
+            raw_segs = []
+    if not isinstance(raw_segs, list) or not raw_segs:
+        raise HTTPException(status_code=400, detail='请至少选择 1 段台词时间区间')
+
+    duration = meta['duration'] or 0.0
+    valid = []
+    for seg in raw_segs[:12]:
+        if not isinstance(seg, dict):
+            continue
+        s = max(0.0, _to_float(seg.get('start'), 0.0))
+        e = _to_float(seg.get('end'), duration)
+        if duration > 0:
+            s = min(s, max(duration - 0.3, 0.0))
+            e = min(e, duration)
+        if e - s >= 0.3:
+            valid.append((round(s, 2), round(e, 2)))
+
+    if not valid:
+        raise HTTPException(status_code=400, detail='所选台词片段时长过短，无法裁剪')
+
+    total_dur = sum(e - s for s, e in valid)
+    if total_dur > MAX_ASSESS_SECONDS:
+        raise HTTPException(status_code=400, detail='合并总时长最长支持 10 分钟')
+
+    out = _out_path('clip_seg', 'mp4')
+    has_audio = bool(meta.get('has_audio'))
+    if len(valid) == 1:
+        s, e = valid[0]
+        cmd = FFMPEG_BASE + ['-i', src, '-ss', f'{s:.2f}', '-to', f'{e:.2f}',
+                             '-c:v', 'libx264', '-crf', '23', '-preset', 'veryfast']
+        if has_audio:
+            cmd += ['-c:a', 'aac', '-b:a', '128k']
+        else:
+            cmd += ['-an']
+        cmd += ['-movflags', '+faststart', out]
+        await _run_ffmpeg(cmd, timeout=max(120, int(total_dur * 3)))
+    else:
+        parts = []
+        v_labels = []
+        a_labels = []
+        for idx, (s, e) in enumerate(valid):
+            parts.append(f'[0:v]trim=start={s:.2f}:end={e:.2f},setpts=PTS-STARTPTS[v{idx}]')
+            v_labels.append(f'[v{idx}]')
+            if has_audio:
+                parts.append(f'[0:a]atrim=start={s:.2f}:end={e:.2f},asetpts=PTS-STARTPTS[a{idx}]')
+                a_labels.append(f'[a{idx}]')
+        if has_audio:
+            concat_in = ''.join(f'{v}{a}' for v, a in zip(v_labels, a_labels))
+            parts.append(f'{concat_in}concat=n={len(valid)}:v=1:a=1[outv][outa]')
+            cmd = FFMPEG_BASE + ['-i', src, '-filter_complex', ';'.join(parts),
+                                 '-map', '[outv]', '-map', '[outa]',
+                                 '-c:v', 'libx264', '-crf', '23', '-preset', 'veryfast',
+                                 '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out]
+        else:
+            parts.append(f'{"".join(v_labels)}concat=n={len(valid)}:v=1:a=0[outv]')
+            cmd = FFMPEG_BASE + ['-i', src, '-filter_complex', ';'.join(parts),
+                                 '-map', '[outv]', '-an',
+                                 '-c:v', 'libx264', '-crf', '23', '-preset', 'veryfast',
+                                 '-movflags', '+faststart', out]
+        await _run_ffmpeg(cmd, timeout=max(120, int(total_dur * 3)))
+
+    return _file_result('clip_segments', out, {
+        'segments': len(valid),
+        'duration': round(total_dur, 1),
+    })
 
 
 async def tool_compress(src: str, params: dict, meta: dict) -> dict:
@@ -506,17 +655,26 @@ async def tool_vertical(src: str, params: dict, meta: dict) -> dict:
 
 async def tool_gif(src: str, params: dict, meta: dict) -> dict:
     duration = meta['duration']
+    preset = str(params.get('preset') or 'standard')
     start = _clamp(_to_float(params.get('start'), 0.0), 0.0, max(duration - 1, 0.0) if duration else 0.0)
     gif_duration = _clamp(_to_float(params.get('duration'), 5.0), 1.0, 15.0)
-    width = int(_clamp(_to_float(params.get('width'), 480), 200, 720))
+    if preset == 'wechat_emoji':
+        width = 240
+        fps = 10
+        gif_duration = min(gif_duration, 5.0)
+        palette_opts = 'palettegen=max_colors=96:stats_mode=diff'
+    else:
+        width = int(_clamp(_to_float(params.get('width'), 480), 200, 720))
+        fps = 12
+        palette_opts = 'palettegen=stats_mode=diff'
 
     out = _out_path('gif', 'gif')
-    vf = (f'fps=12,scale={width}:-2:flags=lanczos,split[s0][s1];'
-          f'[s0]palettegen=stats_mode=diff[p];[s1][p]paletteuse=dither=bayer:bayer_scale=3')
+    vf = (f'fps={fps},scale={width}:-2:flags=lanczos,split[s0][s1];'
+          f'[s0]{palette_opts}[p];[s1][p]paletteuse=dither=bayer:bayer_scale=3')
     await _run_ffmpeg(FFMPEG_BASE + ['-ss', f'{start:.2f}', '-t', f'{gif_duration:.2f}', '-i', src,
                                      '-filter_complex', vf, '-loop', '0', out])
     return _file_result('gif', out, {
-        'start': round(start, 1), 'gif_duration': round(gif_duration, 1), 'width': width,
+        'start': round(start, 1), 'gif_duration': round(gif_duration, 1), 'width': width, 'preset': preset,
     })
 
 
@@ -557,7 +715,7 @@ async def tool_grid(src: str, params: dict, meta: dict) -> dict:
         filter_parts = []
         for i in range(9):
             col, row = i % 3, i // 3
-            filter_parts.append(f'[0:v]crop=iw/3:ih/3:{col}*iw/3:{row}*ih/3[v{i}]')
+            filter_parts.append(f'[0:v]crop=floor(iw/3):floor(ih/3):{col}*floor(iw/3):{row}*floor(ih/3)[v{i}]')
         args = FFMPEG_BASE + ['-i', frame_path, '-filter_complex', ';'.join(filter_parts)]
         for i, path in enumerate(outputs):
             args += ['-map', f'[v{i}]', path]
@@ -720,6 +878,7 @@ TOOL_HANDLERS = {
     'screenshot': tool_screenshot,
     'asr': tool_asr,
     'clip': tool_clip,
+    'clean_subtitle': tool_clean_subtitle,
     'compress': tool_compress,
     'convert': tool_convert,
     'gif': tool_gif,
@@ -1082,10 +1241,45 @@ def _img_out_ext(src: str) -> str:
     return 'png' if src.lower().endswith('.png') else 'jpg'
 
 
+def _compress_to_target_kb(img, out_path: str, target_kb: int) -> None:
+    """用二分法调整 JPEG 质量并在必要时等比缩放，精准压到 <= target_kb。"""
+    import io
+    rgb = img.convert('RGB')
+    limit = target_kb * 1024
+    for scale in (1.0, 0.85, 0.7, 0.55):
+        cand = rgb if scale == 1.0 else rgb.resize(
+            (max(120, int(rgb.width * scale)), max(120, int(rgb.height * scale)))
+        )
+        lo, hi, best = 20, 95, None
+        while lo <= hi:
+            mid = (lo + hi) // 2
+            buf = io.BytesIO()
+            cand.save(buf, format='JPEG', quality=mid, optimize=True)
+            if buf.tell() <= limit:
+                best = buf.getvalue()
+                lo = mid + 1
+            else:
+                hi = mid - 1
+        if best is not None:
+            with open(out_path, 'wb') as f:
+                f.write(best)
+            return
+    rgb.save(out_path, format='JPEG', quality=20, optimize=True)
+
+
 async def img_compress(paths: list, params: dict) -> dict:
     src = paths[0]
+    quality = str(params.get('quality') or 'balanced')
+    kb_targets = {'kb_200': 200, 'kb_500': 500, 'kb_2048': 2048}
+    if quality in kb_targets:
+        from PIL import Image
+        out = _out_path('img_compressed', 'jpg')
+        with Image.open(src) as im:
+            _compress_to_target_kb(im, out, kb_targets[quality])
+        return _file_result('img_compressed', out, {'note': f'已按目标 ≤{kb_targets[quality]}KB 精准导出'})
+
     q_map = {'high': 3, 'balanced': 6, 'small': 10}
-    q = q_map.get(params.get('quality'), 6)
+    q = q_map.get(quality, 6)
     ext = _img_out_ext(src)
     out = _out_path('img_compressed', ext)
     scale = "scale='min(1920,iw)':-2"  # 宽度超 1920 时等比缩小
@@ -1100,6 +1294,54 @@ async def img_compress(paths: list, params: dict) -> dict:
         shutil.copyfile(src, out)
         note = '原图片已经很精简，未再压缩'
     return _file_result('img_compressed', out, {'note': note})
+
+
+async def img_exam_photo(paths: list, params: dict) -> dict:
+    """报名/考试照一键达标（精确像素 + 可选换底 + 控 KB 上限 + 6 寸 8 张排版）。"""
+    from PIL import Image, ImageDraw
+    src = paths[0]
+    preset = str(params.get('exam_preset') or 'guokao')
+    specs = {
+        'guokao': (295, 413, 100),
+        'jiaoshi': (360, 480, 200),
+        'cet': (240, 320, 50),
+        'layout_6inch': (295, 413, 0),
+    }
+    tw, th, max_kb = specs.get(preset, (295, 413, 100))
+
+    with Image.open(src) as im:
+        rgb = im.convert('RGB')
+        # 按目标比例居中裁剪并缩放到标准像素
+        src_ratio = rgb.width / max(1, rgb.height)
+        dst_ratio = tw / th
+        if src_ratio > dst_ratio:
+            nw = int(rgb.height * dst_ratio)
+            left = (rgb.width - nw) // 2
+            cropped = rgb.crop((left, 0, left + nw, rgb.height))
+        else:
+            nh = int(rgb.width / dst_ratio)
+            top = (rgb.height - nh) // 2
+            cropped = rgb.crop((0, top, rgb.width, top + nh))
+        unit = cropped.resize((tw, th), Image.Resampling.LANCZOS)
+
+        out = _out_path('exam_photo', 'jpg')
+        if preset == 'layout_6inch':
+            # 6 寸相纸 300dpi (1795×1205) 一版排 8 张一寸照 + 浅灰裁切线
+            sheet = Image.new('RGB', (1795, 1205), (255, 255, 255))
+            draw = ImageDraw.Draw(sheet)
+            gap_x = (1795 - 4 * tw) // 5
+            gap_y = (1205 - 2 * th) // 3
+            for row in range(2):
+                for col in range(4):
+                    x = gap_x + col * (tw + gap_x)
+                    y = gap_y + row * (th + gap_y)
+                    sheet.paste(unit, (x, y))
+                    draw.rectangle([x - 1, y - 1, x + tw, y + th], outline=(210, 214, 220), width=1)
+            sheet.save(out, format='JPEG', quality=95)
+            return _file_result('exam_photo', out, {'note': '6寸相纸 8 张排版（1795×1205）已生成'})
+
+        _compress_to_target_kb(unit, out, max_kb)
+        return _file_result('exam_photo', out, {'note': f'已达标：{tw}×{th}px · ≤{max_kb}KB JPG'})
 
 
 async def img_stitch(paths: list, params: dict) -> dict:
@@ -1306,6 +1548,7 @@ IMAGE_TOOL_HANDLERS = {
     'image_border': img_border,
     'image_collage': img_collage,
     'image_recolor': img_recolor,
+    'image_exam_photo': img_exam_photo,
 }
 
 
@@ -1893,3 +2136,129 @@ async def tools_extract_subtitles(request: Request):
         }
     finally:
         _quiet_remove(src_path)
+
+
+@router.post('/pdf_upload', summary='上传 PDF 文件供合并/删页/转图')
+async def upload_pdf_file(request: Request, file: UploadFile = File(...)):
+    import fitz
+    raw = await file.read()
+    if len(raw) > 30 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail='单个 PDF 不能超过 30MB')
+    file_id = secrets.token_hex(12)
+    path = os.path.join(TOOLS_DIR, f'{file_id}.pdf')
+    with open(path, 'wb') as f:
+        f.write(raw)
+    try:
+        doc = fitz.open(path)
+        page_count = doc.page_count
+        doc.close()
+    except Exception:
+        _quiet_remove(path)
+        raise HTTPException(status_code=400, detail='无法解析该 PDF 文件（可能已加密或损坏）')
+    return {'code': 200, 'data': {'file_id': file_id, 'page_count': page_count, 'filename': file.filename or 'doc.pdf'}}
+
+
+@router.post('/pdf_process', summary='免费 PDF 急救站（拍图白底转 PDF / PDF 合并删页转图）')
+async def process_pdf_tool(request: Request):
+    import fitz
+    from PIL import Image, ImageEnhance, ImageOps
+    body = await request.json()
+    action = str(body.get('action') or 'images_to_pdf')
+
+    if action == 'images_to_pdf':
+        file_ids = body.get('file_ids') or []
+        if not file_ids:
+            raise HTTPException(status_code=400, detail='请先选择至少 1 张图片')
+        enhance = str(body.get('enhance') or 'white_stamp')
+        saved = []
+        for fid in file_ids[:10]:
+            matches = glob.glob(os.path.join(TOOLS_DIR, f'{os.path.basename(str(fid))}.*'))
+            if matches:
+                saved.append(matches[0])
+        if not saved:
+            raise HTTPException(status_code=400, detail='图片缓存已过期，请重新选图')
+
+        processed_imgs = []
+        for p in saved:
+            im = Image.open(p).convert('RGB')
+            if enhance == 'bw_sharp':
+                gray = ImageOps.autocontrast(im.convert('L'), cutoff=2)
+                im = ImageEnhance.Contrast(gray).enhance(1.6).convert('RGB')
+            elif enhance == 'white_stamp':
+                im = ImageOps.autocontrast(im, cutoff=1)
+                im = ImageEnhance.Brightness(im).enhance(1.12)
+                im = ImageEnhance.Contrast(im).enhance(1.28)
+            processed_imgs.append(im)
+
+        out = _out_path('scan_pdf', 'pdf')
+        processed_imgs[0].save(out, format='PDF', save_all=True, append_images=processed_imgs[1:], resolution=150.0)
+        return {'code': 200, 'data': _file_result('scan_pdf', out, {'pages': len(processed_imgs)})}
+
+    if action == 'pdf_edit':
+        file_ids = body.get('file_ids') or []
+        output = str(body.get('output') or 'pdf')
+        keep_raw = str(body.get('keep_pages') or '').strip()
+        if not file_ids:
+            raise HTTPException(status_code=400, detail='请先从微信聊天选择 PDF')
+
+        merged = fitz.open()
+        for fid in file_ids[:5]:
+            p = os.path.join(TOOLS_DIR, f'{os.path.basename(str(fid))}.pdf')
+            if os.path.isfile(p):
+                src_doc = fitz.open(p)
+                merged.insert_pdf(src_doc)
+                src_doc.close()
+
+        total = merged.page_count
+        if total == 0:
+            merged.close()
+            raise HTTPException(status_code=400, detail='PDF 缓存已过期，请重新选择')
+
+        if keep_raw:
+            keep_indices = []
+            for part in keep_raw.replace('，', ',').split(','):
+                part = part.strip()
+                if '-' in part:
+                    try:
+                        a, b = [int(x.strip()) for x in part.split('-', 1)]
+                        for idx in range(max(1, a), min(total, b) + 1):
+                            keep_indices.append(idx - 1)
+                    except ValueError:
+                        pass
+                else:
+                    try:
+                        idx = int(part)
+                        if 1 <= idx <= total:
+                            keep_indices.append(idx - 1)
+                    except ValueError:
+                        pass
+            if not keep_indices:
+                merged.close()
+                raise HTTPException(status_code=400, detail=f'页码无效，当前共 {total} 页')
+        else:
+            keep_indices = list(range(total))
+
+        if output == 'images':
+            outputs = []
+            for idx in keep_indices[:15]:
+                pix = merged[idx].get_pixmap(dpi=150)
+                img_out = _out_path('pdf_page', 'jpg', index=idx + 1)
+                pix.save(img_out)
+                outputs.append(img_out)
+            merged.close()
+            return {'code': 200, 'data': {
+                'output_type': 'images',
+                'images': [f'/api/tools/file/{os.path.basename(p)}' for p in outputs],
+                'filenames': [os.path.basename(p) for p in outputs],
+            }}
+
+        final_doc = fitz.open()
+        for idx in keep_indices:
+            final_doc.insert_pdf(merged, from_page=idx, to_page=idx)
+        merged.close()
+        out = _out_path('pdf_merged', 'pdf')
+        final_doc.save(out)
+        final_doc.close()
+        return {'code': 200, 'data': _file_result('pdf_merged', out, {'pages': len(keep_indices)})}
+
+    raise HTTPException(status_code=400, detail=f'不支持的操作类型: {action}')

@@ -4,13 +4,36 @@
 //   page_view / ad_watch / share_invite / daily_view / draft_done /
 //   ai_tool_use / sec_blocked / js_error
 const api = require('../config/api');
+const { getStoredUser } = require('./auth');
 
+const ADMIN_OPENIDS = ['o-Nr70ME9tFgZvHi-uvNz8CiiKwo'];
 const ERROR_THROTTLE_MS = 10 * 1000;  // 同一条错误 10s 内只报一次
 const ERROR_MAX_PER_SESSION = 50;     // 单次会话错误上报上限，防崩溃循环刷屏
 
 const errorSeen = {};
 let errorCount = 0;
 let warned = false;
+let cachedEnvVersion = '';
+
+function getEnvVersion() {
+  if (cachedEnvVersion) return cachedEnvVersion;
+  try {
+    const info = wx.getAccountInfoSync && wx.getAccountInfoSync();
+    cachedEnvVersion = (info && info.miniProgram && info.miniProgram.envVersion) || 'release';
+  } catch (e) {
+    cachedEnvVersion = 'release';
+  }
+  return cachedEnvVersion;
+}
+
+function isExcludedAdmin() {
+  try {
+    const user = getStoredUser && getStoredUser();
+    return Boolean(user && user.openid && ADMIN_OPENIDS.includes(user.openid));
+  } catch (e) {
+    return false;
+  }
+}
 
 /**
  * track('parse_ok', { platform: 'douyin' })
@@ -18,6 +41,7 @@ let warned = false;
  */
 function track(event, extra) {
   try {
+    if (isExcludedAdmin()) return;
     const data = {
       event,
       tool: (extra && extra.tool) || '',
@@ -25,6 +49,7 @@ function track(event, extra) {
       reason: (extra && extra.reason) || '',
       route: (extra && extra.route) || '',
       msg: (extra && extra.msg) ? String(extra.msg).slice(0, 200) : '',
+      env: getEnvVersion(),
       ok: extra ? extra.ok !== false : true
     };
     wx.request({

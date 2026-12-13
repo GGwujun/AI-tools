@@ -36,3 +36,5 @@ gmssl==3.2.2
 tenacity~=9.0.0
 astral==3.2
 python-multipart==0.0.32
+
+pymupdf>=1.24.0

@@ -1,19 +1,21 @@
 const storage = require('../../utils/safe-storage');
-const { trackPageView } = require('../../utils/track');
+const { track, trackPageView } = require('../../utils/track');
 
-// 工具箱 v2.0：重组为 4 大均衡分类（消除原效率工具单卡孤岛），保留 AI 工具注释待企业主体恢复。
+// 工具箱 v1.7.0：真刚需直达 + 音视频/图片/今日数据/生活趣味，低频趣味默认折叠。
 const TOOL_SECTIONS = [
   {
     id: 'media',
     title: '音视频工坊',
-    subtitle: '提取、裁剪、压缩、转格式与提词',
+    subtitle: '提取、裁剪、压缩、去字幕与批扒',
     tools: [
-      { key: 'subtitle_extract', name: '台词字幕提取', icon: '/images/icons_svg/copy-text.svg', color: 'blue', desc: 'B站秒抓 · 语音转逐字稿', badge: '上新', kw: '字幕 台词 语音转文字 逐字稿 srt' },
-      { key: 'storyboard', name: '一键分镜拉片图', icon: '/images/icons_svg/thumbnail.svg', color: 'indigo', desc: '抽帧拼带时间码长图', badge: '上新', kw: '分镜 拉片 拆解 长图' },
-      { key: 'dedup', name: '五维二创优化', icon: '/images/icons_svg/refresh.svg', color: 'green', desc: '元数据与五维指纹重构', badge: '上新', kw: '二创 去重 指纹 元数据 优化' },
+      { key: 'creator_radar', name: '博主主页批扒', icon: '/images/icons_svg/hot.svg', color: 'blue', desc: '扒对标爆款榜 · 批下载', badge: 'v1.7', kw: '主页 博主 批扒 爆款 抖音 tiktok' },
+      { key: 'clean_subtitle', name: '去硬字幕变空镜', icon: '/images/icons_svg/video.svg', color: 'indigo', desc: '遮盖/裁除死字幕与黑边', badge: 'v1.7', kw: '去字幕 去黑边 空镜 模糊' },
+      { key: 'subtitle_extract', name: '台词字幕提取', icon: '/images/icons_svg/copy-text.svg', color: 'blue', desc: '语音转逐字稿 · 选句剪片', badge: '热门', kw: '字幕 台词 语音转文字 逐字稿 srt' },
+      { key: 'storyboard', name: '一键分镜拉片图', icon: '/images/icons_svg/thumbnail.svg', color: 'indigo', desc: '抽帧拼带时间码长图', kw: '分镜 拉片 拆解 长图' },
+      { key: 'dedup', name: '五维二创优化', icon: '/images/icons_svg/refresh.svg', color: 'green', desc: '元数据与五维指纹重构', kw: '二创 去重 指纹 元数据 优化' },
       { key: 'pipeline', name: '一键二创配方', icon: '/images/icons_svg/hot.svg', color: 'blue', desc: '多步 FFmpeg 自动连跑', badge: '配方', kw: '配方 自动化 批处理 二创' },
-      { key: 'extract_audio', name: '音频提取', icon: '/images/icons_svg/extract-audio.svg', color: 'indigo', desc: '视频转 MP3 音轨', kw: 'mp3 声音 bgm 音乐' },
-      { key: 'compress', name: '视频压缩', icon: '/images/icons_svg/package.svg', color: 'orange', desc: '缩小体积方便发送', kw: '瘦身 变小' },
+      { key: 'extract_audio', name: '音频提取截取', icon: '/images/icons_svg/extract-audio.svg', color: 'indigo', desc: '30s 截取 · 微信文件直发', kw: 'mp3 声音 bgm 音乐 铃声' },
+      { key: 'compress', name: '视频压缩', icon: '/images/icons_svg/package.svg', color: 'orange', desc: '支持微信直发 ≤24MB', kw: '瘦身 变小 24mb 微信' },
       { key: 'clip', name: '视频裁剪', icon: '/images/icons_svg/duration.svg', color: 'blue', desc: '精准截取需要片段', kw: '剪辑 时长' },
       { key: 'vertical', name: '视频转竖屏', icon: '/images/icons_svg/video.svg', color: 'indigo', desc: '横屏转 9:16 抖音版', kw: '比例 竖版' },
       { key: 'subtitle', name: '视频加字幕', icon: '/images/icons_svg/copy-text.svg', color: 'rose', desc: '多行字幕烧录', kw: '口播 文字' },
@@ -35,10 +37,14 @@ const TOOL_SECTIONS = [
   },
   {
     id: 'image',
-    title: '图片处理',
-    subtitle: '压缩、拼长图、证件照与九宫格',
+    title: '图片与办公急救',
+    subtitle: '报名照达标、隐私打码、证件水印与 PDF',
     tools: [
-      { key: 'image_compress', name: '图片压缩', icon: '/images/icons_svg/package.svg', color: 'orange', desc: '无损感瘦身省空间', kw: '变小 体积' },
+      { key: 'image_exam_photo', name: '报名照一键达标', icon: '/images/icons_svg/premium.svg', color: 'blue', desc: '国考/教资/6寸8张省钱排版', badge: 'v1.7', kw: '报名照 国考 教资 四六级 一寸 6寸' },
+      { key: 'privacy_stitch', name: '拼长图×涂抹打码', icon: '/images/icons_svg/thumbnail.svg', color: 'purple', desc: '0上传去重拼接+当场打码', badge: 'v1.7', kw: '拼长图 打码 马赛克 聊天记录 隐私' },
+      { key: 'id_watermark', name: '0上传证件水印', icon: '/images/icons_svg/coupon.svg', color: 'green', desc: '身份证防盗斜向水印不上云', badge: 'v1.7', kw: '身份证 执照 水印 防盗 隐私' },
+      { key: 'pdf_tool', name: '免费 PDF 急救站', icon: '/images/icons_svg/copy-text.svg', color: 'indigo', desc: '拍图白底转PDF/合并删页', badge: 'v1.7', kw: 'pdf 扫描 合并 删页 转图 合同' },
+      { key: 'image_compress', name: '图片精准压缩', icon: '/images/icons_svg/package.svg', color: 'orange', desc: '精准压至 ≤200KB / 2MB', kw: '变小 体积 200kb' },
       { key: 'image_stitch', name: '图片拼长图', icon: '/images/icons_svg/thumbnail.svg', color: 'purple', desc: '多图无缝拼聊天长图', kw: '拼接 长图' },
       { key: 'grid', name: '九宫格切图', icon: '/images/icons_svg/thumbnail.svg', color: 'green', desc: '一图切 9 张发朋友圈', kw: '朋友圈 切图' },
       { key: 'image_recolor', name: '证件照换底', icon: '/images/icons_svg/premium.svg', color: 'blue', desc: '蓝/红/白底色互换', kw: '一寸 二寸' },
@@ -87,12 +93,16 @@ const TOOL_SECTIONS = [
   }
 ];
 
-const VIDEO_TOOL_KEYS = ['extract_audio', 'screenshot', 'asr', 'clip', 'compress', 'convert', 'gif', 'watermark', 'grid', 'reverse', 'mute', 'audio_convert', 'speed', 'transform', 'vertical', 'frames', 'subtitle'];
-const IMAGE_TOOL_KEYS = ['image_compress', 'image_stitch', 'image_watermark', 'image_convert', 'image_resize', 'image_border', 'image_collage', 'image_recolor'];
+const VIDEO_TOOL_KEYS = ['extract_audio', 'clean_subtitle', 'screenshot', 'asr', 'clip', 'compress', 'convert', 'gif', 'watermark', 'grid', 'reverse', 'mute', 'audio_convert', 'speed', 'transform', 'vertical', 'frames', 'subtitle'];
+const IMAGE_TOOL_KEYS = ['image_compress', 'image_exam_photo', 'image_stitch', 'image_watermark', 'image_convert', 'image_resize', 'image_border', 'image_collage', 'image_recolor'];
 // AI 工具因个人主体合规暂下架，保留空数组兼容 audit_tools.py 校验
 const AI_TOOL_KEYS = [];
 
 const ROUTE_MAP = {
+  creator_radar: '/pages/creator/radar/radar',
+  privacy_stitch: '/pages/tools/privacy-canvas?tab=stitch',
+  id_watermark: '/pages/tools/privacy-canvas?tab=watermark',
+  pdf_tool: '/pages/tools/pdf-tool',
   subtitle_extract: '/pages/tools/subtitle-extract',
   storyboard: '/pages/tools/storyboard',
   dedup: '/pages/tools/dedup',
@@ -208,6 +218,7 @@ Page({
   onToolTap(e) {
     const { tool } = e.currentTarget.dataset;
     this.recordRecentTool(tool);
+    track('tool_use', { tool, ok: true });
 
     if (VIDEO_TOOL_KEYS.indexOf(tool) >= 0) {
       wx.navigateTo({ url: `/pages/tools/video-tool?tool=${tool}` });

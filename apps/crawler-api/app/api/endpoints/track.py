@@ -55,6 +55,8 @@ class TrackEvent(BaseModel):
     reason: str = Field(default='', max_length=32)   # parse_fail 失败短码
     route: str = ''                                  # 解析线路名
     msg: str = ''
+    env: str = Field(default='release', max_length=16)  # develop / trial / release
+    is_test: bool = False
     ok: bool = True
 
 
@@ -114,6 +116,10 @@ async def track_event(body: TrackEvent, request: Request):
         'platform': body.platform[:MAX_STRING_LEN] if body.platform else '',
         'ok': body.ok,
     }
+    if body.env and body.env != 'release':
+        record['env'] = body.env[:16]
+    if body.is_test:
+        record['is_test'] = True
     if body.reason:
         record['reason'] = body.reason[:MAX_STRING_LEN]
     if body.route:
@@ -131,10 +137,10 @@ async def track_event(body: TrackEvent, request: Request):
 
 
 @router.get('/summary')
-async def track_summary():
-    """聚合：事件总量 + 近 7 天按日。读主文件 + 轮转文件，行数上限防御（最多 20 万行）。"""
+async def track_summary(include_test: bool = False):
+    """聚合：事件总量 + 近 7 天按日。默认只统计 release 正式环境且排除测试记录。"""
     now = time.time()
-    if _summary_cache['data'] is not None and now - _summary_cache['at'] < SUMMARY_TTL:
+    if not include_test and _summary_cache['data'] is not None and now - _summary_cache['at'] < SUMMARY_TTL:
         return {'code': 200, 'data': _summary_cache['data']}
 
     total: dict = defaultdict(int)
@@ -164,6 +170,8 @@ async def track_summary():
                     continue
                 event = rec.get('event', '')
                 if not event:
+                    continue
+                if not include_test and (rec.get('is_test') or rec.get('env') in ('develop', 'trial')):
                     continue
                 total[event] += 1
                 day = str(rec.get('ts', ''))[:10]

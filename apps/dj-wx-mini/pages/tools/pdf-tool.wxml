@@ -1,0 +1,79 @@
+<view class="page">
+  <view class="mp-card seg-card">
+    <view class="seg">
+      <view class="seg-btn {{tab === 'scan' ? 'active' : ''}}" bindtap="switchTab" data-tab="scan">拍图白底转 PDF</view>
+      <view class="seg-btn {{tab === 'edit' ? 'active' : ''}}" bindtap="switchTab" data-tab="edit">聊天 PDF 合并/删页</view>
+    </view>
+  </view>
+
+  <view class="free-tip">免费无会员水印 · 扫描件与 PDF 处理完直接转发微信好友</view>
+
+  <!-- Tab 1: 拍图白底扫描转 PDF -->
+  <block wx:if="{{tab === 'scan'}}">
+    <view class="mp-card panel">
+      <view class="panel-head">
+        <text class="panel-title">选择合同 / 发票 / 试卷照片（1～9 张）</text>
+        <text class="action-link" bindtap="chooseScanImages">{{scanImages.length ? '重选(' + scanImages.length + '页)' : '拍照 / 选图'}}</text>
+      </view>
+      <view class="chip-row">
+        <view class="chip {{enhance === 'white_stamp' ? 'active' : ''}}" bindtap="setEnhance" data-val="white_stamp">去阴影增白(留红章)</view>
+        <view class="chip {{enhance === 'bw_sharp' ? 'active' : ''}}" bindtap="setEnhance" data-val="bw_sharp">黑白锐化文档</view>
+        <view class="chip {{enhance === 'raw' ? 'active' : ''}}" bindtap="setEnhance" data-val="raw">保持原色</view>
+      </view>
+
+      <view wx:if="{{scanImages.length}}" class="thumb-row">
+        <image wx:for="{{scanImages}}" wx:key="*this" class="scan-thumb" src="{{item}}" mode="aspectFill"></image>
+      </view>
+      <view wx:else class="empty-box" bindtap="chooseScanImages">点此拍照或选图，免费合成为高清白底 PDF</view>
+    </view>
+
+    <button class="mp-btn-primary main-btn" loading="{{running}}" bindtap="runScanToPdf">
+      {{running ? '正在增白并合成 PDF...' : '一键合成免费 PDF'}}
+    </button>
+  </block>
+
+  <!-- Tab 2: 微信聊天选 PDF 合并 / 删页 / 转图 -->
+  <block wx:else>
+    <view class="mp-card panel">
+      <view class="panel-head">
+        <text class="panel-title">从微信聊天记录选择 PDF（可多选合并）</text>
+        <text class="action-link" bindtap="chooseChatPdfs">{{pdfFiles.length ? '重选' : '选聊天 PDF'}}</text>
+      </view>
+      <view wx:if="{{pdfFiles.length}}" class="pdf-list">
+        <view wx:for="{{pdfFiles}}" wx:key="file_id" class="mp-well pdf-row">
+          <text class="pdf-name">{{item.name}}</text>
+          <text class="pdf-pages tnum">{{item.pages}} 页</text>
+        </view>
+      </view>
+      <view wx:else class="empty-box" bindtap="chooseChatPdfs">点此从微信聊天选 1～5 份 PDF</view>
+
+      <view class="field-block">
+        <text class="field-lbl">保留页码（留空保留全部；支持如 1,3-5）</text>
+        <input class="mp-well page-input" value="{{keepPages}}" placeholder="例如：1,3-6（不填默认全保留合并）" bindinput="onKeepPagesInput" />
+      </view>
+
+      <view class="chip-row" style="margin-top:16rpx;">
+        <view class="chip {{outputMode === 'pdf' ? 'active' : ''}}" bindtap="setOutputMode" data-mode="pdf">导出为新 PDF</view>
+        <view class="chip {{outputMode === 'images' ? 'active' : ''}}" bindtap="setOutputMode" data-mode="images">拆成高清图片</view>
+      </view>
+    </view>
+
+    <button class="mp-btn-primary main-btn" loading="{{running}}" bindtap="runPdfEdit">
+      {{running ? '正在处理 PDF...' : '立即生成'}}
+    </button>
+  </block>
+
+  <!-- 结果输出区 -->
+  <view wx:if="{{resultPdfUrl}}" class="mp-card result-box">
+    <text class="result-title">PDF 已就绪（无任何水印）</text>
+    <button class="mp-btn-primary main-btn" bindtap="sharePdfToWechat">直接发微信好友 / 文件传输助手</button>
+  </view>
+
+  <view wx:if="{{resultImages.length}}" class="mp-card result-box">
+    <text class="result-title tnum">已导出 {{resultImages.length}} 张高清页面图</text>
+    <view class="thumb-row">
+      <image wx:for="{{resultImages}}" wx:key="*this" class="scan-thumb" src="{{item}}" mode="aspectFill"></image>
+    </view>
+    <button class="mp-btn-primary main-btn" style="margin-top:18rpx;" bindtap="saveResultImages">全部保存到相册</button>
+  </view>
+</view>

@@ -122,6 +122,18 @@ Page({
     parseMessage: '',
     failureReason: '',
     pendingInput: '',
+    activeTab: 'video',
+    transcriptLoading: false,
+    transcriptError: '',
+    transcriptSegments: [],
+    transcriptText: '',
+    selectedCueCount: 0,
+    selectedCueDuration: '0.0',
+    clipRunning: false,
+    clippedVideoUrl: '',
+    storyboardLoading: false,
+    storyboardError: '',
+    storyboardUrl: '',
     hasWatchedAd: false,
     adWatchedTimestamp: null,
     currentAction: null,
@@ -347,6 +359,11 @@ Page({
     if (hasResultData) {
       try {
         const resultData = JSON.parse(decodeURIComponent(options.data));
+        const cacheUntil = resultData?.meta?.cacheUntil ? Date.parse(resultData.meta.cacheUntil) : 0;
+        if (cacheUntil && Date.now() > cacheUntil && resultData.videourl) {
+          this.runParse(resultData.videourl);
+          return;
+        }
         this.applyResultData(resultData);
       } catch (error) {
         console.error('解析结果数据失败:', error);
@@ -1359,6 +1376,193 @@ Page({
 
     wx.navigateTo({
       url: `/pages/ai/draft/draft?${params}`
+    });
+  },
+
+  switchHubTab(e) {
+    const tab = e.currentTarget.dataset.tab || 'video';
+    this.setData({ activeTab: tab });
+    if (tab === 'transcript') {
+      trackPageView('result_tab_subtitle');
+      if (!this.data.transcriptSegments.length && !this.data.transcriptLoading) {
+        this.loadTranscript();
+      }
+    } else if (tab === 'storyboard') {
+      trackPageView('result_tab_storyboard');
+      if (!this.data.storyboardUrl && !this.data.storyboardLoading) {
+        this.loadStoryboard();
+      }
+    }
+  },
+
+  _formatSec(sec) {
+    const s = Math.max(0, Math.floor(Number(sec) || 0));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+  },
+
+  loadTranscript() {
+    const targetUrl = this.data.resultData?.videourl || this.data.resultData?.downurl;
+    if (!targetUrl) return;
+    this.setData({ transcriptLoading: true, transcriptError: '' });
+    wx.request({
+      url: api.toolsExtractSubtitlesApi,
+      method: 'POST',
+      timeout: 120000,
+      header: Object.assign({ 'Content-Type': 'application/json' }, auth.getAuthHeader()),
+      data: { url: targetUrl },
+      success: (res) => {
+        if (res.statusCode >= 400 || !res.data || res.data.code !== 200) {
+          const msg = (res.data && (res.data.detail || res.data.message)) || '逐字稿提取失败';
+          this.setData({ transcriptLoading: false, transcriptError: String(msg) });
+          return;
+        }
+        const payload = res.data.data || {};
+        const segs = (payload.segments || []).map((s) => ({
+          start: Number(s.start) || 0,
+          end: Number(s.end) || 0,
+          startLabel: this._formatSec(s.start),
+          endLabel: this._formatSec(s.end),
+          text: s.text || '',
+          selected: false
+        }));
+        this.setData({
+          transcriptLoading: false,
+          transcriptSegments: segs,
+          transcriptText: payload.text || segs.map((s) => s.text).join('\n'),
+          selectedCueCount: 0,
+          selectedCueDuration: '0.0'
+        });
+        track('tool_use', { tool: 'result_transcript', ok: true });
+      },
+      fail: (err) => {
+        trackFail('tool_fail', 'result_transcript', err);
+        this.setData({ transcriptLoading: false, transcriptError: '网络请求超时，请重试' });
+      }
+    });
+  },
+
+  toggleCueSelect(e) {
+    const idx = Number(e.currentTarget.dataset.index);
+    const segs = (this.data.transcriptSegments || []).slice();
+    if (!segs[idx]) return;
+    segs[idx] = { ...segs[idx], selected: !segs[idx].selected };
+    const picked = segs.filter((s) => s.selected);
+    const totalDur = picked.reduce((acc, s) => acc + Math.max(0, s.end - s.start), 0);
+    this.setData({
+      transcriptSegments: segs,
+      selectedCueCount: picked.length,
+      selectedCueDuration: totalDur.toFixed(1)
+    });
+  },
+
+  seekToCue(e) {
+    const start = Number(e.currentTarget.dataset.start) || 0;
+    try {
+      const ctx = wx.createVideoContext('resultVideo', this);
+      ctx.seek(start);
+      ctx.play();
+    } catch (err) { /* ignore */ }
+  },
+
+  copyFullTranscript() {
+    if (!this.data.transcriptText) return;
+    wx.setClipboardData({
+      data: this.data.transcriptText,
+      success: () => wx.showToast({ title: '已复制全文', icon: 'success' })
+    });
+  },
+
+  exportSelectedCues() {
+    const picked = (this.data.transcriptSegments || []).filter((s) => s.selected);
+    if (!picked.length || this.data.clipRunning) return;
+    const targetUrl = getPreferredVideoDownloadUrl(this.data.resultData) || this.data.resultData?.videourl;
+    this.setData({ clipRunning: true, clippedVideoUrl: '' });
+    wx.request({
+      url: api.toolsProcessApi,
+      method: 'POST',
+      timeout: 120000,
+      header: Object.assign({ 'Content-Type': 'application/json' }, auth.getAuthHeader()),
+      data: {
+        url: targetUrl,
+        tool: 'clip',
+        params: {
+          segments: picked.map((s) => ({ start: s.start, end: s.end }))
+        }
+      },
+      success: (res) => {
+        if (res.statusCode >= 400 || !res.data || res.data.code !== 200) {
+          const msg = (res.data && (res.data.detail || res.data.message)) || '片段裁剪失败';
+          wx.showToast({ title: String(msg).slice(0, 20), icon: 'none' });
+          this.setData({ clipRunning: false });
+          return;
+        }
+        const fileUrl = res.data.data && res.data.data.url ? `${api.toolsFileBase}${res.data.data.url}` : '';
+        this.setData({ clipRunning: false, clippedVideoUrl: fileUrl });
+        track('tool_use', { tool: 'clip_segments', ok: true });
+      },
+      fail: (err) => {
+        trackFail('tool_fail', 'clip_segments', err);
+        this.setData({ clipRunning: false });
+        wx.showToast({ title: '裁剪超时，请重试', icon: 'none' });
+      }
+    });
+  },
+
+  saveClippedVideo() {
+    if (!this.data.clippedVideoUrl) return;
+    this.startVideoDownload(this.data.clippedVideoUrl);
+  },
+
+  loadStoryboard() {
+    const targetUrl = getPreferredVideoDownloadUrl(this.data.resultData) || this.data.resultData?.videourl;
+    if (!targetUrl) return;
+    this.setData({ storyboardLoading: true, storyboardError: '' });
+    wx.request({
+      url: api.toolsStoryboardApi,
+      method: 'POST',
+      timeout: 120000,
+      header: Object.assign({ 'Content-Type': 'application/json' }, auth.getAuthHeader()),
+      data: { url: targetUrl, cols: 3, rows: 3 },
+      success: (res) => {
+        if (res.statusCode >= 400 || !res.data || res.data.code !== 200) {
+          const msg = (res.data && (res.data.detail || res.data.message)) || '分镜生成失败';
+          this.setData({ storyboardLoading: false, storyboardError: String(msg) });
+          return;
+        }
+        const rawUrl = res.data.data && res.data.data.url;
+        this.setData({
+          storyboardLoading: false,
+          storyboardUrl: rawUrl ? `${api.toolsFileBase}${rawUrl}` : ''
+        });
+        track('tool_use', { tool: 'result_storyboard', ok: true });
+      },
+      fail: (err) => {
+        trackFail('tool_fail', 'result_storyboard', err);
+        this.setData({ storyboardLoading: false, storyboardError: '分镜生成超时，请重试' });
+      }
+    });
+  },
+
+  previewStoryboard() {
+    if (this.data.storyboardUrl) {
+      wx.previewImage({ urls: [this.data.storyboardUrl], current: this.data.storyboardUrl });
+    }
+  },
+
+  saveStoryboardImage() {
+    if (!this.data.storyboardUrl) return;
+    wx.downloadFile({
+      url: this.data.storyboardUrl,
+      success: (res) => {
+        if (res.statusCode === 200) {
+          wx.saveImageToPhotosAlbum({
+            filePath: res.tempFilePath,
+            success: () => wx.showToast({ title: '已保存分镜图', icon: 'success' })
+          });
+        }
+      }
     });
   }
 });

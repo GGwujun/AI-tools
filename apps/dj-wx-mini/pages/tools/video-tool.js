@@ -9,11 +9,52 @@ const TWELVE_HOURS = 12 * 60 * 60 * 1000;
 // 工具配置：字段渲染 + 描述（与后端 tools.py 的 TOOL_HANDLERS 对应）
 const TOOL_CONFIG = {
   extract_audio: {
-    name: '音频提取',
-    desc: '提取视频的音轨，保存为 MP3 音频文件',
+    name: '音频提取与截取',
+    desc: '提取 MP3 音轨，支持截取 30s 铃声/BGM、淡入淡出与微信文件直发',
     icon: '/images/icons_svg/extract-audio.svg',
     placeholder: '粘贴视频分享链接（抖音/快手/B站等）',
-    fields: []
+    fields: [
+      { key: 'start', label: '开始时间（秒，留空取整段）', type: 'number', placeholder: '例如 15' },
+      { key: 'end', label: '结束时间（秒，留空取整段）', type: 'number', placeholder: '例如 45' },
+      {
+        key: 'fade', label: '2 秒淡入淡出（适合做铃声/BGM）', type: 'choice', default: 'false',
+        options: [
+          { value: 'false', label: '不淡入淡出' },
+          { value: 'true', label: '开启 2s 淡入淡出' }
+        ]
+      }
+    ]
+  },
+  clean_subtitle: {
+    name: '去硬字幕变空镜',
+    desc: '遮盖或裁除原片底部烧录死字幕/黑边，可选静音导出纯净空镜',
+    icon: '/images/icons_svg/video.svg',
+    placeholder: '粘贴视频分享链接（抖音/快手/B站等）',
+    tip: '处理需要重新编码，1 分钟视频约需 30 秒',
+    fields: [
+      {
+        key: 'mode', label: '去除方式', type: 'choice', default: 'blur',
+        options: [
+          { value: 'blur', label: '局部高斯模糊遮盖' },
+          { value: 'crop', label: '直接裁掉底部黑边/字幕' }
+        ]
+      },
+      {
+        key: 'bottom_ratio', label: '底部字幕区域高度', type: 'choice', default: '0.22',
+        options: [
+          { value: '0.16', label: '窄字幕 (16%)' },
+          { value: '0.22', label: '标准双行 (22%)' },
+          { value: '0.32', label: '宽区域 (32%)' }
+        ]
+      },
+      {
+        key: 'mute', label: '原声音轨', type: 'choice', default: 'true',
+        options: [
+          { value: 'true', label: '移除原声（纯空镜）' },
+          { value: 'false', label: '保留原声' }
+        ]
+      }
+    ]
   },
   screenshot: {
     name: '视频截图',
@@ -74,6 +115,13 @@ const TOOL_CONFIG = {
     icon: '/images/icons_svg/play.svg',
     placeholder: '粘贴视频分享链接（抖音/快手/B站等）',
     fields: [
+      {
+        key: 'preset', label: '输出模式', type: 'choice', default: 'standard',
+        options: [
+          { value: 'standard', label: '标准高清动图' },
+          { value: 'wechat_emoji', label: '微信表情包 (<500KB)' }
+        ]
+      },
       { key: 'start', label: '开始时间（秒）', type: 'number', placeholder: '默认从 0 开始' },
       { key: 'duration', label: 'GIF 时长（1-15 秒）', type: 'number', placeholder: '默认 5 秒' }
     ]
@@ -274,6 +322,7 @@ Page({
     error: '',
     result: null,
     audioPlaying: false,
+    audioRate: 1,
     adUnitId: ''
   },
 
@@ -831,8 +880,18 @@ Page({
       this.audioContext.pause();
       this.setData({ audioPlaying: false });
     } else {
+      this.audioContext.playbackRate = this.data.audioRate || 1;
       this.audioContext.play();
       this.setData({ audioPlaying: true });
+    }
+  },
+
+  cycleAudioRate() {
+    const rates = [1, 1.5, 2];
+    const next = rates[(rates.indexOf(this.data.audioRate || 1) + 1) % rates.length];
+    this.setData({ audioRate: next });
+    if (this.audioContext) {
+      this.audioContext.playbackRate = next;
     }
   },
 

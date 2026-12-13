@@ -1,0 +1,92 @@
+<view class="page">
+  <view class="mp-card seg-card">
+    <view class="seg">
+      <view class="seg-btn {{tab === 'stitch' ? 'active' : ''}}" bindtap="switchTab" data-tab="stitch">拼长图 × 涂抹打码</view>
+      <view class="seg-btn {{tab === 'watermark' ? 'active' : ''}}" bindtap="switchTab" data-tab="watermark">0上传证件水印</view>
+    </view>
+  </view>
+
+  <view class="privacy-tip">纯本地 Canvas 2D 离线处理 · 聊天截图与证件照片绝不上传服务器</view>
+
+  <!-- Tab 1: 拼长图 × 当场涂抹打码 -->
+  <block wx:if="{{tab === 'stitch'}}">
+    <view class="mp-card panel">
+      <view class="panel-head">
+        <text class="panel-title">1. 选择 2～9 张连续截图</text>
+        <text class="action-link" bindtap="chooseStitchImages">{{images.length ? '重选(' + images.length + '张)' : '从相册选图'}}</text>
+      </view>
+      <view class="chip-row">
+        <view class="chip {{autoOverlap ? 'active' : ''}}" bindtap="toggleAutoOverlap">自动裁重叠区</view>
+        <view class="chip {{trimStatusBar ? 'active' : ''}}" bindtap="toggleTrimStatus">裁顶部状态栏</view>
+        <view class="chip {{stitchStep === 'mosaic' ? 'active' : ''}}" bindtap="enterMosaicMode">当场涂抹打码</view>
+      </view>
+
+      <view wx:if="{{stitchStep === 'mosaic'}}" class="chip-row" style="margin-top:16rpx;">
+        <view class="chip {{brushType === 'pixel' ? 'active' : ''}}" bindtap="setBrushType" data-type="pixel">像素马赛克</view>
+        <view class="chip {{brushType === 'blur' ? 'active' : ''}}" bindtap="setBrushType" data-type="blur">毛玻璃</view>
+        <view class="chip {{brushType === 'solid' ? 'active' : ''}}" bindtap="setBrushType" data-type="solid">纯黑遮挡</view>
+        <view class="chip" bindtap="resetStitchCanvas">重置涂抹</view>
+      </view>
+
+      <view wx:if="{{images.length}}" class="canvas-box">
+        <canvas
+          id="stitchCanvas"
+          type="2d"
+          class="stitch-canvas"
+          style="height: {{canvasH * 660 / canvasW}}rpx;"
+          disable-scroll="{{stitchStep === 'mosaic'}}"
+          bindtouchstart="onCanvasTouchStart"
+          bindtouchmove="onCanvasTouchMove"
+        ></canvas>
+      </view>
+      <view wx:else class="empty-box" bindtap="chooseStitchImages">点此选择微信聊天/攻略连续截图</view>
+    </view>
+
+    <button wx:if="{{images.length}}" class="mp-btn-primary save-btn" bindtap="saveStitchResult">
+      导出长图到相册（0 上传）
+    </button>
+  </block>
+
+  <!-- Tab 2: 0上传证件防盗水印 -->
+  <block wx:else>
+    <view class="mp-card panel">
+      <view class="panel-head">
+        <text class="panel-title">选择身份证 / 执照照片</text>
+        <text class="action-link" bindtap="chooseWmImage">{{wmImage ? '更换照片' : '拍照 / 选图'}}</text>
+      </view>
+      <view class="chip-row">
+        <view
+          wx:for="{{wmPresets}}"
+          wx:key="*this"
+          class="chip {{wmText === item ? 'active' : ''}}"
+          bindtap="pickWmPreset"
+          data-text="{{item}}"
+        >{{item}}</view>
+      </view>
+      <input class="mp-well wm-input" value="{{wmText}}" placeholder="输入防盗水印文字..." bindinput="onWmTextInput" />
+
+      <view class="slider-row">
+        <text class="slider-lbl tnum">透明度 {{wmOpacity}}%</text>
+        <slider min="10" max="70" value="{{wmOpacity}}" bindchange="onWmOpacityChange" />
+      </view>
+      <view class="slider-row">
+        <text class="slider-lbl tnum">倾斜角度 {{wmAngle}}°</text>
+        <slider min="-45" max="45" value="{{wmAngle}}" bindchange="onWmAngleChange" />
+      </view>
+
+      <view wx:if="{{wmImage}}" class="canvas-box">
+        <canvas
+          id="wmCanvas"
+          type="2d"
+          class="stitch-canvas"
+          style="height: {{wmCanvasH * 660 / wmCanvasW}}rpx;"
+        ></canvas>
+      </view>
+      <view wx:else class="empty-box" bindtap="chooseWmImage">点此选择证件照片（纯本地加斜向防盗水印）</view>
+    </view>
+
+    <button wx:if="{{wmImage}}" class="mp-btn-primary save-btn" bindtap="saveWmResult">
+      1 秒本地保存防盗图
+    </button>
+  </block>
+</view>

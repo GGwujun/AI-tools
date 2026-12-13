@@ -17,7 +17,17 @@
 
 ## 版本历史记录
 
-### v1.6.0（当前最新基线 · 待提审 · 2026-12-12）
+### v1.7.0（当前最新基线 · 待提审 · 2026-12-13）
+- **状态**：开发完成待部署与提审
+- **继承基线**：`v1.6.0` + 平台解析热修（`f8f39ca`）
+- **核心变更（6 大真刚需 + P0 止血 + 干净埋点）**：
+  1. **P0 止血与埋点清洗**：修复 `tools.py` 中 `bilivideo.com` Referer 与 `tool_grid` 奇数尺寸裁切；前端埋点自动排除 `o-Nr70ME9tFgZvHi-uvNz8CiiKwo` 并按 `envVersion`（`develop/trial/release`）隔离测试数据，全量工具补齐埋点。
+  2. **一屏三态拆解 × 按台词勾选剪视频 × 收藏保活**：`pages/video/video` 支持 `原片 | 逐字稿 | 分镜` 同屏切换；勾选逐字稿片段调用 `/api/tools/process` (`clip_segments`) 无损切片导出；素材库直链过期自动重解析刷新。
+  3. **博主主页批扒 × 去硬字幕变空镜 × 音频截取直发**：新增 `pages/creator/radar/radar`（`/api/hybrid/user_posts`）；`video-tool` 新增 `clean_subtitle`（高斯模糊遮盖/裁除黑边+静音空镜）与 `extract_audio` 30s 截取/淡入淡出/倍速试听。
+  4. **报名照一键达标 × 目标体积压缩 × 微信表情包**：`image-tool` 新增 `image_exam_photo`（国考/教资/四六级/6寸8张排版）与 `image_compress` 目标 KB 二分法；`tool_gif` 新增 `<500KB` 微信表情包档位。
+  5. **纯本地隐私工坊 × 免费 PDF 急救站**：新增 `pages/tools/privacy-canvas`（拼长图与当场涂抹打码一体化 + 0上传证件防盗水印）与 `pages/tools/pdf-tool`（拍图白底转 PDF + 微信聊天 PDF 合并/删页/转图）。
+
+### v1.6.0（2026-12-12）
 - **状态**：开发完成待部署与提审
 - **继承基线**：`v1.5.0`（2026-12-11 `5d6a6e3`）
 - **核心变更（把现有工具从“盲填/单步”做深为专业闭环）**：

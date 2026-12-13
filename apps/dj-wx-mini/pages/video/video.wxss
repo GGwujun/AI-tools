@@ -521,3 +521,148 @@
   font-weight: 600;
   color: var(--mp-text-2);
 }
+
+/* 一屏三态拆解台 & 按台词勾选剪视频 */
+.hub-tabs {
+  margin-top: 20rpx;
+  padding: 8rpx;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8rpx;
+}
+
+.hub-tab {
+  text-align: center;
+  padding: 16rpx 8rpx;
+  border-radius: 18rpx;
+  font-size: 25rpx;
+  font-weight: 600;
+  color: var(--mp-text-2);
+}
+
+.hub-tab.active {
+  background: var(--mp-brand-soft);
+  color: var(--mp-brand);
+}
+
+.hub-panel {
+  margin-top: 20rpx;
+  padding: 24rpx;
+}
+
+.hub-status {
+  padding: 36rpx 16rpx;
+  text-align: center;
+  font-size: 25rpx;
+  color: var(--mp-text-2);
+}
+
+.hub-status.error {
+  color: var(--mp-danger);
+}
+
+.hub-retry {
+  margin: 16rpx auto 0;
+  display: inline-block;
+  padding: 10rpx 26rpx;
+  border-radius: 999rpx;
+  background: var(--mp-brand-soft);
+  color: var(--mp-brand);
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.cue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+  margin-top: 16rpx;
+}
+
+.cue-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 16rpx;
+  padding: 18rpx;
+  border-radius: 18rpx;
+  border: 2rpx solid transparent;
+}
+
+.cue-row.selected {
+  border-color: var(--mp-brand);
+  background: var(--mp-brand-soft);
+}
+
+.cue-check {
+  width: 36rpx;
+  height: 36rpx;
+  border-radius: 10rpx;
+  border: 2rpx solid var(--mp-text-3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22rpx;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+  margin-top: 4rpx;
+}
+
+.cue-check.checked {
+  background: var(--mp-brand);
+  border-color: var(--mp-brand);
+}
+
+.cue-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.cue-time {
+  font-size: 21rpx;
+  font-weight: 700;
+  color: var(--mp-brand);
+}
+
+.cue-text {
+  font-size: 25rpx;
+  line-height: 1.5;
+  color: var(--mp-text);
+}
+
+.clip-bar {
+  margin-top: 20rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.clip-summary {
+  font-size: 23rpx;
+  color: var(--mp-text-2);
+}
+
+.clip-export-btn {
+  width: 100%;
+}
+
+.clipped-preview {
+  margin-top: 20rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 14rpx;
+}
+
+.clipped-video {
+  width: 100%;
+  height: 320rpx;
+  border-radius: 16rpx;
+}
+
+.storyboard-img {
+  width: 100%;
+  margin-top: 16rpx;
+  border-radius: 16rpx;
+}

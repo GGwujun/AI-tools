@@ -10,17 +10,36 @@ const TWELVE_HOURS = 12 * 60 * 60 * 1000;
 // 工具配置（与后端 tools.py 的 IMAGE_TOOL_HANDLERS 对应）
 const TOOL_CONFIG = {
   image_compress: {
-    name: '图片压缩',
-    desc: '缩小图片体积，聊天发图不占空间',
+    name: '图片精准压缩',
+    desc: '支持按目标 KB 上限压缩（考公/报名/发图不卡体积）',
     icon: '/images/icons_svg/package.svg',
     maxImages: 1,
     fields: [
       {
-        key: 'quality', label: '压缩力度', type: 'choice', default: 'balanced',
+        key: 'quality', label: '压缩目标', type: 'choice', default: 'kb_200',
         options: [
-          { value: 'high', label: '优先清晰' },
-          { value: 'balanced', label: '均衡（推荐）' },
-          { value: 'small', label: '优先体积' }
+          { value: 'kb_200', label: '报名照 ≤200KB' },
+          { value: 'kb_500', label: '网页上传 ≤500KB' },
+          { value: 'kb_2048', label: '公众号配图 ≤2MB' },
+          { value: 'balanced', label: '均衡压缩' },
+          { value: 'small', label: '极限压缩' }
+        ]
+      }
+    ]
+  },
+  image_exam_photo: {
+    name: '报名照一键达标',
+    desc: '一次搞定精确像素、体积 KB 上限与 6 寸 8 张省钱打印排版',
+    icon: '/images/icons_svg/premium.svg',
+    maxImages: 1,
+    fields: [
+      {
+        key: 'exam_preset', label: '考试 / 报名规格', type: 'choice', default: 'guokao',
+        options: [
+          { value: 'guokao', label: '国考/省考 295×413 ≤100KB' },
+          { value: 'jiaoshi', label: '教资 360×480 ≤200KB' },
+          { value: 'cet', label: '四六级 240×320 ≤50KB' },
+          { value: 'layout_6inch', label: '6寸相纸一版8张省钱排版' }
         ]
       }
     ]

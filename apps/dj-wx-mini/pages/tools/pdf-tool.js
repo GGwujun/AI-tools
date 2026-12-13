@@ -1,0 +1,240 @@
+const api = require('../../config/api');
+const auth = require('../../utils/auth');
+const { track, trackPageView, trackFail } = require('../../utils/track');
+
+Page({
+  data: {
+    tab: 'scan', // 'scan' | 'edit'
+    scanImages: [],
+    enhance: 'white_stamp', // 'white_stamp' | 'bw_sharp' | 'raw'
+    pdfFiles: [],
+    keepPages: '',
+    outputMode: 'pdf', // 'pdf' | 'images'
+    running: false,
+    resultPdfUrl: '',
+    resultImages: []
+  },
+
+  onShow() {
+    trackPageView('pdf_tool');
+  },
+
+  switchTab(e) {
+    this.setData({
+      tab: e.currentTarget.dataset.tab || 'scan',
+      resultPdfUrl: '',
+      resultImages: []
+    });
+  },
+
+  chooseScanImages() {
+    wx.chooseMedia({
+      count: 9,
+      mediaType: ['image'],
+      sourceType: ['album', 'camera'],
+      success: (res) => {
+        const paths = (res.tempFiles || []).map((f) => f.tempFilePath).filter(Boolean);
+        this.setData({ scanImages: paths, resultPdfUrl: '' });
+      }
+    });
+  },
+
+  setEnhance(e) {
+    this.setData({ enhance: e.currentTarget.dataset.val || 'white_stamp' });
+  },
+
+  _uploadOne(url, filePath) {
+    return new Promise((resolve, reject) => {
+      wx.uploadFile({
+        url,
+        filePath,
+        name: 'file',
+        header: auth.getAuthHeader(),
+        success: (res) => {
+          try {
+            const body = JSON.parse(res.data || '{}');
+            if (res.statusCode >= 400 || body.code !== 200) {
+              reject(new Error(body.detail || body.message || '上传失败'));
+              return;
+            }
+            resolve(body.data);
+          } catch (e) {
+            reject(e);
+          }
+        },
+        fail: reject
+      });
+    });
+  },
+
+  async runScanToPdf() {
+    if (!this.data.scanImages.length || this.data.running) {
+      wx.showToast({ title: '请先拍照或选图', icon: 'none' });
+      return;
+    }
+    this.setData({ running: true, resultPdfUrl: '' });
+    try {
+      const fileIds = [];
+      for (const p of this.data.scanImages) {
+        const uploaded = await this._uploadOne(api.toolsImageUploadApi, p);
+        fileIds.push(uploaded.file_id);
+      }
+      wx.request({
+        url: api.toolsPdfProcessApi,
+        method: 'POST',
+        timeout: 120000,
+        header: { 'Content-Type': 'application/json' },
+        data: { action: 'images_to_pdf', file_ids: fileIds, enhance: this.data.enhance },
+        success: (res) => {
+          if (res.statusCode >= 400 || !res.data || res.data.code !== 200) {
+            wx.showToast({ title: (res.data && res.data.detail) || '生成 PDF 失败', icon: 'none' });
+            this.setData({ running: false });
+            return;
+          }
+          const url = `${api.toolsFileBase}${res.data.data.url}`;
+          track('tool_use', { tool: 'scan_to_pdf', ok: true });
+          this.setData({ running: false, resultPdfUrl: url });
+        },
+        fail: (err) => {
+          trackFail('tool_fail', 'scan_to_pdf', err);
+          this.setData({ running: false });
+          wx.showToast({ title: '生成超时，请重试', icon: 'none' });
+        }
+      });
+    } catch (e) {
+      trackFail('tool_fail', 'scan_to_pdf', e);
+      this.setData({ running: false });
+      wx.showToast({ title: e.message || '图片上传失败', icon: 'none' });
+    }
+  },
+
+  chooseChatPdfs() {
+    wx.chooseMessageFile({
+      count: 5,
+      type: 'file',
+      extension: ['pdf'],
+      success: async (res) => {
+        const files = res.tempFiles || [];
+        if (!files.length) return;
+        wx.showLoading({ title: '上传解析 PDF...' });
+        try {
+          const uploadedList = [];
+          for (const f of files) {
+            const d = await this._uploadOne(api.toolsPdfUploadApi, f.path);
+            uploadedList.push({
+              file_id: d.file_id,
+              name: f.name || d.filename,
+              pages: d.page_count
+            });
+          }
+          wx.hideLoading();
+          this.setData({ pdfFiles: uploadedList, resultPdfUrl: '', resultImages: [] });
+        } catch (e) {
+          wx.hideLoading();
+          wx.showToast({ title: e.message || 'PDF 读取失败', icon: 'none' });
+        }
+      }
+    });
+  },
+
+  onKeepPagesInput(e) {
+    this.setData({ keepPages: e.detail.value });
+  },
+
+  setOutputMode(e) {
+    this.setData({ outputMode: e.currentTarget.dataset.mode || 'pdf' });
+  },
+
+  runPdfEdit() {
+    if (!this.data.pdfFiles.length || this.data.running) {
+      wx.showToast({ title: '请先从微信聊天选 PDF', icon: 'none' });
+      return;
+    }
+    this.setData({ running: true, resultPdfUrl: '', resultImages: [] });
+    wx.request({
+      url: api.toolsPdfProcessApi,
+      method: 'POST',
+      timeout: 120000,
+      header: { 'Content-Type': 'application/json' },
+      data: {
+        action: 'pdf_edit',
+        file_ids: this.data.pdfFiles.map((f) => f.file_id),
+        keep_pages: (this.data.keepPages || '').trim(),
+        output: this.data.outputMode
+      },
+      success: (res) => {
+        if (res.statusCode >= 400 || !res.data || res.data.code !== 200) {
+          wx.showToast({ title: (res.data && res.data.detail) || '处理失败', icon: 'none' });
+          this.setData({ running: false });
+          return;
+        }
+        const d = res.data.data || {};
+        track('tool_use', { tool: `pdf_${this.data.outputMode}`, ok: true });
+        if (d.output_type === 'images') {
+          this.setData({
+            running: false,
+            resultImages: (d.images || []).map((u) => `${api.toolsFileBase}${u}`)
+          });
+        } else {
+          this.setData({
+            running: false,
+            resultPdfUrl: `${api.toolsFileBase}${d.url}`
+          });
+        }
+      },
+      fail: (err) => {
+        trackFail('tool_fail', 'pdf_edit', err);
+        this.setData({ running: false });
+        wx.showToast({ title: '处理超时，请重试', icon: 'none' });
+      }
+    });
+  },
+
+  sharePdfToWechat() {
+    if (!this.data.resultPdfUrl) return;
+    wx.showLoading({ title: '准备发送...' });
+    wx.downloadFile({
+      url: this.data.resultPdfUrl,
+      success: (res) => {
+        wx.hideLoading();
+        if (res.statusCode !== 200) return;
+        wx.shareFileMessage({
+          filePath: res.tempFilePath,
+          fileName: `文档_${Date.now()}.pdf`,
+          success: () => track('save_ok', { tool: 'pdf_share', ok: true }),
+          fail: () => wx.openDocument({ filePath: res.tempFilePath, showMenu: true })
+        });
+      },
+      fail: () => {
+        wx.hideLoading();
+        wx.showToast({ title: '下载失败，请重试', icon: 'none' });
+      }
+    });
+  },
+
+  saveResultImages() {
+    const imgs = this.data.resultImages || [];
+    if (!imgs.length) return;
+    wx.showLoading({ title: `保存中 (0/${imgs.length})` });
+    let done = 0;
+    imgs.forEach((u) => {
+      wx.downloadFile({
+        url: u,
+        success: (res) => {
+          if (res.statusCode === 200) {
+            wx.saveImageToPhotosAlbum({
+              filePath: res.tempFilePath,
+              complete: () => {
+                done += 1;
+                if (done >= imgs.length) {
+                  wx.hideLoading();
+                  wx.showToast({ title: '已全部存相册', icon: 'success' });
+                }
+              }
+            });
+          }
+        }
+      });
+    });
+  }
+});
