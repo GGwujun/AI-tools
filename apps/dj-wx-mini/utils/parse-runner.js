@@ -182,9 +182,12 @@ function buildResultData(platform, data, sourceUrl, route) {
   };
 
   if (contentType === 'video') {
-    const downurl = platform === 'douyin'
+    const rawDownurl = platform === 'douyin'
       ? extractDouyinNoWatermarkUrl(data)
       : extractVideoUrl(data);
+    const downurl = /bilivideo\.com|hdslb\.com/i.test(rawDownurl) && api.downloadVideo
+      ? `${api.downloadVideo}?url=${encodeURIComponent(rawDownurl)}`
+      : rawDownurl;
     return {
       title: data.desc || data.title || '未命名视频',
       photo: extractVideoCover(data),

@@ -107,7 +107,11 @@ function buildProxyImageUrl(url) {
 function getPreferredVideoDownloadUrl(resultData) {
   const durlList = resultData?.extra?.playurl?.durl || [];
   const directUrl = durlList[0]?.url;
-  return directUrl || resultData?.downurl || '';
+  const raw = directUrl || resultData?.downurl || '';
+  if (/bilivideo\.com|hdslb\.com/i.test(raw) && !raw.includes('/api/video/download_video') && api.downloadVideo) {
+    return `${api.downloadVideo}?url=${encodeURIComponent(raw)}`;
+  }
+  return raw;
 }
 
 Page({
@@ -889,7 +893,8 @@ Page({
     let downurl = getPreferredVideoDownloadUrl(this.data.resultData);
     const isInDownloadList = this.isUrlInDownloadList(downurl);
     const isDirectMedia = this.isDirectMediaUrl(downurl);
-    if (isInDownloadList || isDirectMedia) {
+    const isSelfProxy = typeof downurl === 'string' && downurl.includes('/api/video/download_video');
+    if (isSelfProxy || isInDownloadList || isDirectMedia) {
       // 直接下载
       this.startVideoDownload(downurl);
     } else {

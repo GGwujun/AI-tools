@@ -12,6 +12,14 @@ DEFAULT_HEADERS = {
 }
 
 
+def _apply_platform_headers(url: str, headers: dict):
+    """为有防盗链校验的平台补充 Referer/Origin（如 B 站 bilivideo.com / hdslb.com）。"""
+    host = (urlparse(url).hostname or "").lower()
+    if host.endswith("bilivideo.com") or host.endswith("hdslb.com"):
+        headers["Referer"] = "https://www.bilibili.com/"
+        headers["Origin"] = "https://www.bilibili.com"
+
+
 def _unwrap_self_proxy(url: str, tt_id: str = ""):
     """兼容前端二次包裹：若 url 本身已是 /api/video/download_* 代理地址，解包出原始 url 与 tt_id。"""
     try:
@@ -75,6 +83,9 @@ async def get_video_size(
                 return r.json()
 
         req_headers = dict(DEFAULT_HEADERS)
+        _apply_platform_headers(url, req_headers)
+        if request.headers.get("range"):
+            req_headers["Range"] = request.headers["range"]
         req_cookies = None
         if tt_id:
             sess = get_cached_tiktok_session(tt_id)
@@ -138,8 +149,10 @@ async def download_image(
         if should_route_media_overseas(url, request):
             return await forward_media_stream("/api/video/download_image", url, default_mime="image/jpeg")
 
+        img_headers = dict(DEFAULT_HEADERS)
+        _apply_platform_headers(url, img_headers)
         async with httpx.AsyncClient() as client:
-            response = await client.get(url, headers=DEFAULT_HEADERS, timeout=30.0, follow_redirects=True)
+            response = await client.get(url, headers=img_headers, timeout=30.0, follow_redirects=True)
             response.raise_for_status()
 
         content_type = response.headers.get('Content-Type', 'image/jpeg')
@@ -184,6 +197,9 @@ async def download_video(
             )
 
         req_headers = dict(DEFAULT_HEADERS)
+        _apply_platform_headers(url, req_headers)
+        if request.headers.get("range"):
+            req_headers["Range"] = request.headers["range"]
         req_cookies = None
         if tt_id:
             sess = get_cached_tiktok_session(tt_id)
@@ -206,8 +222,9 @@ async def download_video(
 
         content_type = resp.headers.get("Content-Type", "video/mp4")
         out_headers = {}
-        if resp.headers.get("Content-Length"):
-            out_headers["Content-Length"] = resp.headers["Content-Length"]
+        for h in ("Content-Length", "Content-Range", "Accept-Ranges"):
+            if resp.headers.get(h):
+                out_headers[h] = resp.headers[h]
 
         async def iterator():
             try:
@@ -217,7 +234,7 @@ async def download_video(
                 await resp.aclose()
                 await client.aclose()
 
-        return StreamingResponse(iterator(), media_type=content_type, headers=out_headers)
+        return StreamingResponse(iterator(), status_code=resp.status_code, media_type=content_type, headers=out_headers)
 
     except httpx.HTTPStatusError as e:
         raise HTTPException(status_code=e.response.status_code, detail={"error": f"远程视频拉取失败: {str(e)}"})

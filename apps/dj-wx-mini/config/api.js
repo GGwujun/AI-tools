@@ -57,6 +57,7 @@ module.exports = {
   // crawler-api 代理接口
   getVideoSize: `${current.proxyBase}/video_size`,
   downloadImage: `${current.proxyBase}/download_image`,
+  downloadVideo: `${current.proxyBase}/download_video`,
   // AI 代理已下架（个人主体不允许深度合成类目），恢复时取消上面 HOSTS 里的注释并恢复此行
   // aiChatApi: current.aiChatApi,
   // 微信登录（code2session 换 openid，内容安全检测凭据）
