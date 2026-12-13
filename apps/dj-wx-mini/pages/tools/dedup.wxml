@@ -35,6 +35,15 @@
       ></textarea>
     </view>
 
+    <!-- 进行中 / 错误（置于参数上方，确保首屏立即可见） -->
+    <view wx:if="{{running}}" class="mp-card state-card tnum">
+      <text class="state-title">正在执行单 Pass 五维重构（{{elapsed}}s）…</text>
+      <text class="state-sub">一次编码同时完成 5 项指纹优化，不多次损画质</text>
+    </view>
+    <view wx:if="{{error}}" class="mp-card err-card">
+      <text class="err-text">{{error}}</text>
+    </view>
+
     <!-- 五维开关 -->
     <view class="mp-card sec-card">
       <view class="sec-head">
@@ -51,15 +60,6 @@
           <switch checked="{{form[item.key]}}" color="#165DFF" catchtap="noop" bindchange="onDimSwitch" data-key="{{item.key}}" />
         </view>
       </view>
-    </view>
-
-    <!-- 进行中 / 错误 -->
-    <view wx:if="{{running}}" class="mp-card state-card tnum">
-      <text class="state-title">正在执行单 Pass 五维重构（{{elapsed}}s）…</text>
-      <text class="state-sub">一次编码同时完成 5 项指纹优化，不多次损画质</text>
-    </view>
-    <view wx:if="{{error}}" class="mp-card err-card">
-      <text class="err-text">{{error}}</text>
     </view>
 
     <!-- 体检报告 -->

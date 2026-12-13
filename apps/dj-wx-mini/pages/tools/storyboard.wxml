@@ -35,6 +35,15 @@
       ></textarea>
     </view>
 
+    <!-- 进行中 / 错误（置于参数上方，确保首屏立即可见） -->
+    <view wx:if="{{running}}" class="mp-card state-card tnum">
+      <text class="state-title">正在抽帧拼接分镜图（{{elapsed}}s）…</text>
+      <text class="state-sub">提取关键帧并加注时间码中，通常 3~8 秒完成</text>
+    </view>
+    <view wx:if="{{error}}" class="mp-card err-card">
+      <text class="err-text">{{error}}</text>
+    </view>
+
     <!-- 抽帧策略与版式 -->
     <view class="mp-card sec-card">
       <view class="sec-head">
@@ -65,15 +74,6 @@
         <text class="switch-lbl">底部留出拍摄节奏笔记区</text>
         <switch checked="{{showNotes}}" color="#165DFF" bindchange="onToggleNotes" />
       </view>
-    </view>
-
-    <!-- 进行中 / 错误 -->
-    <view wx:if="{{running}}" class="mp-card state-card tnum">
-      <text class="state-title">正在抽帧拼接分镜图（{{elapsed}}s）…</text>
-      <text class="state-sub">提取关键帧并加注时间码中，通常 3~8 秒完成</text>
-    </view>
-    <view wx:if="{{error}}" class="mp-card err-card">
-      <text class="err-text">{{error}}</text>
     </view>
 
     <!-- 结果展示 -->

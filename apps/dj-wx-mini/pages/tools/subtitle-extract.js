@@ -127,8 +127,10 @@ Page({
   },
 
   watchAd(cb) {
+    wx.showLoading({ title: '加载广告中...' });
     const ad = wx.createRewardedVideoAd({ adUnitId: api.adUnitId });
     ad.onError((err) => {
+      wx.hideLoading();
       trackFail('ad_watch', 'subtitle_extract', err);
       wx.showToast({ title: '广告加载失败，请重试', icon: 'none' });
     });
@@ -140,7 +142,13 @@ Page({
         wx.showToast({ title: '看完广告即可解锁', icon: 'none' });
       }
     });
-    ad.show().catch(() => ad.load().then(() => ad.show()));
+    ad.show()
+      .then(() => wx.hideLoading())
+      .catch(() => ad.load().then(() => { wx.hideLoading(); return ad.show(); }).catch((err) => {
+        wx.hideLoading();
+        trackFail('ad_watch', 'subtitle_extract', err);
+        wx.showToast({ title: '广告拉取失败，请稍后重试', icon: 'none' });
+      }));
   },
 
   executeRequest() {
@@ -154,14 +162,19 @@ Page({
         wx.showToast({ title: '台词提取完成', icon: 'success' });
       } else {
         const detail = payload.detail || payload.message || `提取失败 (${statusCode})`;
-        const msg = typeof detail === 'string' ? detail : JSON.stringify(detail);
-        this.setData({ error: msg });
-        trackFail('tool_fail', 'subtitle_extract', `HTTP ${statusCode}: ${msg}`);
+        const rawMsg = typeof detail === 'string' ? detail : JSON.stringify(detail);
+        const userMsg = /余额不足|资源包|api_key|密钥/i.test(rawMsg)
+          ? '当前语音转写额度已用完（B站视频仍可免费提取），可先使用「提取 BGM」导出音频'
+          : rawMsg;
+        this.setData({ error: userMsg });
+        wx.showToast({ title: userMsg.slice(0, 28), icon: 'none' });
+        trackFail('tool_fail', 'subtitle_extract', `HTTP ${statusCode}: ${rawMsg}`);
       }
     };
 
     const onFail = (err) => {
       this.setData({ error: '网络超时或异常，请检查链接后重试' });
+      wx.showToast({ title: '网络超时或异常，请重试', icon: 'none' });
       trackFail('tool_fail', 'subtitle_extract', err);
     };
 

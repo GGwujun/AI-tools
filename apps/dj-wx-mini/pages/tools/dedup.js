@@ -152,8 +152,10 @@ Page({
   },
 
   watchAd(cb) {
+    wx.showLoading({ title: '加载广告中...' });
     const ad = wx.createRewardedVideoAd({ adUnitId: api.adUnitId });
     ad.onError((err) => {
+      wx.hideLoading();
       trackFail('ad_watch', 'dedup', err);
       wx.showToast({ title: '广告加载失败，请重试', icon: 'none' });
     });
@@ -165,7 +167,13 @@ Page({
         wx.showToast({ title: '看完广告即可解锁', icon: 'none' });
       }
     });
-    ad.show().catch(() => ad.load().then(() => ad.show()));
+    ad.show()
+      .then(() => wx.hideLoading())
+      .catch(() => ad.load().then(() => { wx.hideLoading(); return ad.show(); }).catch((err) => {
+        wx.hideLoading();
+        trackFail('ad_watch', 'dedup', err);
+        wx.showToast({ title: '广告拉取失败，请稍后重试', icon: 'none' });
+      }));
   },
 
   executeRequest() {
@@ -188,12 +196,14 @@ Page({
         const detail = payload.detail || payload.message || `处理失败 (${statusCode})`;
         const msg = typeof detail === 'string' ? detail : JSON.stringify(detail);
         this.setData({ error: msg });
+        wx.showToast({ title: msg.slice(0, 28), icon: 'none' });
         trackFail('tool_fail', 'dedup', `HTTP ${statusCode}: ${msg}`);
       }
     };
 
     const onFail = (err) => {
       this.setData({ error: '网络超时或异常，建议缩短视频时长后重试' });
+      wx.showToast({ title: '网络超时或异常，请重试', icon: 'none' });
       trackFail('tool_fail', 'dedup', err);
     };
 
