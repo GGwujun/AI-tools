@@ -1,3 +1,5 @@
+const { jumpToQingshenji } = require('../../../utils/growth');
+
 // BMI 计算器：体重指数 + 中国标准分类 + 健康体重范围
 // 中国成人标准（WS/T 428）：偏瘦 <18.5，正常 18.5~23.9，超重 24~27.9，肥胖 ≥28
 const CATEGORIES = [
@@ -69,5 +71,9 @@ Page({
           (diff > 0 ? `比健康体重中心重约 ${diff.toFixed(1)} kg` : `比健康体重中心轻约 ${(-diff).toFixed(1)} kg`)
       }
     });
+  },
+
+  goQingshenji() {
+    jumpToQingshenji('bmi');
   }
 });

@@ -469,3 +469,139 @@ def _handle_media_push(body: dict) -> None:
         for name in doomed:
             _quiet_remove(os.path.join(TOOLS_DIR, name))
         logger.info('media_check risky: trace_id=%s removed %d file(s)', trace_id, len(doomed))
+
+
+# ---------------------------------------------------------------------------
+# 一次性订阅消息收集与下发（油价调整 / 每日早报 / 节日祝福）
+# ---------------------------------------------------------------------------
+
+SUBSCRIBE_SEND_URL = 'https://api.weixin.qq.com/cgi-bin/message/subscribe/send'
+SUBSCRIBE_FILE = os.path.join('download', 'wx_subscribes.json')
+ALLOWED_SUBSCRIBE_TEMPLATES = {
+    'yW76UF3lj9geE30fP44PwIlNEmQ0xQwafYusuuJ9pmo': 'oil',
+    'tyeXXfnhxIY0N5KZqpFjbH4nFk_pKD-NxCz1N2gj23k': 'brief',
+    'N0iDipyVyo7cbpLv52QoUnb9o1juexje0J2wLVVSf40': 'festival',
+}
+_sub_lock = threading.Lock()
+
+
+def _load_subscribes() -> dict:
+    if not os.path.isfile(SUBSCRIBE_FILE):
+        return {}
+    try:
+        with open(SUBSCRIBE_FILE, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+            return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def _save_subscribes(data: dict) -> None:
+    os.makedirs(os.path.dirname(SUBSCRIBE_FILE), exist_ok=True)
+    tmp = SUBSCRIBE_FILE + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(data, f, ensure_ascii=False)
+    os.replace(tmp, SUBSCRIBE_FILE)
+
+
+class SubscribeRequest(BaseModel):
+    template_id: str = Field(max_length=128)
+    scene: str = Field(default='', max_length=32)
+
+
+class SubscribeSendRequest(BaseModel):
+    template_id: str = Field(max_length=128)
+    page: str = Field(default='pages/home/home', max_length=128)
+    data: dict
+
+
+@router.post('/subscribe', summary='记录用户一次性订阅授权（+1 次下发额度）')
+async def record_subscribe(body: SubscribeRequest, request: Request):
+    if body.template_id not in ALLOWED_SUBSCRIBE_TEMPLATES:
+        raise HTTPException(status_code=400, detail='未知的订阅模板 ID')
+    token = request.headers.get('x-auth-token', '').strip()
+    openid = parse_token(token)
+    if not openid:
+        raise HTTPException(status_code=401, detail=NO_AUTH_MSG)
+
+    with _sub_lock:
+        store = _load_subscribes()
+        tpl_bucket = store.setdefault(body.template_id, {})
+        tpl_bucket[openid] = int(tpl_bucket.get(openid, 0)) + 1
+        _save_subscribes(store)
+        remaining = tpl_bucket[openid]
+
+    return {'code': 200, 'data': {'template_id': body.template_id, 'remaining': remaining}}
+
+
+@router.get('/subscribe/stats', summary='查看各订阅模板当前待推送人数与总额度')
+async def subscribe_stats():
+    with _sub_lock:
+        store = _load_subscribes()
+    by_template = {}
+    for tpl_id, scene in ALLOWED_SUBSCRIBE_TEMPLATES.items():
+        bucket = store.get(tpl_id) or {}
+        active = {k: v for k, v in bucket.items() if int(v) > 0}
+        by_template[tpl_id] = {
+            'scene': scene,
+            'users': len(active),
+            'quota': sum(int(v) for v in active.values()),
+        }
+    return {'code': 200, 'data': by_template}
+
+
+@router.post('/subscribe/send', summary='向已授权订阅用户批量下发一次服务通知（需 X-Admin-Token）')
+async def send_subscribe_batch(body: SubscribeSendRequest, request: Request):
+    admin_secret = os.getenv('WX_PUSH_ADMIN_TOKEN') or os.getenv('OVERSEAS_TOKEN') or ''
+    req_secret = request.headers.get('x-admin-token', '').strip()
+    if not admin_secret or not hmac.compare_digest(req_secret, admin_secret):
+        raise HTTPException(status_code=403, detail='未授权的推送请求')
+    if body.template_id not in ALLOWED_SUBSCRIBE_TEMPLATES:
+        raise HTTPException(status_code=400, detail='未知的订阅模板 ID')
+
+    access_token = await _get_access_token()
+    with _sub_lock:
+        store = _load_subscribes()
+        bucket = store.get(body.template_id) or {}
+        targets = [oid for oid, cnt in bucket.items() if int(cnt) > 0]
+
+    sent = 0
+    failed = 0
+    async with httpx.AsyncClient(timeout=15) as client:
+        for oid in targets:
+            try:
+                resp = await client.post(
+                    SUBSCRIBE_SEND_URL,
+                    params={'access_token': access_token},
+                    json={
+                        'touser': oid,
+                        'template_id': body.template_id,
+                        'page': body.page,
+                        'data': body.data,
+                        'miniprogram_state': 'formal',
+                    },
+                )
+                res_json = resp.json()
+                if res_json.get('errcode') == 0:
+                    sent += 1
+                    with _sub_lock:
+                        store = _load_subscribes()
+                        cur = int((store.get(body.template_id) or {}).get(oid, 0))
+                        if cur > 1:
+                            store[body.template_id][oid] = cur - 1
+                        elif body.template_id in store:
+                            store[body.template_id].pop(oid, None)
+                        _save_subscribes(store)
+                else:
+                    failed += 1
+                    # 43101 用户拒绝接受消息时清掉本地额度，避免反复失败
+                    if res_json.get('errcode') == 43101:
+                        with _sub_lock:
+                            store = _load_subscribes()
+                            if body.template_id in store:
+                                store[body.template_id].pop(oid, None)
+                                _save_subscribes(store)
+            except Exception:
+                failed += 1
+
+    return {'code': 200, 'data': {'sent': sent, 'failed': failed, 'targets': len(targets)}}

@@ -2,6 +2,7 @@ const storage = require('../../utils/safe-storage');
 const auth = require('../../utils/auth');
 const adQuota = require('../../utils/ad-quota');
 const { trackPageView } = require('../../utils/track');
+const { jumpToQingshenji, copyOfficialAccount } = require('../../utils/growth');
 
 Page({
   data: {
@@ -35,6 +36,14 @@ Page({
       user: auth.getStoredUser(),
       autoClipboard
     });
+  },
+
+  openQingshenji() {
+    jumpToQingshenji('about');
+  },
+
+  copyGzh() {
+    copyOfficialAccount();
   },
 
   onClipboardSwitch(e) {

@@ -63,6 +63,7 @@ module.exports = {
   // aiChatApi: current.aiChatApi,
   // 微信登录（code2session 换 openid，内容安全检测凭据）
   wxLoginApi: current.wxLoginApi,
+  wxSubscribeApi: `${current.toolsFileBase}/api/wx/subscribe`,
   // 视频小工具（ffmpeg 后端处理）
   toolsProcessApi: current.toolsProcessApi,
   toolsProcessUploadApi: `${current.toolsFileBase}/api/tools/process_upload`,

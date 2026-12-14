@@ -136,13 +136,11 @@ Page({
 
   toggleSub(e) {
     const key = e.currentTarget.dataset.key;
-    const next = !this.data[key];
-    this.setData({ [key]: next });
-    storage.set(key === 'subOil' ? 'briefSubOil' : 'briefSubSunset', next);
-    wx.showToast({
-      title: next ? '已记录提醒偏好' : '已关闭提醒',
-      icon: 'none'
-    });
+    const scene = key === 'subOil' ? 'oil' : 'brief';
+    const { requestSubscribe } = require('../../../utils/growth');
+    requestSubscribe(scene);
+    this.setData({ [key]: true });
+    storage.set(key === 'subOil' ? 'briefSubOil' : 'briefSubSunset', true);
   },
 
   // 原生 Canvas 2D 本地绘制 750×1000 杂志风日签海报并保存相册

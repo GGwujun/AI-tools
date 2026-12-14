@@ -10,6 +10,7 @@
       </view>
       <view class="adj-right">
         <text class="adj-last">上次调价 {{lastAdj}}</text>
+        <view style="margin-top:10rpx;padding:8rpx 18rpx;border-radius:999rpx;background:var(--mp-brand);color:#fff;font-size:22rpx;font-weight:600;text-align:center;" bindtap="subscribeOil">开启调价提醒</view>
       </view>
     </view>
 

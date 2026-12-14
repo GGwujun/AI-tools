@@ -1,5 +1,6 @@
 const storage = require('../../utils/safe-storage');
 const { track, trackPageView } = require('../../utils/track');
+const { jumpToQingshenji } = require('../../utils/growth');
 
 // 工具箱 v1.7.0：真刚需直达 + 音视频/图片/今日数据/生活趣味，低频趣味默认折叠。
 const TOOL_SECTIONS = [
@@ -80,6 +81,7 @@ const TOOL_SECTIONS = [
       { key: 'anniversary', name: '纪念日', icon: '/images/icons_svg/calendar.svg', color: 'rose', desc: '生日周年不错过', kw: '恋爱 生日' },
       { key: 'kinship', name: '亲戚称呼', icon: '/images/icons_svg/service.svg', color: 'blue', desc: '过年拜年辈分秒算', kw: '称谓 辈分' },
       { key: 'bmi', name: 'BMI 计算', icon: '/images/icons_svg/recommended-plan.svg', color: 'green', desc: '体重指数健康范围', kw: '体脂 减肥' },
+      { key: 'qingshenji', name: '轻身记体重追踪', icon: '/images/icons_svg/recommended-plan.svg', color: 'blue', desc: '饮食运动记录体重曲线', badge: '姐妹应用', kw: '减肥 饮食 体重 轻身记' },
       { key: 'password', name: '强密码生成', icon: '/images/icons_svg/copy-text.svg', color: 'sky', desc: '随机安全密码复制', kw: '安全 密钥' },
       { key: 'color', name: '颜色转换', icon: '/images/icons_svg/search.svg', color: 'purple', desc: 'HEX/RGB/HSL 互转', kw: '取色 色值' },
       { key: 'danmaku', name: '手持弹幕', icon: '/images/icons_svg/message.svg', color: 'blue', desc: '全屏滚动应援字', kw: '演唱会 字幕' },
@@ -99,6 +101,7 @@ const IMAGE_TOOL_KEYS = ['image_compress', 'image_exam_photo', 'image_stitch', '
 const AI_TOOL_KEYS = [];
 
 const ROUTE_MAP = {
+  qingshenji: 'miniprogram://wxae7821e18fdbe0e4',
   creator_radar: '/pages/creator/radar/radar',
   privacy_stitch: '/pages/tools/privacy-canvas?tab=stitch',
   id_watermark: '/pages/tools/privacy-canvas?tab=watermark',
@@ -219,6 +222,11 @@ Page({
     const { tool } = e.currentTarget.dataset;
     this.recordRecentTool(tool);
     track('tool_use', { tool, ok: true });
+
+    if (tool === 'qingshenji') {
+      jumpToQingshenji('tools');
+      return;
+    }
 
     if (VIDEO_TOOL_KEYS.indexOf(tool) >= 0) {
       wx.navigateTo({ url: `/pages/tools/video-tool?tool=${tool}` });

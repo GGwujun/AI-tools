@@ -159,3 +159,10 @@
   font-size: 20rpx;
   text-align: center;
 }
+
+.promo-card { margin-top: 20rpx; display: flex; align-items: center; justify-content: space-between; gap: 16rpx; border: 2rpx solid var(--mp-brand); }
+.promo-left { flex: 1; display: flex; flex-direction: column; gap: 6rpx; }
+.promo-tag { align-self: flex-start; font-size: 20rpx; font-weight: 700; padding: 4rpx 12rpx; border-radius: 8rpx; background: var(--mp-brand-soft); color: var(--mp-brand); }
+.promo-title { font-size: 27rpx; font-weight: 700; color: var(--mp-text); }
+.promo-desc { font-size: 22rpx; color: var(--mp-text-2); line-height: 1.4; }
+.promo-go { flex-shrink: 0; background: var(--mp-brand); color: #fff; font-size: 23rpx; font-weight: 700; padding: 12rpx 22rpx; border-radius: 999rpx; }

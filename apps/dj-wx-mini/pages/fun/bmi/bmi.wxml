@@ -49,6 +49,15 @@
       <view class="note">按中国成人 BMI 标准计算，不适合孕妇、儿童和健身肌肉量大的人群</view>
     </view>
 
+    <view wx:if="{{result}}" class="card promo-card" hover-class="press" bindtap="goQingshenji">
+      <view class="promo-left">
+        <text class="promo-tag">姐妹小程序推荐</text>
+        <text class="promo-title">轻身记 · 饮食运动记录与体重追踪</text>
+        <text class="promo-desc">算完 BMI 想持续控重？一键记录每天三餐与体重曲线</text>
+      </view>
+      <text class="promo-go">去记录 ›</text>
+    </view>
+
   </scroll-view>
 </view>
 <back-home />

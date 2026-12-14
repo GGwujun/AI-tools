@@ -1,5 +1,6 @@
 // 今日油价 - 31 省汽柴油价格 + 调价窗口提醒
 const api = require('../../../config/api');
+const { requestSubscribe } = require('../../../utils/growth');
 
 Page({
   data: {
@@ -92,5 +93,9 @@ Page({
       title: `今日油价 | ${this.data.current ? this.data.current.prov + ' 92#' + this.data.current.p92Text + ' 元/升' : '31 省汽柴油价查询'}`,
       path: '/pages/daily/oil/oil'
     };
+  },
+
+  subscribeOil() {
+    requestSubscribe('oil');
   }
 });

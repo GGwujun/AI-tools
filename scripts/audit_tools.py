@@ -68,6 +68,8 @@ for page in app_json['pages']:
             problems.append(f'app.json 页面缺文件: {page}.{ext}')
 # ROUTE_MAP 指向的页面必须在 app.json
 for k, route in route_map.items():
+    if route.startswith('miniprogram://'):
+        continue
     page = route.lstrip('/').split('?')[0]
     if page not in app_json['pages']:
         problems.append(f'ROUTE_MAP[{k}] 指向 {route} 不在 app.json')
