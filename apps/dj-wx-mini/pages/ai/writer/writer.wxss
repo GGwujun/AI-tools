@@ -1,6 +1,6 @@
 .page {
   min-height: 100vh;
-  background: #f7f8fa;
+  background: var(--mp-well);
   padding-bottom: 120rpx;
   box-sizing: border-box;
 }
@@ -11,7 +11,7 @@
 }
 
 .card {
-  background: #fff;
+  background: var(--mp-card);
   border-radius: 20rpx;
   padding: 30rpx;
   margin-bottom: 24rpx;
@@ -28,7 +28,7 @@
 .card-title {
   font-size: 32rpx;
   font-weight: 600;
-  color: #333;
+  color: var(--mp-text);
   display: block;
   margin-bottom: 20rpx;
 }
@@ -39,16 +39,16 @@
 
 .char-count {
   font-size: 24rpx;
-  color: #999;
+  color: var(--mp-text-3);
 }
 
 .textarea {
   width: 100%;
   min-height: 200rpx;
   font-size: 30rpx;
-  color: #333;
+  color: var(--mp-text);
   line-height: 1.6;
-  background: #f8f9fa;
+  background: var(--mp-well);
   border-radius: 16rpx;
   padding: 24rpx;
   box-sizing: border-box;
@@ -66,7 +66,7 @@
   flex-direction: column;
   align-items: center;
   padding: 20rpx 12rpx;
-  background: #f8f9fa;
+  background: var(--mp-well);
   border-radius: 16rpx;
   border: 4rpx solid transparent;
   transition: all 0.3s;
@@ -88,7 +88,7 @@
 
 .platform-name {
   font-size: 22rpx;
-  color: #666;
+  color: var(--mp-text-2);
 }
 
 /* 风格选择 */
@@ -100,10 +100,10 @@
 
 .style-item {
   padding: 14rpx 28rpx;
-  background: #f8f9fa;
+  background: var(--mp-well);
   border-radius: 30rpx;
   font-size: 26rpx;
-  color: #666;
+  color: var(--mp-text-2);
   border: 4rpx solid transparent;
   transition: all 0.3s;
 }
@@ -134,7 +134,7 @@
 
 /* 结果 */
 .result-card {
-  background: #fff;
+  background: var(--mp-card);
 }
 
 .result-header {
@@ -155,11 +155,11 @@
 }
 
 .result-content {
-  background: #f8f9fa;
+  background: var(--mp-well);
   border-radius: 16rpx;
   padding: 30rpx;
   font-size: 30rpx;
-  color: #333;
+  color: var(--mp-text);
   line-height: 1.8;
   white-space: pre-wrap;
 }
@@ -189,12 +189,12 @@
 
 .clear-btn {
   font-size: 26rpx;
-  color: #999;
+  color: var(--mp-text-3);
 }
 
 .history-item {
   padding: 24rpx;
-  background: #f8f9fa;
+  background: var(--mp-well);
   border-radius: 12rpx;
   display: flex;
   justify-content: space-between;
@@ -208,7 +208,7 @@
 
 .history-topic {
   font-size: 28rpx;
-  color: #333;
+  color: var(--mp-text);
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -217,7 +217,7 @@
 
 .history-platform {
   font-size: 24rpx;
-  color: #999;
+  color: var(--mp-text-3);
   margin-left: 20rpx;
   flex-shrink: 0;
 }
@@ -227,8 +227,8 @@
   margin-bottom: 16rpx;
   padding: 18rpx 24rpx;
   border-radius: 16rpx;
-  background: #f3ecff;
-  border: 2rpx solid #e6d9ff;
+  background: var(--mp-well);
+  border: 2rpx solid var(--mp-card-border);
 }
 
 .source-banner-text {

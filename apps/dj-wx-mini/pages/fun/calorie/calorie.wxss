@@ -21,19 +21,19 @@
 .card-title {
   font-size: 32rpx;
   font-weight: 600;
-  color: #333;
+  color: var(--mp-text);
   display: block;
   margin-bottom: 20rpx;
 }
 
 .upload-area {
-  background: #f8f9fa;
+  background: var(--mp-well);
   border-radius: 20rpx;
   padding: 80rpx 40rpx;
   display: flex;
   flex-direction: column;
   align-items: center;
-  border: 4rpx dashed #ddd;
+  border: 4rpx dashed var(--mp-card-border);
 }
 
 .upload-icon {
@@ -43,14 +43,14 @@
 
 .upload-text {
   font-size: 32rpx;
-  color: #333;
+  color: var(--mp-text);
   font-weight: 500;
   margin-bottom: 12rpx;
 }
 
 .upload-tip {
   font-size: 24rpx;
-  color: #999;
+  color: var(--mp-text-3);
 }
 
 .preview-area {
@@ -133,7 +133,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 20rpx 0;
-  border-bottom: 2rpx solid #f7f7f7;
+  border-bottom: 2rpx solid var(--mp-card-border);
 }
 
 .food-row:last-child {
@@ -148,13 +148,13 @@
 
 .food-name {
   font-size: 30rpx;
-  color: #333;
+  color: var(--mp-text);
   font-weight: 500;
 }
 
 .food-portion {
   font-size: 22rpx;
-  color: #999;
+  color: var(--mp-text-3);
 }
 
 .food-kcal {
@@ -165,7 +165,7 @@
 
 .advice-box {
   margin-top: 20rpx;
-  background: #f0fdf4;
+  background: var(--mp-well);
   border-radius: 14rpx;
   padding: 22rpx;
   display: flex;
@@ -181,13 +181,13 @@
 
 .advice-text {
   font-size: 26rpx;
-  color: #444;
+  color: var(--mp-text-2);
   line-height: 1.7;
 }
 
 .raw-text {
   font-size: 28rpx;
-  color: #333;
+  color: var(--mp-text);
   line-height: 1.8;
 }
 
@@ -196,5 +196,5 @@
   justify-content: center;
   padding: 10rpx 0 30rpx;
   font-size: 22rpx;
-  color: #bbb;
+  color: var(--mp-text-3);
 }

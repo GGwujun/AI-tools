@@ -21,7 +21,7 @@
 .card-title {
   font-size: 32rpx;
   font-weight: 600;
-  color: #333;
+  color: var(--mp-text);
   display: block;
   margin-bottom: 20rpx;
 }
@@ -94,7 +94,7 @@
   display: flex;
   align-items: center;
   gap: 16rpx;
-  background: #fffbe6;
+  background: var(--mp-well);
   border-radius: 16rpx;
   padding: 24rpx;
 }
@@ -112,12 +112,12 @@
 
 .calc-unit {
   font-size: 26rpx;
-  color: #999;
+  color: var(--mp-text-3);
 }
 
 .calc-eq {
   font-size: 36rpx;
-  color: #ccc;
+  color: var(--mp-text-3);
 }
 
 .calc-result {
@@ -132,7 +132,7 @@
   display: block;
   margin-top: 16rpx;
   font-size: 22rpx;
-  color: #bbb;
+  color: var(--mp-text-3);
 }
 
 .loading-card {
@@ -141,7 +141,7 @@
 
 .loading-text {
   font-size: 28rpx;
-  color: #999;
+  color: var(--mp-text-3);
 }
 
 .footer-note {
@@ -151,5 +151,5 @@
   gap: 8rpx;
   padding: 10rpx 0 30rpx;
   font-size: 22rpx;
-  color: #bbb;
+  color: var(--mp-text-3);
 }

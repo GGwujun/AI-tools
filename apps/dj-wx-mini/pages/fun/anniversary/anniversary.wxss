@@ -116,7 +116,7 @@
 
 .item-card.today {
   border-color: rgba(240, 68, 56, 0.3);
-  background: #fffafa;
+  background: var(--mp-well);
 }
 
 .item-name {
@@ -151,7 +151,7 @@
 }
 
 .item-badge.is-today {
-  background: #fee4e2;
+  background: var(--mp-well);
   color: #b42318;
 }
 

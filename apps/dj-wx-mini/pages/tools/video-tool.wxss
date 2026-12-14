@@ -215,7 +215,7 @@
   height: 48rpx;
   margin-right: 24rpx;
   border-radius: 50%;
-  border: 6rpx solid #edf4ff;
+  border: 6rpx solid var(--mp-card-border);
   border-top-color: #1565ff;
   animation: spin 0.9s linear infinite;
 }
@@ -241,7 +241,7 @@
 /* 失败 */
 .error-card {
   border-color: rgba(240, 68, 56, 0.25);
-  background: #fffafa;
+  background: var(--mp-well);
 }
 
 .error-title {
@@ -263,7 +263,7 @@
 .retry-btn {
   margin-top: 24rpx;
   border-radius: 999rpx;
-  background: #fee4e2;
+  background: var(--mp-well);
   color: #b42318;
   font-size: 26rpx;
   font-weight: 600;

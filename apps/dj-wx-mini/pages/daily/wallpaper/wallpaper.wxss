@@ -21,7 +21,7 @@
 .card-title {
   font-size: 32rpx;
   font-weight: 600;
-  color: #333;
+  color: var(--mp-text);
   display: block;
   margin-bottom: 20rpx;
 }
@@ -56,12 +56,12 @@
 .hero-title {
   font-size: 32rpx;
   font-weight: 600;
-  color: #333;
+  color: var(--mp-text);
 }
 
 .hero-copyright {
   font-size: 22rpx;
-  color: #999;
+  color: var(--mp-text-3);
 }
 
 .hero-actions {
@@ -116,7 +116,7 @@
 
 .day-date {
   font-size: 20rpx;
-  color: #666;
+  color: var(--mp-text-2);
   text-align: center;
 }
 
@@ -131,7 +131,7 @@
 
 .loading-text {
   font-size: 28rpx;
-  color: #999;
+  color: var(--mp-text-3);
 }
 
 .footer-note {
@@ -141,5 +141,5 @@
   gap: 8rpx;
   padding: 10rpx 0 30rpx;
   font-size: 22rpx;
-  color: #bbb;
+  color: var(--mp-text-3);
 }

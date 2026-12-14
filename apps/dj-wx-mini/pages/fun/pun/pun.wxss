@@ -21,7 +21,7 @@
 .card-title {
   font-size: 32rpx;
   font-weight: 600;
-  color: #333;
+  color: var(--mp-text);
   display: block;
   margin-bottom: 20rpx;
 }
@@ -37,18 +37,18 @@
   margin-right: 14rpx;
   border-radius: 30rpx;
   font-size: 26rpx;
-  color: #666;
+  color: var(--mp-text-2);
   background: var(--mp-card);
 }
 
 .cat-chip.active {
-  background: #ff5a3c;
+  background: var(--mp-well);
   color: #fff;
   font-weight: 600;
 }
 
 .pun-card {
-  background: linear-gradient(135deg, #fff5f0, #ffe8db);
+  background: var(--t-orange-bg);
   display: flex;
   flex-direction: column;
   gap: 20rpx;
@@ -57,7 +57,7 @@
 .pun-text {
   font-size: 40rpx;
   font-weight: 600;
-  color: #333;
+  color: var(--mp-text);
   line-height: 1.6;
 }
 
@@ -76,7 +76,7 @@
   flex: 1;
   text-align: center;
   font-size: 28rpx;
-  color: #666;
+  color: var(--mp-text-2);
   background: rgba(255, 255, 255, 0.8);
   border-radius: 40rpx;
   padding: 16rpx 0;
@@ -93,7 +93,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 18rpx 0;
-  border-bottom: 2rpx solid #f7f7f7;
+  border-bottom: 2rpx solid var(--mp-card-border);
 }
 
 .history-row:last-child {
@@ -103,7 +103,7 @@
 .history-text {
   flex: 1;
   font-size: 26rpx;
-  color: #333;
+  color: var(--mp-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -121,5 +121,5 @@
   justify-content: center;
   padding: 10rpx 0 30rpx;
   font-size: 22rpx;
-  color: #bbb;
+  color: var(--mp-text-3);
 }

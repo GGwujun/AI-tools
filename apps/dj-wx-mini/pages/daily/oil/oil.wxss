@@ -21,7 +21,7 @@
 .card-title {
   font-size: 32rpx;
   font-weight: 600;
-  color: #333;
+  color: var(--mp-text);
   display: block;
   margin-bottom: 20rpx;
 }
@@ -80,12 +80,12 @@
   margin-right: 14rpx;
   border-radius: 30rpx;
   font-size: 26rpx;
-  color: #666;
-  background: #f5f6f8;
+  color: var(--mp-text-2);
+  background: var(--mp-well);
 }
 
 .prov-chip.active {
-  background: #ff6a00;
+  background: var(--mp-well);
   color: #fff;
   font-weight: 600;
 }
@@ -98,7 +98,7 @@
 }
 
 .price-item {
-  background: #fff8f2;
+  background: var(--mp-well);
   border-radius: 16rpx;
   padding: 24rpx 12rpx;
   display: flex;
@@ -108,7 +108,7 @@
 
 .price-label {
   font-size: 24rpx;
-  color: #999;
+  color: var(--mp-text-3);
 }
 
 .price-value {
@@ -120,7 +120,7 @@
 
 .price-unit {
   font-size: 22rpx;
-  color: #bbb;
+  color: var(--mp-text-3);
 }
 
 /* 全国列表 */
@@ -133,14 +133,14 @@
 
 .table-head {
   font-size: 24rpx;
-  color: #999;
-  border-bottom: 2rpx solid #f0f0f0;
+  color: var(--mp-text-3);
+  border-bottom: 2rpx solid var(--mp-card-border);
 }
 
 .table-row {
   font-size: 28rpx;
-  color: #333;
-  border-bottom: 2rpx solid #f7f7f7;
+  color: var(--mp-text);
+  border-bottom: 2rpx solid var(--mp-card-border);
 }
 
 .table-row:last-child {
@@ -148,7 +148,7 @@
 }
 
 .table-row.active {
-  background: #fff8f2;
+  background: var(--mp-well);
   border-radius: 12rpx;
   color: #ff6a00;
   font-weight: 600;
@@ -169,7 +169,7 @@
 
 .loading-text {
   font-size: 28rpx;
-  color: #999;
+  color: var(--mp-text-3);
 }
 
 .footer-note {
@@ -179,5 +179,5 @@
   gap: 8rpx;
   padding: 10rpx 0 30rpx;
   font-size: 22rpx;
-  color: #bbb;
+  color: var(--mp-text-3);
 }

@@ -124,7 +124,7 @@
   gap: 20rpx;
   margin-top: 28rpx;
   padding-top: 24rpx;
-  border-top: 1rpx solid #f2f4f7;
+  border-top: 1rpx solid var(--mp-card-border);
 }
 
 .stat {

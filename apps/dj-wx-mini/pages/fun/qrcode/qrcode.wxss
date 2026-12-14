@@ -21,7 +21,7 @@
 .card-title {
   font-size: 32rpx;
   font-weight: 600;
-  color: #333;
+  color: var(--mp-text);
   display: block;
   margin-bottom: 20rpx;
 }
@@ -29,7 +29,7 @@
 .qr-input {
   width: 100%;
   min-height: 110rpx;
-  background: #f5f6f8;
+  background: var(--mp-well);
   border-radius: 16rpx;
   padding: 20rpx;
   font-size: 28rpx;
@@ -58,9 +58,9 @@
 .opt-chip {
   padding: 14rpx 36rpx;
   border-radius: 14rpx;
-  background: #f5f6f8;
+  background: var(--mp-well);
   font-size: 26rpx;
-  color: #666;
+  color: var(--mp-text-2);
 }
 
 .opt-chip.active {
@@ -91,7 +91,7 @@
 .qr-wrap {
   width: 420rpx;
   height: 420rpx;
-  border: 2rpx solid #f0f0f0;
+  border: 2rpx solid var(--mp-card-border);
   border-radius: 16rpx;
   overflow: hidden;
 }
@@ -113,8 +113,8 @@
 
 .action-btn {
   font-size: 28rpx;
-  color: #666;
-  background: #f5f6f8;
+  color: var(--mp-text-2);
+  background: var(--mp-well);
   border-radius: 32rpx;
   padding: 14rpx 44rpx;
 }
@@ -133,7 +133,7 @@
 
 .clear-btn {
   font-size: 26rpx;
-  color: #999;
+  color: var(--mp-text-3);
 }
 
 .history-row {
@@ -141,7 +141,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 18rpx 0;
-  border-bottom: 2rpx solid #f7f7f7;
+  border-bottom: 2rpx solid var(--mp-card-border);
 }
 
 .history-row:last-child {
@@ -151,7 +151,7 @@
 .history-text {
   flex: 1;
   font-size: 26rpx;
-  color: #333;
+  color: var(--mp-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -169,5 +169,5 @@
   justify-content: center;
   padding: 10rpx 0 30rpx;
   font-size: 22rpx;
-  color: #bbb;
+  color: var(--mp-text-3);
 }

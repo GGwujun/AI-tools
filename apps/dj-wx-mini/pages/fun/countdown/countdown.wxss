@@ -181,7 +181,7 @@
 
 .item-card.today {
   border-color: rgba(240, 68, 56, 0.3);
-  background: #fffafa;
+  background: var(--mp-well);
 }
 
 .item-name {

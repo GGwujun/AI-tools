@@ -31,7 +31,7 @@
 }
 
 .mode-tab.active {
-  background: #ffd54a;
+  background: var(--mp-well);
   color: #4a3200;
   font-weight: 700;
 }
@@ -226,7 +226,7 @@
 .card-title {
   font-size: 32rpx;
   font-weight: 600;
-  color: #333;
+  color: var(--mp-text);
   display: block;
   margin-bottom: 20rpx;
 }
@@ -241,9 +241,9 @@
   text-align: center;
   padding: 18rpx 0;
   border-radius: 14rpx;
-  background: #f5f6f8;
+  background: var(--mp-well);
   font-size: 28rpx;
-  color: #666;
+  color: var(--mp-text-2);
 }
 
 .count-item.active {
@@ -264,8 +264,8 @@
 
 .history-chip {
   font-size: 26rpx;
-  color: #333;
-  background: #f5f6f8;
+  color: var(--mp-text);
+  background: var(--mp-well);
   border-radius: 10rpx;
   padding: 8rpx 22rpx;
   font-weight: 600;
@@ -280,12 +280,12 @@
 
 .range-input {
   flex: 1;
-  background: #f5f6f8;
+  background: var(--mp-well);
   border-radius: 14rpx;
   height: 78rpx;
   padding: 0 24rpx;
   font-size: 30rpx;
-  color: #333;
+  color: var(--mp-text);
   text-align: center;
 }
 
@@ -316,11 +316,11 @@
 .name-area {
   width: 100%;
   min-height: 160rpx;
-  background: #f5f6f8;
+  background: var(--mp-well);
   border-radius: 14rpx;
   padding: 20rpx 24rpx;
   font-size: 28rpx;
-  color: #333;
+  color: var(--mp-text);
   box-sizing: border-box;
   line-height: 1.6;
 }

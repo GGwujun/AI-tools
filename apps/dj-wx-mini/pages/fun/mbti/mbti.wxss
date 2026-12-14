@@ -18,12 +18,12 @@
 
 .progress-text {
   font-size: 26rpx;
-  color: #999;
+  color: var(--mp-text-3);
 }
 
 .progress-bar {
   height: 12rpx;
-  background: #e8eaf0;
+  background: var(--mp-well);
   border-radius: 6rpx;
   overflow: hidden;
   margin-bottom: 40rpx;
@@ -56,7 +56,7 @@
   display: flex;
   align-items: center;
   gap: 24rpx;
-  background: #f5f6f8;
+  background: var(--mp-well);
   border-radius: 20rpx;
   padding: 34rpx 30rpx;
   margin-bottom: 26rpx;
@@ -66,12 +66,12 @@
 
 .opt-large:active {
   border-color: #a78bfa;
-  background: #f3efff;
+  background: var(--mp-well);
 }
 
 .opt-large.b:active {
   border-color: #6db4f5;
-  background: #eef6ff;
+  background: var(--mp-well);
 }
 
 .opt-badge {
@@ -94,7 +94,7 @@
 
 .opt-content {
   font-size: 32rpx;
-  color: #333;
+  color: var(--mp-text);
   line-height: 1.5;
 }
 
@@ -103,7 +103,7 @@
   text-align: center;
   margin-top: 30rpx;
   font-size: 24rpx;
-  color: #bbb;
+  color: var(--mp-text-3);
 }
 
 /* 结果 */
@@ -157,7 +157,7 @@
 .card-title {
   font-size: 32rpx;
   font-weight: 600;
-  color: #333;
+  color: var(--mp-text);
   display: block;
   margin-bottom: 24rpx;
 }
@@ -179,7 +179,7 @@
 
 .dim-letter {
   font-size: 24rpx;
-  color: #999;
+  color: var(--mp-text-3);
 }
 
 .dim-letter.strong-E, .dim-letter.strong-S, .dim-letter.strong-T, .dim-letter.strong-J {
@@ -205,7 +205,7 @@
   text-align: center;
   margin-top: 8rpx;
   font-size: 22rpx;
-  color: #bbb;
+  color: var(--mp-text-3);
 }
 
 /* 报告 */
@@ -227,7 +227,7 @@
 
 .report-text {
   font-size: 28rpx;
-  color: #444;
+  color: var(--mp-text-2);
   line-height: 1.8;
 }
 
@@ -240,21 +240,21 @@
 .report-tag {
   font-size: 26rpx;
   color: #7c3aed;
-  background: #f3efff;
+  background: var(--mp-well);
   border-radius: 10rpx;
   padding: 10rpx 24rpx;
 }
 
 .report-tag.celeb {
   color: #b45309;
-  background: #fff7ed;
+  background: var(--mp-well);
 }
 
 .report-note {
   display: block;
   margin-top: 26rpx;
   font-size: 22rpx;
-  color: #bbb;
+  color: var(--mp-text-3);
 }
 
 /* 未解锁 */
@@ -272,7 +272,7 @@
 
 .lock-text {
   font-size: 26rpx;
-  color: #666;
+  color: var(--mp-text-2);
   line-height: 1.7;
   text-align: center;
   margin-bottom: 30rpx;
@@ -301,14 +301,14 @@
 .lock-note {
   margin-top: 16rpx;
   font-size: 22rpx;
-  color: #bbb;
+  color: var(--mp-text-3);
 }
 
 .restart-btn {
   width: 420rpx;
   height: 92rpx;
   background: var(--mp-card);
-  color: #666;
+  color: var(--mp-text-2);
   font-size: 30rpx;
   border-radius: 46rpx;
   border: 2rpx solid var(--mp-well-border);
@@ -323,5 +323,5 @@
   justify-content: center;
   padding: 30rpx 0;
   font-size: 22rpx;
-  color: #bbb;
+  color: var(--mp-text-3);
 }

@@ -96,7 +96,7 @@
   height: 84rpx;
   line-height: 84rpx;
   border-radius: var(--mp-radius-md);
-  background: #FFFFFF;
+  background: var(--mp-card);
   color: #165DFF;
   font-size: 28rpx;
   font-weight: 700;

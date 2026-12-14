@@ -1,6 +1,6 @@
-.page { min-height: 100vh; background:#f7f8fa; }
+.page { min-height: 100vh; background:var(--mp-well); }
 .scroll { height:100vh; padding:20rpx 24rpx 32rpx; box-sizing:border-box; }
-.hero-card, .section-card { border-radius:28rpx; background:#fff; box-shadow:0 12rpx 32rpx rgba(16,24,40,0.06); }
+.hero-card, .section-card { border-radius:28rpx; background:var(--mp-card); box-shadow:0 12rpx 32rpx rgba(16,24,40,0.06); }
 .hero-card { padding:28rpx 24rpx; }
 .hero-title { display:block; color:#101828; font-size:34rpx; font-weight:700; }
 .hero-desc { display:block; margin-top:14rpx; color:#667085; font-size:24rpx; line-height:1.8; }

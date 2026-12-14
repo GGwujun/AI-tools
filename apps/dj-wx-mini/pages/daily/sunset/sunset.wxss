@@ -21,7 +21,7 @@
 .card-title {
   font-size: 32rpx;
   font-weight: 600;
-  color: #333;
+  color: var(--mp-text);
   display: block;
   margin-bottom: 20rpx;
 }
@@ -42,13 +42,13 @@
 
 .loc-label {
   font-size: 24rpx;
-  color: #999;
+  color: var(--mp-text-3);
 }
 
 .loc-name {
   font-size: 32rpx;
   font-weight: 600;
-  color: #333;
+  color: var(--mp-text);
 }
 
 .loc-change {
@@ -69,7 +69,7 @@
 .seg {
   flex: 1;
   display: flex;
-  background: #f5f6f8;
+  background: var(--mp-well);
   border-radius: 16rpx;
   padding: 6rpx;
 }
@@ -78,7 +78,7 @@
   flex: 1;
   text-align: center;
   font-size: 26rpx;
-  color: #666;
+  color: var(--mp-text-2);
   border-radius: 12rpx;
   padding: 12rpx 0;
 }
@@ -193,7 +193,7 @@
   align-items: center;
   gap: 8rpx;
   font-size: 24rpx;
-  color: #666;
+  color: var(--mp-text-2);
 }
 
 .dot {
@@ -203,13 +203,13 @@
 }
 
 .dot.low { background: #94a3b8; }
-.dot.mid { background: #f97316; }
-.dot.high { background: #eab308; }
+.dot.mid { background: var(--mp-well); }
+.dot.high { background: var(--mp-well); }
 
 .legend-score {
   margin-left: auto;
   font-size: 24rpx;
-  color: #999;
+  color: var(--mp-text-3);
 }
 
 .cloud-row {
@@ -217,7 +217,7 @@
   align-items: center;
   gap: 20rpx;
   padding: 14rpx 0;
-  border-bottom: 2rpx solid #f7f7f7;
+  border-bottom: 2rpx solid var(--mp-card-border);
 }
 
 .cloud-row:last-child {
@@ -227,7 +227,7 @@
 .cloud-time {
   width: 90rpx;
   font-size: 26rpx;
-  color: #333;
+  color: var(--mp-text);
   font-weight: 500;
 }
 
@@ -240,7 +240,7 @@
 
 .bar {
   height: 12rpx;
-  background: #f1f2f4;
+  background: var(--mp-well);
   border-radius: 6rpx;
   overflow: hidden;
 }
@@ -252,8 +252,8 @@
 }
 
 .low-fill { background: #94a3b8; }
-.mid-fill { background: #f97316; }
-.high-fill { background: #eab308; }
+.mid-fill { background: var(--mp-well); }
+.high-fill { background: var(--mp-well); }
 
 .cloud-score {
   width: 64rpx;
@@ -267,7 +267,7 @@
   display: block;
   margin-top: 16rpx;
   font-size: 22rpx;
-  color: #bbb;
+  color: var(--mp-text-3);
   line-height: 1.6;
 }
 
@@ -277,7 +277,7 @@
 
 .loading-text {
   font-size: 28rpx;
-  color: #999;
+  color: var(--mp-text-3);
 }
 
 .footer-note {
@@ -287,5 +287,5 @@
   gap: 8rpx;
   padding: 10rpx 0 30rpx;
   font-size: 22rpx;
-  color: #bbb;
+  color: var(--mp-text-3);
 }

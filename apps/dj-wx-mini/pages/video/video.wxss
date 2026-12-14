@@ -136,7 +136,7 @@
   height: 32rpx;
   border-radius: 999rpx;
   background: rgba(15, 23, 42, 0.55);
-  border: 2rpx solid #FFFFFF;
+  border: 2rpx solid var(--mp-card-border);
   color: #FFFFFF;
   font-size: 18rpx;
   font-weight: 700;
@@ -558,7 +558,7 @@
 }
 
 .hub-status.error {
-  color: var(--mp-danger);
+  color: var(--s-err-fg);
 }
 
 .hub-retry {

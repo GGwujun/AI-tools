@@ -38,7 +38,7 @@
 
 .convert-card {
   border-color: rgba(21, 101, 255, 0.18);
-  background: linear-gradient(160deg, #fff, #f5f9ff);
+  background: var(--mp-card);
 }
 
 .convert-row {
@@ -97,7 +97,7 @@
   align-items: center;
   justify-content: space-between;
   border-color: rgba(240, 68, 56, 0.25);
-  background: #fffafa;
+  background: var(--mp-well);
 }
 
 .error-text {
@@ -107,7 +107,7 @@
 
 .retry-btn {
   margin: 0;
-  background: #fee4e2;
+  background: var(--mp-well);
   color: #b42318;
   font-size: 24rpx;
   border-radius: 999rpx;
@@ -117,7 +117,7 @@
   display: flex;
   align-items: center;
   padding: 20rpx 0;
-  border-bottom: 1rpx solid #f2f4f7;
+  border-bottom: 1rpx solid var(--mp-card-border);
 }
 
 .rate-row:last-child {

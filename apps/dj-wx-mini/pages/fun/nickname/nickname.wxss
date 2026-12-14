@@ -19,7 +19,7 @@
 }
 
 .intro {
-  background: linear-gradient(135deg, #eef2ff, #e0e7ff);
+  background: var(--t-indigo-bg);
   border: none;
 }
 
@@ -38,7 +38,7 @@
 .char-preview {
   width: 110rpx;
   height: 110rpx;
-  background: #f8f9fa;
+  background: var(--mp-well);
   border: 2rpx dashed #d5d8e0;
   border-radius: 16rpx;
   display: flex;
@@ -68,25 +68,25 @@
 .char-name {
   font-size: 30rpx;
   font-weight: 600;
-  color: #333;
+  color: var(--mp-text);
 }
 
 .char-hot {
   font-size: 20rpx;
   color: #ff5a3c;
-  background: #fff0f0;
+  background: var(--mp-well);
   border-radius: 8rpx;
   padding: 2rpx 10rpx;
 }
 
 .char-code {
   font-size: 22rpx;
-  color: #999;
+  color: var(--mp-text-3);
 }
 
 .char-note {
   font-size: 24rpx;
-  color: #666;
+  color: var(--mp-text-2);
 }
 
 .char-copy {
@@ -103,5 +103,5 @@
   justify-content: center;
   padding: 10rpx 0 30rpx;
   font-size: 22rpx;
-  color: #bbb;
+  color: var(--mp-text-3);
 }
