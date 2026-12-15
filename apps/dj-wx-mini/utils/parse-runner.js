@@ -98,6 +98,10 @@ function extractDouyinNoWatermarkUrl(data) {
     || extractVideoUrl(data);
 }
 
+function toHttps(url) {
+  return url ? String(url).replace(/^http:\/\//i, 'https://') : '';
+}
+
 function extractImageList(data) {
   const crawlerImages = (data.image_data?.no_watermark_image_list || []).filter(Boolean);
   const xhsImages = (data.image_post_info?.images || [])
@@ -107,8 +111,8 @@ function extractImageList(data) {
     .map((image) => image?.url_list?.[0] || image?.url || image)
     .filter(Boolean);
 
-  if (crawlerImages.length) return crawlerImages;
-  return xhsImages.length ? xhsImages : commonImages;
+  const list = crawlerImages.length ? crawlerImages : (xhsImages.length ? xhsImages : commonImages);
+  return list.map(toHttps);
 }
 
 // 话题标签：douyin 的 text_extra 里有 hashtag_name；其余平台从文案里抓 #xxx，
@@ -147,7 +151,7 @@ function extractContentInfo(data) {
   return {
     desc: data.desc || data.title || '',
     authorName: author.nickname || author.name || '',
-    authorAvatar: author.avatar_thumb?.url_list?.[0] || author.avatar_medium?.url_list?.[0] || author.avatar || '',
+    authorAvatar: toHttps(author.avatar_thumb?.url_list?.[0] || author.avatar_medium?.url_list?.[0] || author.avatar || ''),
     createTime: data.create_time || data.pubdate || null,
     hashtags: extractHashtags(data),
     stats: {
@@ -188,9 +192,11 @@ function buildResultData(platform, data, sourceUrl, route) {
     const downurl = /bilivideo\.com|hdslb\.com/i.test(rawDownurl) && api.downloadVideo
       ? `${api.downloadVideo}?url=${encodeURIComponent(rawDownurl)}`
       : rawDownurl;
+    const rawPhoto = extractVideoCover(data);
+    const photo = rawPhoto ? String(rawPhoto).replace(/^http:\/\//i, 'https://') : '';
     return {
       title: data.desc || data.title || '未命名视频',
-      photo: extractVideoCover(data),
+      photo,
       videourl: sourceUrl,
       downurl,
       meta,
@@ -202,9 +208,10 @@ function buildResultData(platform, data, sourceUrl, route) {
   const pics = extractImageList(data);
   if (!pics.length) return null;
 
+  const rawPhoto = extractVideoCover(data) || pics[0];
   return {
     title: data.desc || data.title || '未命名图集',
-    photo: extractVideoCover(data) || pics[0],
+    photo: rawPhoto ? String(rawPhoto).replace(/^http:\/\//i, 'https://') : '',
     pics,
     meta,
     extra: data.extra || {},

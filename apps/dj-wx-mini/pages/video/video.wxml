@@ -30,6 +30,7 @@
             controls
             show-fullscreen-btn
             object-fit="contain"
+            binderror="onVideoError"
           ></video>
           <image
             wx:elif="{{resultData.photo}}"

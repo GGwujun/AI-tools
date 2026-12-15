@@ -13,11 +13,13 @@ DEFAULT_HEADERS = {
 
 
 def _apply_platform_headers(url: str, headers: dict):
-    """为有防盗链校验的平台补充 Referer/Origin（如 B 站 bilivideo.com / hdslb.com）。"""
+    """为有防盗链校验的平台补充 Referer/Origin（如 B 站 bilivideo.com / hdslb.com，抖音 douyinvod.com）。"""
     host = (urlparse(url).hostname or "").lower()
     if host.endswith("bilivideo.com") or host.endswith("hdslb.com"):
         headers["Referer"] = "https://www.bilibili.com/"
         headers["Origin"] = "https://www.bilibili.com"
+    elif host.endswith("douyinvod.com") or host.endswith("snssdk.com"):
+        headers["Referer"] = "https://www.douyin.com/"
 
 
 def _unwrap_self_proxy(url: str, tt_id: str = ""):

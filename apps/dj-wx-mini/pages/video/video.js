@@ -2,7 +2,7 @@
 const adQuota = require('../../utils/ad-quota');
 const { inferPlatformLabelFromUrl, detectPlatform } = require('../../utils/parse-link');
 const { parseVideo, inferFailureReason } = require('../../utils/parse-runner');
-const { track, trackFail } = require('../../utils/track');
+const { track, trackFail, trackPageView } = require('../../utils/track');
 const api = require('../../config/api');
 
 function formatDateTime(dateString) {
@@ -405,6 +405,12 @@ Page({
   },
 
   applyResultData(resultData) {
+    if (resultData.photo && /^http:\/\//i.test(resultData.photo)) {
+      resultData.photo = resultData.photo.replace(/^http:\/\//i, 'https://');
+    }
+    if (resultData.downurl && /bilivideo\.com|hdslb\.com/i.test(resultData.downurl) && !resultData.downurl.includes('/api/video/download_video') && api.downloadVideo) {
+      resultData.downurl = `${api.downloadVideo}?url=${encodeURIComponent(resultData.downurl)}`;
+    }
     const pics = resultData.pics || [];
     const quickTools = pics.length
       ? [
@@ -434,6 +440,15 @@ Page({
     this.prepareResultState(resultData);
     this.saveToHistory(resultData);
     this.checkFavoriteStatus(resultData);
+  },
+
+  onVideoError() {
+    const raw = this.data.resultData?.downurl || '';
+    if (!raw || raw.includes('/api/video/download_video') || !api.downloadVideo) return;
+    // 直链（如 v26-web.douyinvod.com）触发 403 时自动切换服务端代理播放
+    this.setData({
+      'resultData.downurl': `${api.downloadVideo}?url=${encodeURIComponent(raw)}`
+    });
   },
 
   selectPicThumb(e) {

@@ -115,7 +115,7 @@ Page({
         id: raw.id || key,
         sourceKind,
         title,
-        cover,
+        cover: cover ? String(cover).replace(/^http:\/\//i, 'https://') : '',
         url,
         sourceUrl: raw.meta?.sourceUrl || raw.rawInput || url,
         platformText,
