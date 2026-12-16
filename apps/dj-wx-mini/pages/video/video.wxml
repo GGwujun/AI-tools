@@ -9,18 +9,34 @@
       <!-- 沉浸媒体预览 + 内容信息卡 -->
       <view class="mp-card asset-card">
         <view class="preview-stage">
-          <swiper
-            wx:if="{{resultData.pics && resultData.pics.length}}"
-            class="preview-swiper"
-            current="{{currentPicIndex}}"
-            bindchange="onGalleryChange"
-            indicator-dots="false"
-            circular="false"
-          >
-            <swiper-item wx:for="{{resultData.pics}}" wx:key="*this">
-              <image class="preview-cover" src="{{item}}" mode="aspectFill" data-index="{{index}}" binderror="onPicError" bindtap="onPreviewCurrentPic"></image>
-            </swiper-item>
-          </swiper>
+          <block wx:if="{{resultData.pics && resultData.pics.length}}">
+            <video
+              wx:if="{{currentLiveVideoUrl && livePlayMode}}"
+              class="preview-video"
+              src="{{currentLiveVideoUrl}}"
+              poster="{{resultData.pics[currentPicIndex]}}"
+              autoplay
+              loop
+              controls
+              object-fit="contain"
+            ></video>
+            <swiper
+              wx:else
+              class="preview-swiper"
+              current="{{currentPicIndex}}"
+              bindchange="onGalleryChange"
+              indicator-dots="false"
+              circular="false"
+            >
+              <swiper-item wx:for="{{resultData.pics}}" wx:key="*this">
+                <image class="preview-cover" src="{{item}}" mode="aspectFill" data-index="{{index}}" binderror="onPicError" bindtap="onPreviewCurrentPic"></image>
+              </swiper-item>
+            </swiper>
+            <view wx:if="{{currentLiveVideoUrl}}" class="live-toggle-pill" catchtap="toggleLivePlayMode">
+              <view class="live-dot"></view>
+              <text>{{livePlayMode ? 'LIVE 实况中 · 看静图' : 'LIVE 实况 · 点此播放'}}</text>
+            </view>
+          </block>
           <video
             wx:elif="{{resultData.downurl}}"
             id="resultVideo"
@@ -74,9 +90,16 @@
                 >
                   <text wx:if="{{selectedPicFlags[index]}}">✓</text>
                 </view>
+                <view wx:if="{{resultData.liveVideos && resultData.liveVideos[index]}}" class="thumb-live-mark">LIVE</view>
               </view>
             </view>
           </scroll-view>
+          <view wx:if="{{currentLiveVideoUrl}}" class="live-action-bar">
+            <view class="live-act-btn rose" hover-class="press" bindtap="convertCurrentLiveToGif">
+              {{liveGifRunning ? '正在转表情包...' : '实况转微信表情 (<500KB)'}}
+            </view>
+            <view class="live-act-btn primary" hover-class="press" bindtap="saveCurrentLiveVideo">保存当前实况 MP4</view>
+          </view>
         </view>
 
         <!-- 标题、标签、作者与互动一行收拢 -->
@@ -109,11 +132,12 @@
         </view>
       </view>
 
-      <!-- 一屏三态切换栏（仅视频结果展示） -->
-      <view wx:if="{{resultData.downurl}}" class="mp-card hub-tabs">
-        <view class="hub-tab {{activeTab === 'video' ? 'active' : ''}}" bindtap="switchHubTab" data-tab="video">原片视频</view>
-        <view class="hub-tab {{activeTab === 'transcript' ? 'active' : ''}}" bindtap="switchHubTab" data-tab="transcript">台词逐字稿</view>
-        <view class="hub-tab {{activeTab === 'storyboard' ? 'active' : ''}}" bindtap="switchHubTab" data-tab="storyboard">分镜拆解</view>
+      <!-- 一屏三/四态切换栏（抖音额外开放「热评线索」Tab） -->
+      <view wx:if="{{resultData.downurl}}" class="mp-card hub-tabs {{resultMeta.platform === 'douyin' ? 'hub-tabs-4' : ''}}">
+        <view class="hub-tab {{activeTab === 'video' ? 'active' : ''}}" bindtap="switchHubTab" data-tab="video">原片</view>
+        <view class="hub-tab {{activeTab === 'transcript' ? 'active' : ''}}" bindtap="switchHubTab" data-tab="transcript">逐字稿</view>
+        <view wx:if="{{resultMeta.platform === 'douyin'}}" class="hub-tab {{activeTab === 'comments' ? 'active' : ''}}" bindtap="switchHubTab" data-tab="comments">热评线索</view>
+        <view class="hub-tab {{activeTab === 'storyboard' ? 'active' : ''}}" bindtap="switchHubTab" data-tab="storyboard">分镜</view>
       </view>
 
       <!-- Tab 1: 原片视频工具 -->
@@ -223,7 +247,39 @@
         </view>
       </block>
 
-      <!-- Tab 3: 分镜拆解 -->
+      <!-- Tab 3: 抖音作者置顶与课代表神评线索 -->
+      <block wx:elif="{{activeTab === 'comments'}}">
+        <view class="mp-card hub-panel">
+          <view class="tools-head">
+            <text class="tools-title">作者置顶与高赞课代表线索</text>
+            <text wx:if="{{hotComments.length}}" class="tools-more" bindtap="loadComments">刷新</text>
+          </view>
+          <view wx:if="{{commentsLoading}}" class="hub-status">正在抓取作者置顶与高赞评论...</view>
+          <view wx:elif="{{commentsError}}" class="hub-status error">
+            <text>{{commentsError}}</text>
+            <view class="hub-retry" bindtap="loadComments">重试抓取</view>
+          </view>
+          <view wx:elif="{{!hotComments.length}}" class="hub-status">该视频暂无公开热评线索</view>
+          <view wx:else class="cmt-list">
+            <view wx:for="{{hotComments}}" wx:key="cid" class="mp-well cmt-item {{item.is_pinned ? 'pinned' : ''}}">
+              <view class="cmt-head">
+                <view class="cmt-user-row">
+                  <text class="cmt-badge {{item.is_pinned || item.is_author ? 'author' : ''}}">{{item.label}}</text>
+                  <text class="cmt-user">{{item.user_name}}</text>
+                </view>
+                <text class="cmt-digg tnum">赞 {{item.diggText}}</text>
+              </view>
+              <text class="cmt-body">{{item.text}}</text>
+              <view class="cmt-ops">
+                <text class="cmt-op-btn" bindtap="copyHotComment" data-text="{{item.text}}">复制线索</text>
+                <text class="cmt-op-btn" bindtap="appendCommentToNote" data-text="{{item.text}}">存入灵感笔记</text>
+              </view>
+            </view>
+          </view>
+        </view>
+      </block>
+
+      <!-- Tab 4: 分镜拆解 -->
       <block wx:elif="{{activeTab === 'storyboard'}}">
         <view class="mp-card hub-panel">
           <view class="tools-head">
@@ -267,6 +323,75 @@
       >
         保存已选 {{selectedPicCount}} 张原图
       </button>
+    </view>
+
+    <!-- 结构化文案 × 话题标签拆解抽屉 -->
+    <view wx:if="{{showCopyDrawer}}" class="drawer-mask" bindtap="closeCopyDrawer">
+      <view class="drawer-sheet" catchtap="noop">
+        <view class="drawer-head">
+          <text class="drawer-title">文案与话题拆解</text>
+          <text class="drawer-close" bindtap="copyCopyPart" data-part="full">复制全文</text>
+        </view>
+
+        <view wx:if="{{copyStruct.title}}" class="drawer-sec">
+          <view class="drawer-sec-hd">
+            <text class="drawer-sec-lbl">标题</text>
+            <text class="drawer-link" bindtap="copyCopyPart" data-part="title">复制标题</text>
+          </view>
+          <view class="mp-well drawer-text">{{copyStruct.title}}</view>
+        </view>
+
+        <view class="drawer-sec">
+          <view class="drawer-sec-hd">
+            <text class="drawer-sec-lbl">纯净正文（已剥离 #话题 与 [话题] 尾缀）</text>
+            <text class="drawer-link" bindtap="copyCopyPart" data-part="clean">复制纯正文</text>
+          </view>
+          <view class="mp-well drawer-text">{{copyStruct.cleanBody}}</view>
+        </view>
+
+        <view wx:if="{{copyStruct.hashtags.length}}" class="drawer-sec">
+          <view class="drawer-sec-hd">
+            <text class="drawer-sec-lbl">独立话题标签（点击单选复制）</text>
+            <text class="drawer-link" bindtap="copyCopyPart" data-part="tags">复制全部标签</text>
+          </view>
+          <view class="drawer-tags">
+            <text wx:for="{{copyStruct.hashtags}}" wx:key="*this" class="drawer-tag" bindtap="copyHashtag" data-tag="{{item}}">#{{item}}</text>
+          </view>
+        </view>
+
+        <view class="drawer-btn-row">
+          <button class="drawer-ghost-btn" bindtap="sendCopyToBannedWords">违禁词自检</button>
+          <button class="mp-btn-primary drawer-pri-btn" bindtap="sendCopyToTeleprompter">进全屏提词器</button>
+        </view>
+      </view>
+    </view>
+
+    <!-- 原声 BGM 原地截取直发抽屉 -->
+    <view wx:if="{{showBgmDrawer}}" class="drawer-mask" bindtap="closeBgmDrawer">
+      <view class="drawer-sheet" catchtap="noop">
+        <view class="drawer-head">
+          <text class="drawer-title">{{bgmTitle || '原声 BGM 截取直发'}}</text>
+          <text class="drawer-close" bindtap="closeBgmDrawer">关闭</text>
+        </view>
+
+        <view class="drawer-sec">
+          <text class="drawer-sec-lbl">选择导出模式（无需跳页重贴链接）</text>
+          <view class="bgm-modes">
+            <view class="bgm-mode {{bgmMode === 'full' ? 'active' : ''}}" bindtap="setBgmMode" data-mode="full">完整原声</view>
+            <view class="bgm-mode {{bgmMode === '30s' ? 'active' : ''}}" bindtap="setBgmMode" data-mode="30s">高潮 30s+淡入淡出</view>
+            <view class="bgm-mode {{bgmMode === '15s' ? 'active' : ''}}" bindtap="setBgmMode" data-mode="15s">前奏黄金 15s</view>
+          </view>
+        </view>
+
+        <view wx:if="{{bgmUrl}}" class="drawer-btn-row" style="margin-bottom:16rpx;">
+          <button class="drawer-ghost-btn" bindtap="toggleBgmPreview">{{bgmPlaying ? '暂停试听' : '试听音频'}}</button>
+          <button class="drawer-ghost-btn" bindtap="copyBgmLink">复制音频链接</button>
+        </view>
+
+        <button class="mp-btn-primary" style="width:100%;" loading="{{bgmRunning}}" bindtap="exportAndShareBgm">
+          {{bgmRunning ? '正在提取 MP3...' : (bgmUrl ? '直接发到微信聊天 / 文件传输助手' : '一键提取并直发微信聊天')}}
+        </button>
+      </view>
     </view>
   </block>
 

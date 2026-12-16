@@ -7,7 +7,7 @@ const {
 const { getParseTasks, getParseTaskResult } = require('../../utils/task-store');
 const storage = require('../../utils/safe-storage');
 const adQuota = require('../../utils/ad-quota');
-const { trackPageView } = require('../../utils/track');
+const { track, trackPageView } = require('../../utils/track');
 
 function formatRecentTime(dateString) {
   if (!dateString) return '刚刚';
@@ -103,14 +103,14 @@ Page({
       { name: 'TikTok', desc: '海外短视频 / 图集（海外节点加速）' }
     ],
     hotTools: [
-      { key: 'extract_audio', name: '音频提取', color: 'indigo', icon: '/images/icons_svg/extract-audio.svg', url: '/pages/tools/video-tool?tool=extract_audio' },
-      { key: 'compress', name: '视频压缩', color: 'orange', icon: '/images/icons_svg/package.svg', url: '/pages/tools/video-tool?tool=compress' },
-      { key: 'vertical', name: '转竖屏', color: 'blue', icon: '/images/icons_svg/video.svg', url: '/pages/tools/video-tool?tool=vertical' },
-      { key: 'subtitle', name: '加字幕', color: 'rose', icon: '/images/icons_svg/copy-text.svg', url: '/pages/tools/video-tool?tool=subtitle' },
-      { key: 'grid', name: '九宫格', color: 'green', icon: '/images/icons_svg/thumbnail.svg', url: '/pages/tools/video-tool?tool=grid' },
-      { key: 'image_stitch', name: '拼长图', color: 'purple', icon: '/images/icons_svg/thumbnail.svg', url: '/pages/tools/image-tool?tool=image_stitch' },
-      { key: 'oil', name: '今日油价', color: 'amber', icon: '/images/icons_svg/wallet.svg', url: '/pages/daily/oil/oil' },
-      { key: 'teleprompter', name: '提词器', color: 'sky', icon: '/images/icons_svg/copy-text.svg', url: '/pages/fun/teleprompter/teleprompter' }
+      { key: 'creator_radar', name: '博主批扒', color: 'blue', icon: '/images/icons_svg/hot.svg', url: '/pages/creator/radar/radar' },
+      { key: 'extract_audio', name: '音频截取', color: 'indigo', icon: '/images/icons_svg/extract-audio.svg', url: '/pages/tools/video-tool?tool=extract_audio' },
+      { key: 'compress', name: '24MB压缩', color: 'orange', icon: '/images/icons_svg/package.svg', url: '/pages/tools/video-tool?tool=compress' },
+      { key: 'privacy_stitch', name: '拼图打码', color: 'purple', icon: '/images/icons_svg/thumbnail.svg', url: '/pages/tools/privacy-canvas?tab=stitch' },
+      { key: 'image_exam_photo', name: '报名照达标', color: 'blue', icon: '/images/icons_svg/premium.svg', url: '/pages/tools/image-tool?tool=image_exam_photo' },
+      { key: 'pdf_tool', name: 'PDF急救站', color: 'rose', icon: '/images/icons_svg/copy-text.svg', url: '/pages/tools/pdf-tool' },
+      { key: 'id_watermark', name: '证件水印', color: 'green', icon: '/images/icons_svg/coupon.svg', url: '/pages/tools/privacy-canvas?tab=watermark' },
+      { key: 'oil', name: '今日油价', color: 'amber', icon: '/images/icons_svg/wallet.svg', url: '/pages/daily/oil/oil' }
     ],
     steps: [
       { index: '1', title: '复制链接', desc: '原 App 点分享' },
@@ -356,7 +356,10 @@ Page({
   },
 
   openHotTool(e) {
-    const url = e.currentTarget.dataset.url;
+    const { url, key } = e.currentTarget.dataset;
+    if (key) {
+      track('tool_use', { tool: key, route: 'home_grid', ok: true });
+    }
     if (url) wx.navigateTo({ url });
   },
 

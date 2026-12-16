@@ -177,6 +177,7 @@ class HybridCrawler:
             'type': url_type,
             'platform': platform,
             'aweme_id': aweme_id,
+            'title': data.get("title") or "",
             'desc': data.get("desc") or data.get("title"),
             'create_time': data.get("create_time"),
             'author': data.get("author"),
@@ -208,10 +209,12 @@ class HybridCrawler:
                 }
             elif url_type == 'image':
                 image_list = data.get('images') or []
+                live_list = data.get('live_video_urls') or []
                 api_data = {
                     'image_data': {
                         'no_watermark_image_list': image_list,
-                        'watermark_image_list': image_list
+                        'watermark_image_list': image_list,
+                        'live_video_list': live_list
                     }
                 }
         elif platform == 'douyin':
@@ -322,10 +325,12 @@ class HybridCrawler:
                 }
             elif url_type == 'image':
                 image_list = data.get('images') or []
+                live_list = data.get('live_video_urls') or []
                 api_data = {
                     'image_data': {
                         'no_watermark_image_list': image_list,
-                        'watermark_image_list': image_list
+                        'watermark_image_list': image_list,
+                        'live_video_list': live_list
                     }
                 }
         elif platform == 'xiaohongshu':
@@ -341,10 +346,12 @@ class HybridCrawler:
                 }
             elif url_type == 'image':
                 image_list = data.get('images') or []
+                live_list = data.get('live_video_urls') or []
                 api_data = {
                     'image_data': {
                         'no_watermark_image_list': image_list,
-                        'watermark_image_list': image_list
+                        'watermark_image_list': image_list,
+                        'live_video_list': live_list
                     }
                 }
         elif platform == 'wechatChannel':
@@ -360,10 +367,12 @@ class HybridCrawler:
                 }
             elif url_type == 'image':
                 image_list = data.get('images') or []
+                live_list = data.get('live_video_urls') or []
                 api_data = {
                     'image_data': {
                         'no_watermark_image_list': image_list,
-                        'watermark_image_list': image_list
+                        'watermark_image_list': image_list,
+                        'live_video_list': live_list
                     }
                 }
         # 更新数据/Update data

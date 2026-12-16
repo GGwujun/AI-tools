@@ -240,6 +240,46 @@ def extract_images(candidate: dict):
     return dedupe_list(urls)
 
 
+def _to_https(url: str) -> str:
+    if not url:
+        return ""
+    s = str(url).strip()
+    if s.startswith("//"):
+        return "https:" + s
+    if s.startswith("http://"):
+        return "https://" + s[7:]
+    return s
+
+
+def extract_live_videos(candidate: dict):
+    """提取小红书图集中每一张图的 Live 实况视频直链（无实况的帧返回 None，与 images 下标一一对应）。"""
+    image_list = pick_first_value(candidate, IMAGE_LIST_KEYS) or []
+    if not isinstance(image_list, list):
+        return []
+
+    live_urls = []
+    for image_item in image_list:
+        live_url = None
+        if isinstance(image_item, dict):
+            stream = image_item.get("stream")
+            if isinstance(stream, dict):
+                for codec in ("h264", "av1", "h265"):
+                    tracks = stream.get(codec)
+                    if isinstance(tracks, list) and tracks:
+                        first = tracks[0]
+                        if isinstance(first, dict):
+                            u = first.get("masterUrl") or first.get("master_url") or (first.get("backupUrls") or [None])[0]
+                            if isinstance(u, str) and u.startswith(("http", "//")):
+                                live_url = _to_https(u)
+                                break
+            if not live_url and image_item.get("livePhoto"):
+                found = collect_urls(image_item, "video")
+                if found:
+                    live_url = _to_https(found[0])
+        live_urls.append(live_url)
+    return live_urls
+
+
 def extract_videos(candidate: dict):
     video_source = pick_first_value(candidate, VIDEO_KEYS) or {}
     return dedupe_list(collect_urls(video_source, "video"))
@@ -296,6 +336,7 @@ def parse_note_detail(page_html: str, resolved_url: str):
     desc = ""
     author = {}
     image_urls = []
+    live_video_urls = []
     video_urls = []
 
     if candidate:
@@ -303,6 +344,7 @@ def parse_note_detail(page_html: str, resolved_url: str):
         desc = pick_first_value(candidate, ["desc", "description", "content"]) or title
         author = extract_author(candidate)
         image_urls = extract_images(candidate)
+        live_video_urls = extract_live_videos(candidate)
         video_urls = extract_videos(candidate)
 
     if not title:
@@ -336,9 +378,10 @@ def parse_note_detail(page_html: str, resolved_url: str):
         "title": title or desc or note_id or "未命名笔记",
         "desc": desc or title or "未命名笔记",
         "author": author,
-        "cover": cover,
-        "images": image_urls,
-        "video_urls": video_urls,
+        "cover": _to_https(cover),
+        "images": [_to_https(u) for u in image_urls],
+        "live_video_urls": live_video_urls,
+        "video_urls": [_to_https(u) for u in video_urls],
         "resolved_url": resolved_url,
         "source_url": resolved_url,
         "state_payload": state_payload if candidate else None,

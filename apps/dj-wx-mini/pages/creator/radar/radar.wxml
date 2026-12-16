@@ -1,4 +1,27 @@
 <view class="page">
+  <!-- 常看对标博主收藏夹 -->
+  <view wx:if="{{watchlist.length}}" class="mp-card watch-card">
+    <view class="card-head">
+      <text class="card-title">常看对标博主（点一下秒拉最新）</text>
+      <text class="watch-cnt tnum">{{watchlist.length}} / 8</text>
+    </view>
+    <scroll-view scroll-x class="watch-scroll" enhanced show-scrollbar="{{false}}">
+      <view class="watch-row">
+        <view
+          wx:for="{{watchlist}}"
+          wx:key="url"
+          class="mp-well watch-chip {{profileUrl === item.url ? 'active' : ''}}"
+          bindtap="selectWatched"
+          data-url="{{item.url}}"
+        >
+          <image wx:if="{{item.avatar}}" class="watch-avatar" src="{{item.avatar}}" mode="aspectFill"></image>
+          <view wx:else class="watch-avatar watch-avatar-txt">{{item.initial}}</view>
+          <text class="watch-name">{{item.nickname}}</text>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
   <view class="mp-card input-card">
     <view class="card-head">
       <text class="card-title">粘贴抖音 / TikTok 博主主页链接</text>
@@ -26,6 +49,9 @@
           <text class="author-name">{{author.nickname || '目标博主'}}</text>
           <text class="author-sub tnum">近 {{items.length}} 条均值点赞 {{avgDigg}}</text>
         </view>
+        <view class="watch-btn {{isWatched ? 'watched' : ''}}" bindtap="toggleWatchCurrent">
+          {{isWatched ? '已收藏对标' : '+ 收藏对标'}}
+        </view>
       </view>
       <view class="sort-tabs">
         <view class="sort-tab {{sortBy === 'digg' ? 'active' : ''}}" bindtap="changeSort" data-sort="digg">点赞最高</view>
@@ -42,6 +68,7 @@
         <image wx:if="{{item.cover}}" class="post-cover" src="{{item.cover}}" mode="aspectFill" bindtap="openDetail" data-url="{{item.share_url}}"></image>
         <view class="post-info" bindtap="openDetail" data-url="{{item.share_url}}">
           <view class="post-title-row">
+            <text wx:if="{{item.is_new}}" class="new-tag">新发</text>
             <text wx:if="{{item.is_hot}}" class="hot-tag">爆款</text>
             <text class="post-desc">{{item.desc}}</text>
           </view>

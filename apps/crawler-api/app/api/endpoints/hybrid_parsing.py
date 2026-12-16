@@ -138,3 +138,62 @@ async def hybrid_user_posts(
                 params={"url": url, "error": str(e)[:120]},
             ).dict(),
         )
+
+
+@router.get("/video_comments", response_model=ResponseModel, tags=["Hybrid-API"],
+            summary="提取抖音视频作者置顶与高赞热评线索")
+async def hybrid_video_comments(
+    request: Request,
+    url: str = Query(..., description="抖音视频链接或分享口令"),
+    count: int = Query(default=15, ge=1, le=30),
+):
+    """复用 DouyinWebCrawler.fetch_video_comments 提取作者置顶、作者补充与高赞课代表评论。"""
+    try:
+        raw_url = str(url or "").strip()
+        if "douyin" not in raw_url:
+            raise ValueError("热评线索提取目前仅支持抖音视频链接")
+        aweme_id = await HybridCrawler.DouyinWebCrawler.get_aweme_id(raw_url)
+        if not aweme_id:
+            raise ValueError("无法识别抖音视频 ID")
+
+        res = await HybridCrawler.DouyinWebCrawler.fetch_video_comments(aweme_id=aweme_id, cursor=0, count=count)
+        raw_comments = res.get("comments") or []
+        parsed = []
+        for c in raw_comments:
+            if not isinstance(c, dict):
+                continue
+            text = str(c.get("text") or "").strip()
+            if not text:
+                continue
+            user = c.get("user") or {}
+            digg = int(c.get("digg_count") or 0)
+            is_pinned = bool(c.get("stick_position") or c.get("is_author_digged"))
+            label_text = str(c.get("label_text") or "")
+            is_author = ("作者" in label_text) or bool(c.get("stick_position"))
+            parsed.append({
+                "cid": str(c.get("cid") or ""),
+                "text": text,
+                "digg_count": digg,
+                "user_name": user.get("nickname") or "抖音用户",
+                "is_pinned": bool(c.get("stick_position")),
+                "is_author": is_author,
+                "label": "作者置顶" if c.get("stick_position") else ("作者补充" if "作者" in label_text else ("作者赞过" if c.get("is_author_digged") else "高赞课代表")),
+                "create_time": int(c.get("create_time") or 0),
+            })
+
+        # 作者置顶 > 作者补充 > 按点赞降序
+        parsed.sort(key=lambda x: (1 if x["is_pinned"] else 0, 1 if x["is_author"] else 0, x["digg_count"]), reverse=True)
+        return ResponseModel(
+            code=200,
+            router=request.url.path,
+            data={"aweme_id": aweme_id, "count": len(parsed), "comments": parsed[:count]},
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=400,
+            detail=ErrorResponseModel(
+                code=400,
+                router=request.url.path,
+                params={"url": url, "error": str(e)[:120]},
+            ).dict(),
+        )

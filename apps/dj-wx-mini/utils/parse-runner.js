@@ -164,6 +164,27 @@ function extractContentInfo(data) {
   };
 }
 
+function extractLiveVideoList(data) {
+  const raw = data?.image_data?.live_video_list || data?.live_video_urls || [];
+  if (!Array.isArray(raw)) return [];
+  return raw.map((u) => (u ? toHttps(u) : ''));
+}
+
+function extractMusicInfo(data) {
+  const m = data?.music;
+  if (!m || typeof m !== 'object') return null;
+  const playUrl = toHttps(
+    m.play_url?.url_list?.[0] ||
+    m.play_url?.uri ||
+    (typeof m.play_url === 'string' ? m.play_url : '') ||
+    m.url || ''
+  );
+  const title = m.title || m.music_title || '';
+  const author = m.author || m.owner_nickname || '';
+  if (!playUrl && !title) return null;
+  return { title: title || '原声音乐', author, url: playUrl };
+}
+
 function buildResultData(platform, data, sourceUrl, route) {
   const awemeType = data.aweme_type;
   const typeMap = {
@@ -196,9 +217,11 @@ function buildResultData(platform, data, sourceUrl, route) {
     const photo = rawPhoto ? String(rawPhoto).replace(/^http:\/\//i, 'https://') : '';
     return {
       title: data.desc || data.title || '未命名视频',
+      noteTitle: data.title || '',
       photo,
       videourl: sourceUrl,
       downurl,
+      musicInfo: extractMusicInfo(data),
       meta,
       extra: data.extra || {},
       content: extractContentInfo(data)
@@ -208,11 +231,19 @@ function buildResultData(platform, data, sourceUrl, route) {
   const pics = extractImageList(data);
   if (!pics.length) return null;
 
+  const liveVideos = extractLiveVideoList(data);
+  const hasLive = liveVideos.some(Boolean);
+  if (hasLive) {
+    meta.typeLabel = '实况图集';
+  }
+
   const rawPhoto = extractVideoCover(data) || pics[0];
   return {
     title: data.desc || data.title || '未命名图集',
+    noteTitle: data.title || '',
     photo: rawPhoto ? String(rawPhoto).replace(/^http:\/\//i, 'https://') : '',
     pics,
+    liveVideos,
     meta,
     extra: data.extra || {},
     content: extractContentInfo(data)

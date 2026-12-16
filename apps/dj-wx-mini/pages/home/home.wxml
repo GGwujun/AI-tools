@@ -77,7 +77,7 @@
           <text class="section-title">常用工具</text>
           <text class="section-sub">免费即用</text>
         </view>
-        <text class="link-brand" bindtap="goToTools">全部 54+ ›</text>
+        <text class="link-brand" bindtap="goToTools">全部 60+ ›</text>
       </view>
       <view class="hot-grid">
         <view
@@ -87,6 +87,7 @@
           hover-class="press"
           bindtap="openHotTool"
           data-url="{{item.url}}"
+          data-key="{{item.key}}"
         >
           <view class="hot-icon-wrap {{item.color}}">
             <image class="hot-icon" src="{{item.icon}}" mode="aspectFit"></image>

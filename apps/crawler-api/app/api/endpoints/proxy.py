@@ -20,6 +20,8 @@ def _apply_platform_headers(url: str, headers: dict):
         headers["Origin"] = "https://www.bilibili.com"
     elif host.endswith("douyinvod.com") or host.endswith("snssdk.com"):
         headers["Referer"] = "https://www.douyin.com/"
+    elif host.endswith("xhscdn.com") or host.endswith("xiaohongshu.com"):
+        headers["Referer"] = "https://www.xiaohongshu.com/"
 
 
 def _unwrap_self_proxy(url: str, tt_id: str = ""):

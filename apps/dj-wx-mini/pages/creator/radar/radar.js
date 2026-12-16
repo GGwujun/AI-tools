@@ -1,5 +1,8 @@
 const api = require('../../../config/api');
+const storage = require('../../../utils/safe-storage');
 const { track, trackPageView, trackFail } = require('../../../utils/track');
+
+const WATCHLIST_KEY = 'creatorRadarWatchlist_v1';
 
 Page({
   data: {
@@ -11,15 +14,27 @@ Page({
     sortBy: 'digg',
     rawItems: [],
     items: [],
-    selectedCount: 0
+    selectedCount: 0,
+    watchlist: [],
+    isWatched: false
   },
 
   onShow() {
     trackPageView('creator_radar');
+    this.loadWatchlist();
+  },
+
+  loadWatchlist() {
+    const list = storage.get(WATCHLIST_KEY, []) || [];
+    const curUrl = (this.data.profileUrl || '').trim();
+    const isWatched = Boolean(curUrl && list.some((w) => w.url === curUrl));
+    this.setData({ watchlist: list, isWatched });
   },
 
   onInput(e) {
-    this.setData({ profileUrl: e.detail.value, error: '' });
+    const val = e.detail.value || '';
+    const isWatched = Boolean(val.trim() && this.data.watchlist.some((w) => w.url === val.trim()));
+    this.setData({ profileUrl: val, error: '', isWatched });
   },
 
   pasteUrl() {
@@ -35,12 +50,51 @@ Page({
     });
   },
 
+  selectWatched(e) {
+    const url = e.currentTarget.dataset.url;
+    if (!url) return;
+    track('tool_use', { tool: 'radar_follow_tap', ok: true });
+    this.setData({ profileUrl: url, isWatched: true }, () => this.fetchProfile());
+  },
+
+  toggleWatchCurrent() {
+    const url = (this.data.profileUrl || '').trim();
+    const author = this.data.author;
+    if (!url || !author) return;
+    let list = (storage.get(WATCHLIST_KEY, []) || []).slice();
+    const idx = list.findIndex((w) => w.url === url);
+    if (idx >= 0) {
+      list.splice(idx, 1);
+      storage.set(WATCHLIST_KEY, list);
+      this.setData({ watchlist: list, isWatched: false });
+      wx.showToast({ title: '已移出常看对标', icon: 'none' });
+    } else {
+      const latestId = (this.data.rawItems[0] && this.data.rawItems[0].aweme_id) || '';
+      list.unshift({
+        url,
+        nickname: author.nickname || '对标博主',
+        avatar: author.avatar ? String(author.avatar).replace(/^http:\/\//i, 'https://') : '',
+        initial: (author.nickname || '博').slice(0, 1),
+        avgDigg: this.data.avgDigg || 0,
+        lastLatestId: latestId,
+        updatedAt: Date.now()
+      });
+      list = list.slice(0, 8);
+      storage.set(WATCHLIST_KEY, list);
+      this.setData({ watchlist: list, isWatched: true });
+      wx.showToast({ title: '已加入常看对标夹', icon: 'success' });
+    }
+  },
+
   fetchProfile() {
     const url = (this.data.profileUrl || '').trim();
     if (!url) {
       wx.showToast({ title: '请先粘贴博主主页链接', icon: 'none' });
       return;
     }
+    const existingWatch = (this.data.watchlist || []).find((w) => w.url === url);
+    const prevLatestId = existingWatch ? existingWatch.lastLatestId : '';
+
     this.setData({ loading: true, error: '', rawItems: [], items: [], selectedCount: 0 });
     wx.request({
       url: `${api.userPostsApi}?url=${encodeURIComponent(url)}&count=20`,
@@ -54,17 +108,41 @@ Page({
           return;
         }
         const d = res.data.data || {};
-        const rawItems = (d.items || []).map((it) => ({
-          ...it,
-          selected: false,
-          diggText: it.digg_count >= 10000 ? `${(it.digg_count / 10000).toFixed(1)}w` : String(it.digg_count || 0),
-          commentText: it.comment_count >= 10000 ? `${(it.comment_count / 10000).toFixed(1)}w` : String(it.comment_count || 0)
-        }));
+        const author = d.author ? {
+          ...d.author,
+          avatar: d.author.avatar ? String(d.author.avatar).replace(/^http:\/\//i, 'https://') : ''
+        } : null;
+
+        let seenPrev = !prevLatestId;
+        const rawItems = (d.items || []).map((it) => {
+          if (prevLatestId && it.aweme_id === prevLatestId) seenPrev = true;
+          return {
+            ...it,
+            cover: it.cover ? String(it.cover).replace(/^http:\/\//i, 'https://') : '',
+            is_new: !seenPrev,
+            selected: false,
+            diggText: it.digg_count >= 10000 ? `${(it.digg_count / 10000).toFixed(1)}w` : String(it.digg_count || 0),
+            commentText: it.comment_count >= 10000 ? `${(it.comment_count / 10000).toFixed(1)}w` : String(it.comment_count || 0)
+          };
+        });
+
+        // 若已在对标夹中，更新最新一条 ID 供下次比对新发布
+        if (existingWatch && rawItems.length) {
+          const updatedList = this.data.watchlist.map((w) => (
+            w.url === url
+              ? { ...w, nickname: author?.nickname || w.nickname, avatar: author?.avatar || w.avatar, avgDigg: d.avg_digg || w.avgDigg, lastLatestId: rawItems[0].aweme_id }
+              : w
+          ));
+          storage.set(WATCHLIST_KEY, updatedList);
+          this.setData({ watchlist: updatedList });
+        }
+
         track('tool_use', { tool: 'creator_radar', ok: true });
         this.setData({
           loading: false,
-          author: d.author || null,
+          author,
           avgDigg: d.avg_digg || 0,
+          isWatched: Boolean(existingWatch),
           rawItems
         }, () => this.applySort());
       },

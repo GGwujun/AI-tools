@@ -3,6 +3,8 @@ const adQuota = require('../../utils/ad-quota');
 const { inferPlatformLabelFromUrl, detectPlatform } = require('../../utils/parse-link');
 const { parseVideo, inferFailureReason } = require('../../utils/parse-runner');
 const { track, trackFail, trackPageView } = require('../../utils/track');
+const auth = require('../../utils/auth');
+const inspiration = require('../../utils/inspiration-store');
 const api = require('../../config/api');
 
 function formatDateTime(dateString) {
@@ -134,6 +136,20 @@ Page({
     storyboardLoading: false,
     storyboardError: '',
     storyboardUrl: '',
+    livePlayMode: false,
+    currentLiveVideoUrl: '',
+    liveGifRunning: false,
+    commentsLoading: false,
+    commentsError: '',
+    hotComments: [],
+    showCopyDrawer: false,
+    copyStruct: { title: '', cleanBody: '', hashtags: [] },
+    showBgmDrawer: false,
+    bgmMode: 'full',
+    bgmTitle: '',
+    bgmUrl: '',
+    bgmRunning: false,
+    bgmPlaying: false,
     hasWatchedAd: false,
     adWatchedTimestamp: null,
     currentAction: null,
@@ -429,12 +445,19 @@ Page({
         ];
 
     const selectedPicFlags = pics.map(() => true);
+    const liveVideos = resultData.liveVideos || [];
+    const firstLive = liveVideos[0] || '';
     this.setData({
       resultData,
       currentPicIndex: 0,
+      livePlayMode: Boolean(firstLive),
+      currentLiveVideoUrl: firstLive,
       quickTools,
       selectedPicFlags,
       selectedPicCount: pics.length,
+      hotComments: [],
+      commentsError: '',
+      activeTab: 'video',
       quotaSummary: adQuota.getQuotaSummary()
     });
     this.prepareResultState(resultData);
@@ -454,7 +477,12 @@ Page({
   selectPicThumb(e) {
     const idx = Number(e.currentTarget.dataset.index);
     if (!Number.isNaN(idx)) {
-      this.setData({ currentPicIndex: idx });
+      const liveUrl = (this.data.resultData?.liveVideos || [])[idx] || '';
+      this.setData({
+        currentPicIndex: idx,
+        currentLiveVideoUrl: liveUrl,
+        livePlayMode: Boolean(liveUrl)
+      });
     }
   },
 
@@ -492,14 +520,20 @@ Page({
   },
 
   goExtractBgm() {
-    const resultData = this.data.resultData;
-    const sourceUrl = resultData?.videourl || this.data.resultMeta?.sourceUrl || '';
-    if (!sourceUrl) {
+    const resultData = this.data.resultData || {};
+    const sourceUrl = resultData.videourl || this.data.resultMeta?.sourceUrl || '';
+    if (!sourceUrl && !resultData.downurl) {
       wx.showToast({ title: '缺少来源链接', icon: 'none' });
       return;
     }
-    wx.navigateTo({
-      url: `/pages/tools/video-tool?tool=extract_audio&url=${encodeURIComponent(sourceUrl)}`
+    const musicInfo = resultData.musicInfo || {};
+    this.setData({
+      showBgmDrawer: true,
+      bgmMode: 'full',
+      bgmTitle: musicInfo.title ? `原声：${musicInfo.title}` : '原声 BGM 截取直发',
+      bgmUrl: musicInfo.url || '',
+      bgmRunning: false,
+      bgmPlaying: false
     });
   },
 
@@ -787,40 +821,30 @@ Page({
     });
   },
 
-  // 复制文案：搬运常用三种形态——完整原文 / 只要话题标签 / 去掉标签的干净文案
+  // 复制文案：打开结构化文案 × 话题标签拆解抽屉（支持标题/纯净正文/独立标签分块复制）
   openDocExtract() {
     const resultData = this.data.resultData || {};
     const content = resultData.content || {};
-    const desc = content.desc || resultData.title || '';
+    const rawDesc = content.desc || resultData.title || '';
+    const noteTitle = resultData.noteTitle && resultData.noteTitle !== rawDesc ? resultData.noteTitle : '';
     const hashtags = content.hashtags || [];
+    const cleanBody = rawDesc
+      .replace(/#[^#\s]+(\[话题\])?#?/g, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim() || rawDesc;
 
-    if (!desc) {
+    if (!rawDesc && !noteTitle) {
       wx.showToast({ title: '没有可复制的文案', icon: 'none' });
       return;
     }
 
-    if (!hashtags.length) {
-      wx.setClipboardData({
-        data: desc,
-        success: () => wx.showToast({ title: '文案已复制', icon: 'success' })
-      });
-      return;
-    }
-
-    wx.showActionSheet({
-      itemList: ['复制完整文案', '复制话题标签', '复制文案（去掉标签）'],
-      success: (res) => {
-        let data = desc;
-        if (res.tapIndex === 1) {
-          data = hashtags.map((tag) => `#${tag}`).join(' ');
-        } else if (res.tapIndex === 2) {
-          // 小红书「#话题[话题]#」写法要连尾部 # 一起去掉，否则留孤立井号
-          data = desc.replace(/#[^#\s]+(\[话题\])?#?/g, '').replace(/\s{2,}/g, ' ').trim();
-        }
-        wx.setClipboardData({
-          data,
-          success: () => wx.showToast({ title: '已复制', icon: 'success' })
-        });
+    this.setData({
+      showCopyDrawer: true,
+      copyStruct: {
+        title: noteTitle,
+        cleanBody,
+        fullText: noteTitle ? `${noteTitle}\n${rawDesc}` : rawDesc,
+        hashtags
       }
     });
   },
@@ -873,8 +897,12 @@ Page({
   },
 
   onGalleryChange(e) {
+    const idx = Number(e.detail.current || 0);
+    const liveUrl = (this.data.resultData?.liveVideos || [])[idx] || '';
     this.setData({
-      currentPicIndex: Number(e.detail.current || 0)
+      currentPicIndex: idx,
+      currentLiveVideoUrl: liveUrl,
+      livePlayMode: Boolean(liveUrl)
     });
   },
 
@@ -1402,6 +1430,11 @@ Page({
       if (!this.data.transcriptSegments.length && !this.data.transcriptLoading) {
         this.loadTranscript();
       }
+    } else if (tab === 'comments') {
+      trackPageView('result_tab_comments');
+      if (!this.data.hotComments.length && !this.data.commentsLoading) {
+        this.loadComments();
+      }
     } else if (tab === 'storyboard') {
       trackPageView('result_tab_storyboard');
       if (!this.data.storyboardUrl && !this.data.storyboardLoading) {
@@ -1577,6 +1610,271 @@ Page({
             success: () => wx.showToast({ title: '已保存分镜图', icon: 'success' })
           });
         }
+      }
+    });
+  },
+
+  noop() {},
+
+  // ===== v1.9.0 小红书 Live 实况图 =====
+  toggleLivePlayMode() {
+    const next = !this.data.livePlayMode;
+    this.setData({ livePlayMode: next });
+    if (next) track('tool_use', { tool: 'xhs_live_play', ok: true });
+  },
+
+  saveCurrentLiveVideo() {
+    const raw = this.data.currentLiveVideoUrl;
+    if (!raw) return;
+    track('tool_use', { tool: 'xhs_live_save', ok: true });
+    const target = api.downloadVideo ? `${api.downloadVideo}?url=${encodeURIComponent(raw)}` : raw;
+    this.startVideoDownload(target);
+  },
+
+  convertCurrentLiveToGif() {
+    const raw = this.data.currentLiveVideoUrl;
+    if (!raw || this.data.liveGifRunning) return;
+    this.setData({ liveGifRunning: true });
+    wx.request({
+      url: api.toolsProcessApi,
+      method: 'POST',
+      timeout: 120000,
+      header: Object.assign({ 'Content-Type': 'application/json' }, auth.getAuthHeader()),
+      data: {
+        url: raw,
+        direct: true,
+        tool: 'gif',
+        params: { preset: 'wechat_emoji', start: 0, duration: 5 }
+      },
+      success: (res) => {
+        this.setData({ liveGifRunning: false });
+        if (res.statusCode >= 400 || !res.data || res.data.code !== 200) {
+          wx.showToast({ title: (res.data && res.data.detail) || '转表情包失败', icon: 'none' });
+          return;
+        }
+        const gifUrl = `${api.toolsFileBase}${res.data.data.url}`;
+        track('tool_use', { tool: 'xhs_live_gif', ok: true });
+        wx.downloadFile({
+          url: gifUrl,
+          success: (dRes) => {
+            if (dRes.statusCode === 200) {
+              wx.saveImageToPhotosAlbum({
+                filePath: dRes.tempFilePath,
+                success: () => wx.showToast({ title: '已存表情 GIF 到相册', icon: 'success' })
+              });
+            }
+          }
+        });
+      },
+      fail: (err) => {
+        this.setData({ liveGifRunning: false });
+        trackFail('tool_fail', 'xhs_live_gif', err);
+        wx.showToast({ title: '转换超时，请重试', icon: 'none' });
+      }
+    });
+  },
+
+  // ===== v1.9.0 抖音置顶与课代表神评线索 =====
+  loadComments() {
+    const targetUrl = this.data.resultData?.videourl || this.data.resultMeta?.sourceUrl;
+    if (!targetUrl) return;
+    this.setData({ commentsLoading: true, commentsError: '' });
+    wx.request({
+      url: `${api.videoCommentsApi}?url=${encodeURIComponent(targetUrl)}&count=15`,
+      method: 'GET',
+      timeout: 25000,
+      success: (res) => {
+        if (res.statusCode >= 400 || !res.data || res.data.code !== 200) {
+          this.setData({
+            commentsLoading: false,
+            commentsError: '该视频暂无公开热评或暂被平台限流'
+          });
+          return;
+        }
+        const list = ((res.data.data && res.data.data.comments) || []).map((c) => ({
+          ...c,
+          diggText: c.digg_count >= 10000 ? `${(c.digg_count / 10000).toFixed(1)}w` : String(c.digg_count || 0)
+        }));
+        track('tool_use', { tool: 'result_comments', ok: true });
+        this.setData({ commentsLoading: false, hotComments: list });
+      },
+      fail: (err) => {
+        trackFail('tool_fail', 'result_comments', err);
+        this.setData({ commentsLoading: false, commentsError: '网络超时，请重试' });
+      }
+    });
+  },
+
+  copyHotComment(e) {
+    const text = e.currentTarget.dataset.text || '';
+    if (!text) return;
+    wx.setClipboardData({
+      data: text,
+      success: () => {
+        track('tool_use', { tool: 'copy_hot_comment', ok: true });
+        wx.showToast({ title: '已复制线索', icon: 'success' });
+      }
+    });
+  },
+
+  appendCommentToNote(e) {
+    const text = e.currentTarget.dataset.text || '';
+    const itemKey = (this.data.resultData?.videourl || this.data.resultMeta?.sourceUrl || '').trim();
+    if (!text || !itemKey) return;
+    try {
+      const prev = inspiration.getItemMeta(itemKey) || {};
+      const mergedNote = prev.note ? `${prev.note}\n【热评线索】${text}` : `【热评线索】${text}`;
+      inspiration.setItemMeta(itemKey, { note: mergedNote });
+      wx.showToast({ title: '已存入素材库笔记', icon: 'success' });
+    } catch (err) {
+      wx.setClipboardData({ data: text });
+    }
+  },
+
+  // ===== v1.9.0 结构化文案抽屉 =====
+  closeCopyDrawer() {
+    this.setData({ showCopyDrawer: false });
+  },
+
+  copyCopyPart(e) {
+    const part = e.currentTarget.dataset.part;
+    const s = this.data.copyStruct || {};
+    let text = s.fullText || '';
+    if (part === 'title') text = s.title || '';
+    else if (part === 'clean') text = s.cleanBody || '';
+    else if (part === 'tags') text = (s.hashtags || []).map((t) => `#${t}`).join(' ');
+    if (!text) return;
+    wx.setClipboardData({
+      data: text,
+      success: () => {
+        track('tool_use', { tool: `copy_drawer_${part}`, ok: true });
+        wx.showToast({ title: '已复制', icon: 'success' });
+      }
+    });
+  },
+
+  sendCopyToBannedWords() {
+    const text = (this.data.copyStruct?.cleanBody || '').slice(0, 600);
+    this.setData({ showCopyDrawer: false });
+    wx.navigateTo({
+      url: `/pages/creator/banned-words/banned-words?text=${encodeURIComponent(text)}`
+    });
+  },
+
+  sendCopyToTeleprompter() {
+    const text = (this.data.copyStruct?.cleanBody || '').slice(0, 1200);
+    this.setData({ showCopyDrawer: false });
+    wx.navigateTo({
+      url: `/pages/fun/teleprompter/teleprompter?text=${encodeURIComponent(text)}`
+    });
+  },
+
+  // ===== v1.9.0 原地 BGM 抽屉 =====
+  closeBgmDrawer() {
+    if (this._bgmAudio) {
+      try { this._bgmAudio.stop(); } catch (e) { /* ignore */ }
+    }
+    this.setData({ showBgmDrawer: false, bgmPlaying: false });
+  },
+
+  setBgmMode(e) {
+    const mode = e.currentTarget.dataset.mode || 'full';
+    const nativeUrl = mode === 'full' ? (this.data.resultData?.musicInfo?.url || '') : '';
+    this.setData({ bgmMode: mode, bgmUrl: nativeUrl, bgmPlaying: false });
+    if (this._bgmAudio) {
+      try { this._bgmAudio.stop(); } catch (err) { /* ignore */ }
+    }
+  },
+
+  toggleBgmPreview() {
+    const url = this.data.bgmUrl;
+    if (!url) return;
+    if (!this._bgmAudio) {
+      this._bgmAudio = wx.createInnerAudioContext();
+      this._bgmAudio.onEnded(() => this.setData({ bgmPlaying: false }));
+      this._bgmAudio.onError(() => {
+        this.setData({ bgmPlaying: false });
+        wx.showToast({ title: '音频试听失败', icon: 'none' });
+      });
+    }
+    if (this.data.bgmPlaying) {
+      this._bgmAudio.pause();
+      this.setData({ bgmPlaying: false });
+    } else {
+      this._bgmAudio.src = url;
+      this._bgmAudio.play();
+      this.setData({ bgmPlaying: true });
+    }
+  },
+
+  copyBgmLink() {
+    if (!this.data.bgmUrl) return;
+    wx.setClipboardData({
+      data: this.data.bgmUrl,
+      success: () => wx.showToast({ title: '已复制音频链接', icon: 'none' })
+    });
+  },
+
+  _shareAudioUrlToWechat(audioUrl) {
+    wx.showLoading({ title: '准备发送到微信...' });
+    const dlUrl = audioUrl.startsWith(api.toolsFileBase)
+      ? audioUrl
+      : `${api.downloadVideo}?url=${encodeURIComponent(audioUrl)}`;
+    wx.downloadFile({
+      url: dlUrl,
+      success: (res) => {
+        wx.hideLoading();
+        if (res.statusCode !== 200) {
+          wx.showToast({ title: '音频拉取失败', icon: 'none' });
+          return;
+        }
+        track('tool_use', { tool: 'bgm_drawer_share', ok: true });
+        wx.shareFileMessage({
+          filePath: res.tempFilePath,
+          fileName: `原声BGM_${Date.now()}.mp3`,
+          fail: () => wx.showToast({ title: '已取消发送', icon: 'none' })
+        });
+      },
+      fail: () => {
+        wx.hideLoading();
+        wx.showToast({ title: '下载失败，请重试', icon: 'none' });
+      }
+    });
+  },
+
+  exportAndShareBgm() {
+    if (this.data.bgmRunning) return;
+    if (this.data.bgmUrl) {
+      this._shareAudioUrlToWechat(this.data.bgmUrl);
+      return;
+    }
+    const targetUrl = getPreferredVideoDownloadUrl(this.data.resultData) || this.data.resultData?.videourl;
+    if (!targetUrl) return;
+    const mode = this.data.bgmMode;
+    const params = mode === '30s'
+      ? { start: 0, end: 30, fade: true }
+      : (mode === '15s' ? { start: 0, end: 15, fade: true } : {});
+    this.setData({ bgmRunning: true });
+    wx.request({
+      url: api.toolsProcessApi,
+      method: 'POST',
+      timeout: 120000,
+      header: Object.assign({ 'Content-Type': 'application/json' }, auth.getAuthHeader()),
+      data: { url: targetUrl, tool: 'extract_audio', params },
+      success: (res) => {
+        this.setData({ bgmRunning: false });
+        if (res.statusCode >= 400 || !res.data || res.data.code !== 200) {
+          wx.showToast({ title: (res.data && res.data.detail) || '音频提取失败', icon: 'none' });
+          return;
+        }
+        const fileUrl = `${api.toolsFileBase}${res.data.data.url}`;
+        this.setData({ bgmUrl: fileUrl });
+        this._shareAudioUrlToWechat(fileUrl);
+      },
+      fail: (err) => {
+        this.setData({ bgmRunning: false });
+        trackFail('tool_fail', 'bgm_drawer', err);
+        wx.showToast({ title: '提取超时，请重试', icon: 'none' });
       }
     });
   }

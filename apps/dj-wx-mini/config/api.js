@@ -53,6 +53,7 @@ module.exports = {
   parseSlaveAddr: current.parseSlaveAddr,
   parseSlaveAddr2: current.parseSlaveAddr2,
   userPostsApi: `${current.toolsFileBase}/api/hybrid/user_posts`,
+  videoCommentsApi: `${current.toolsFileBase}/api/hybrid/video_comments`,
   // crawler-api 下载
   downloadApi: current.downloadApi,
   // crawler-api 代理接口

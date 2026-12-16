@@ -33,3 +33,16 @@
 .go-detail { color: var(--mp-brand); font-weight: 600; }
 .batch-dock { padding: 16rpx 24rpx; }
 .dock-btn { width: 100%; }
+
+.watch-card { padding: 22rpx 24rpx; margin-bottom: 20rpx; }
+.watch-cnt { font-size: 22rpx; color: var(--mp-text-3); }
+.watch-scroll { width: 100%; }
+.watch-row { display: flex; gap: 16rpx; padding: 4rpx 0; }
+.watch-chip { flex-shrink: 0; width: 144rpx; padding: 16rpx 10rpx; border-radius: 18rpx; display: flex; flex-direction: column; align-items: center; gap: 10rpx; border: 2rpx solid transparent; }
+.watch-chip.active { border-color: var(--mp-brand); background: var(--mp-brand-soft); }
+.watch-avatar { width: 68rpx; height: 68rpx; border-radius: 50%; background: var(--mp-card); }
+.watch-avatar-txt { display: flex; align-items: center; justify-content: center; background: var(--mp-brand); color: #FFFFFF; font-size: 28rpx; font-weight: 700; }
+.watch-name { font-size: 21rpx; font-weight: 600; color: var(--mp-text); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.watch-btn { margin-left: auto; flex-shrink: 0; padding: 10rpx 20rpx; border-radius: 999rpx; font-size: 22rpx; font-weight: 600; background: var(--mp-brand-soft); color: var(--mp-brand); }
+.watch-btn.watched { background: var(--s-ok-bg); color: var(--s-ok-fg); }
+.new-tag { flex-shrink: 0; font-size: 20rpx; font-weight: 700; padding: 2rpx 10rpx; border-radius: 8rpx; background: var(--mp-brand-soft); color: var(--mp-brand); }
