@@ -143,11 +143,18 @@ Page({
   watchAd(cb) {
     wx.showLoading({ title: '加载广告中...' });
     const ad = wx.createRewardedVideoAd({ adUnitId: api.adUnitId });
-    ad.onError((err) => {
+    if (ad.offError) ad.offError();
+    if (ad.offClose) ad.offClose();
+    let reported = false;
+    const onAdErr = (err) => {
       wx.hideLoading();
-      trackFail('ad_watch', 'storyboard', err);
-      wx.showToast({ title: '广告加载失败，请重试', icon: 'none' });
-    });
+      if (!reported) {
+        reported = true;
+        trackFail('ad_watch', 'storyboard', err);
+      }
+      wx.showToast({ title: '暂无可用广告，请稍后重试', icon: 'none' });
+    };
+    ad.onError(onAdErr);
     ad.onClose((st) => {
       if (st && st.isEnded) {
         track('ad_watch', { tool: 'storyboard', ok: true });
@@ -158,11 +165,7 @@ Page({
     });
     ad.show()
       .then(() => wx.hideLoading())
-      .catch(() => ad.load().then(() => { wx.hideLoading(); return ad.show(); }).catch((err) => {
-        wx.hideLoading();
-        trackFail('ad_watch', 'storyboard', err);
-        wx.showToast({ title: '广告拉取失败，请稍后重试', icon: 'none' });
-      }));
+      .catch(() => ad.load().then(() => { wx.hideLoading(); return ad.show(); }).catch(onAdErr));
   },
 
   executeRequest() {

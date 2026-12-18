@@ -106,9 +106,11 @@ Page({
 
   startPipeline() {
     if (this.data.running) return;
-    const url = (this.data.sourceUrl || '').trim();
+    const rawInput = (this.data.sourceUrl || '').trim();
+    const matched = rawInput.match(/https?:\/\/[^\s"'<>，。；;!！]+/i);
+    const url = matched ? matched[0] : '';
     if (!url) {
-      wx.showToast({ title: '请先粘贴视频链接', icon: 'none' });
+      wx.showToast({ title: '请粘贴包含有效视频链接的内容', icon: 'none' });
       return;
     }
     const chosen = this.data.steps.filter((s) => s.checked);
@@ -149,12 +151,16 @@ Page({
   watchAd(callback) {
     if (!wx.createRewardedVideoAd) { callback(); return; }
     const ad = wx.createRewardedVideoAd({ adUnitId: api.adUnitId });
-    ad.onError(() => wx.showToast({ title: '广告加载失败，请重试', icon: 'none' }));
+    if (ad.offError) ad.offError();
+    if (ad.offClose) ad.offClose();
+    ad.onError(() => wx.showToast({ title: '暂无可用广告，请稍后重试', icon: 'none' }));
     ad.onClose((st) => {
       if (st && st.isEnded) callback();
       else wx.showToast({ title: '看完广告即可解锁', icon: 'none' });
     });
-    ad.show().catch(() => ad.load().then(() => ad.show()));
+    ad.show().catch(() => ad.load().then(() => ad.show()).catch(() => {
+      wx.showToast({ title: '暂无可用广告，请稍后重试', icon: 'none' });
+    }));
   },
 
   runPipelineRequest(url, steps) {

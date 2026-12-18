@@ -129,7 +129,10 @@ def _cleanup_outputs() -> int:
 
 
 async def _resolve_direct_url(url: str, direct: bool = False):
-    """分享链接 → 媒体直链。CDN 直链直接放行；图集取第一张图。"""
+    """分享链接 → 媒体直链。自动从分享口令中抠出 URL；CDN 直链直接放行；图集取第一张图。"""
+    m = re.search(r'https?://[^\s"\'<>，。；;!！]+', str(url or '').strip(), re.IGNORECASE)
+    if m:
+        url = m.group(0)
     # 若前端传入了自建代理 URL，解包出真实 CDN 直链
     try:
         from urllib.parse import urlparse, parse_qs
