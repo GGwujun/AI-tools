@@ -1,6 +1,7 @@
 // 倒数日：考试、放假、节日倒计时，常用节日一键添加
 const storage = require('../../../utils/safe-storage');
 const { requestSubscribe } = require('../../../utils/growth');
+const { trackPageView } = require('../../../utils/track');
 
 const KEY = 'funCountdowns';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -75,6 +76,7 @@ Page({
   },
 
   onShow() {
+    trackPageView('fun_countdown');
     this.refresh();
   },
 

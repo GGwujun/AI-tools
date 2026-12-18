@@ -2,6 +2,7 @@ const { getParseTasks, getParseTaskResult } = require('../../utils/task-store');
 const { inferPlatformLabelFromUrl } = require('../../utils/parse-link');
 const storage = require('../../utils/safe-storage');
 const inspiration = require('../../utils/inspiration-store');
+const { track, trackPageView } = require('../../utils/track');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -59,7 +60,10 @@ Page({
     manageMode: false,
     selectedKeys: [],
     selectedCount: 0,
-    allSelected: false
+    allSelected: false,
+    showCompareDrawer: false,
+    compareItems: [],
+    coTags: []
   },
 
   onLoad() {
@@ -415,5 +419,104 @@ Page({
 
   goHome() {
     wx.switchTab({ url: '/pages/home/home' });
+  },
+
+  noop() {},
+
+  openCompareDrawer() {
+    const picked = this.data.allItems.filter((i) => this.data.selectedKeys.includes(i.itemKey)).slice(0, 4);
+    if (picked.length < 2) {
+      wx.showToast({ title: '请至少勾选 2 条素材进行横评', icon: 'none' });
+      return;
+    }
+    const tagFreq = {};
+    let maxDigg = -1;
+    let winIdx = 0;
+
+    const compareItems = picked.map((item, idx) => {
+      const stats = item.raw?.content?.stats || {};
+      const digg = Number(stats.digg) || 0;
+      const comment = Number(stats.comment) || 0;
+      const collect = Number(stats.collect) || 0;
+      if (digg > maxDigg) {
+        maxDigg = digg;
+        winIdx = idx;
+      }
+      const rawTags = (item.raw?.content?.hashtags || []).slice();
+      if (!rawTags.length) {
+        String(item.title || '').replace(/#([^#\s]+)/g, (_, t) => {
+          rawTags.push(t.replace(/\[话题\]/g, '').trim());
+          return _;
+        });
+      }
+      rawTags.filter(Boolean).forEach((t) => {
+        tagFreq[t] = (tagFreq[t] || 0) + 1;
+      });
+      const cleanTitle = String(item.title || '').replace(/#[^#\s]+(\[话题\])?#?/g, '').trim() || item.title;
+      return {
+        itemKey: item.itemKey,
+        platformText: item.platformText,
+        hook: cleanTitle.slice(0, 42),
+        diggText: digg > 0 ? (digg >= 10000 ? `${(digg / 10000).toFixed(1)}w` : String(digg)) : '—',
+        collectRate: digg > 0 && collect > 0 ? `${((collect / digg) * 100).toFixed(1)}%` : '—',
+        ratioText: digg > 0 && comment > 0 ? `${(digg / comment).toFixed(1)} : 1` : '—',
+        note: item.note || '',
+        isWinner: false
+      };
+    });
+    if (maxDigg > 0 && compareItems[winIdx]) {
+      compareItems[winIdx].isWinner = true;
+    }
+    const coTags = Object.keys(tagFreq)
+      .map((tag) => ({ tag, count: tagFreq[tag] }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 12);
+
+    trackPageView('library_compare');
+    track('tool_use', { tool: 'library_compare_run', ok: true });
+    this.setData({ showCompareDrawer: true, compareItems, coTags });
+  },
+
+  closeCompareDrawer() {
+    this.setData({ showCompareDrawer: false });
+  },
+
+  copySingleTag(e) {
+    const tag = e.currentTarget.dataset.tag;
+    if (!tag) return;
+    wx.setClipboardData({
+      data: `#${tag} `,
+      success: () => wx.showToast({ title: '已复制标签', icon: 'success' })
+    });
+  },
+
+  copyCoTags() {
+    const text = (this.data.coTags || []).map((t) => `#${t.tag}`).join(' ');
+    if (!text) return;
+    wx.setClipboardData({
+      data: text,
+      success: () => wx.showToast({ title: '已复制全部共现标签', icon: 'success' })
+    });
+  },
+
+  exportSelectedBrief() {
+    const picked = this.data.allItems.filter((i) => this.data.selectedKeys.includes(i.itemKey));
+    if (!picked.length) {
+      wx.showToast({ title: '请先勾选要导出的素材', icon: 'none' });
+      return;
+    }
+    const lines = [`【爆款对标拍摄清单 · 共 ${picked.length} 条】`];
+    picked.forEach((item, idx) => {
+      lines.push(`\n${idx + 1}. [${item.platformText}] ${item.title}`);
+      if (item.note) lines.push(`   拆解笔记：${item.note}`);
+      lines.push(`   参考链接：${item.sourceUrl || item.url}`);
+    });
+    wx.setClipboardData({
+      data: lines.join('\n'),
+      success: () => {
+        track('tool_use', { tool: 'library_export_brief', ok: true });
+        wx.showToast({ title: '拍摄清单已复制，可直接发微信群', icon: 'none', duration: 2400 });
+      }
+    });
   }
 });

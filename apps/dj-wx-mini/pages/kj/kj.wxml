@@ -140,8 +140,47 @@
       <view class="check-circle {{allSelected ? 'checked' : ''}}">
         <text wx:if="{{allSelected}}">✓</text>
       </view>
-      <text class="manage-all-text">全选（已选 {{selectedCount}}）</text>
+      <text class="manage-all-text">全选 ({{selectedCount}})</text>
     </view>
-    <view class="manage-del-btn" hover-class="press" bindtap="deleteSelected">删除所选</view>
+    <view class="manage-ops">
+      <view class="manage-act-btn brand" hover-class="press" bindtap="openCompareDrawer">横评</view>
+      <view class="manage-act-btn" hover-class="press" bindtap="exportSelectedBrief">导出清单</view>
+      <view class="manage-del-btn" hover-class="press" bindtap="deleteSelected">删除</view>
+    </view>
+  </view>
+
+  <!-- 爆款横评对比抽屉 -->
+  <view wx:if="{{showCompareDrawer}}" class="cmp-mask" bindtap="closeCompareDrawer">
+    <view class="cmp-sheet" catchtap="noop">
+      <view class="cmp-head">
+        <text class="cmp-title">已选 {{compareItems.length}} 条素材爆款横评</text>
+        <text class="cmp-close" bindtap="closeCompareDrawer">关闭</text>
+      </view>
+
+      <scroll-view scroll-x class="cmp-scroll" enhanced show-scrollbar="{{false}}">
+        <view class="cmp-row">
+          <view wx:for="{{compareItems}}" wx:key="itemKey" class="mp-well cmp-col {{item.isWinner ? 'win' : ''}}">
+            <text class="cmp-badge">{{item.isWinner ? '互动领先' : item.platformText}}</text>
+            <text class="cmp-hook">{{item.hook}}</text>
+            <view class="cmp-stat tnum"><text>点赞</text><text class="cmp-val">{{item.diggText}}</text></view>
+            <view class="cmp-stat tnum"><text>收藏率</text><text class="cmp-val">{{item.collectRate}}</text></view>
+            <view class="cmp-stat tnum"><text>赞评比</text><text class="cmp-val">{{item.ratioText}}</text></view>
+            <text wx:if="{{item.note}}" class="cmp-note">笔记：{{item.note}}</text>
+          </view>
+        </view>
+      </scroll-view>
+
+      <view wx:if="{{coTags.length}}" class="cmp-tags-sec">
+        <view class="cmp-tags-hd">
+          <text class="cmp-tags-lbl">爆款共现高频话题</text>
+          <text class="cmp-copy-all" bindtap="copyCoTags">复制全部</text>
+        </view>
+        <view class="cmp-tags-wrap">
+          <text wx:for="{{coTags}}" wx:key="tag" class="cmp-tag {{item.count > 1 ? 'hot' : ''}}" bindtap="copySingleTag" data-tag="{{item.tag}}">#{{item.tag}}{{item.count > 1 ? ' (' + item.count + ')' : ''}}</text>
+        </view>
+      </view>
+
+      <button class="mp-btn-primary cmp-export-btn" bindtap="exportSelectedBrief">复制为团队拍摄脚本清单</button>
+    </view>
   </view>
 </view>

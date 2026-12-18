@@ -724,6 +724,7 @@ Page({
     wx.setClipboardData({
       data: this.data.resultData.downurl,
       success: () => {
+        track('tool_use', { tool: 'result_copy_link', platform: this.data.resultMeta?.platform || '', ok: true });
         wx.showToast({
           title: '链接已复制',
           icon: 'success'
@@ -1323,7 +1324,7 @@ Page({
         this.setData({ isFavorite: false });
         wx.showToast({ title: '已取消收藏', icon: 'none' });
       } else {
-        // 添加收藏
+        // 添加收藏（同步保留互动数据与话题标签，供素材库爆款横评使用）
         favorites.unshift({
           id: Date.now().toString(),
           title: resultData.title || '未命名',
@@ -1332,10 +1333,12 @@ Page({
           url: url,
           downurl: resultData.downurl || '',
           pics: resultData.pics || [],
+          content: resultData.content || null,
           meta: buildResultMeta(resultData),
           createdAt: new Date().toISOString()
         });
         this.setData({ isFavorite: true });
+        track('tool_use', { tool: 'result_favorite', platform: this.data.resultMeta?.platform || '', ok: true });
         wx.showToast({ title: '已收藏', icon: 'success' });
       }
 
@@ -1367,6 +1370,7 @@ Page({
 
   // 分享给好友/群：卡片带封面和文案，好友点开直接重新解析这条视频
   onShareAppMessage() {
+    track('share_invite', { tool: 'result_video', platform: this.data.resultMeta?.platform || '', ok: true });
     const resultData = this.data.resultData;
     const sourceUrl = this.data.resultMeta?.sourceUrl || this.data.pendingInput || '';
 

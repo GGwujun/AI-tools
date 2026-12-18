@@ -605,3 +605,165 @@ async def send_subscribe_batch(body: SubscribeSendRequest, request: Request):
                 failed += 1
 
     return {'code': 200, 'data': {'sent': sent, 'failed': failed, 'targets': len(targets)}}
+
+
+# ---------------------------------------------------------------------------
+# 全自动定时订阅唤醒引擎（08:00 早报 / 18:00 油价前夜 / 09:00 节日，幂等防重发）
+# ---------------------------------------------------------------------------
+
+PUSH_LOG_FILE = os.path.join('download', 'wx_push_log.json')
+SCENE_TO_TEMPLATE = {v: k for k, v in ALLOWED_SUBSCRIBE_TEMPLATES.items()}
+FIXED_FESTIVALS = {
+    '01-01': '元旦快乐',
+    '02-14': '情人节快乐',
+    '05-01': '五一劳动节快乐',
+    '10-01': '国庆节快乐',
+    '12-25': '圣诞节快乐',
+}
+
+
+def _load_push_log() -> dict:
+    if not os.path.isfile(PUSH_LOG_FILE):
+        return {'sent_keys': [], 'history': []}
+    try:
+        with open(PUSH_LOG_FILE, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+            return data if isinstance(data, dict) else {'sent_keys': [], 'history': []}
+    except Exception:
+        return {'sent_keys': [], 'history': []}
+
+
+def _save_push_log(data: dict) -> None:
+    os.makedirs(os.path.dirname(PUSH_LOG_FILE), exist_ok=True)
+    data['sent_keys'] = (data.get('sent_keys') or [])[-120:]
+    data['history'] = (data.get('history') or [])[-40:]
+    tmp = PUSH_LOG_FILE + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(data, f, ensure_ascii=False)
+    os.replace(tmp, PUSH_LOG_FILE)
+
+
+async def _dispatch_subscribe_internal(template_id: str, page: str, data: dict) -> dict:
+    with _sub_lock:
+        store = _load_subscribes()
+        bucket = store.get(template_id) or {}
+        targets = [oid for oid, cnt in bucket.items() if int(cnt) > 0]
+    if not targets:
+        return {'sent': 0, 'failed': 0, 'targets': 0}
+
+    access_token = await _get_access_token()
+    sent, failed = 0, 0
+    async with httpx.AsyncClient(timeout=15) as client:
+        for oid in targets:
+            try:
+                resp = await client.post(
+                    SUBSCRIBE_SEND_URL,
+                    params={'access_token': access_token},
+                    json={
+                        'touser': oid,
+                        'template_id': template_id,
+                        'page': page,
+                        'data': data,
+                        'miniprogram_state': 'formal',
+                    },
+                )
+                res_json = resp.json()
+                if res_json.get('errcode') == 0:
+                    sent += 1
+                    with _sub_lock:
+                        store = _load_subscribes()
+                        cur = int((store.get(template_id) or {}).get(oid, 0))
+                        if cur > 1:
+                            store[template_id][oid] = cur - 1
+                        elif template_id in store:
+                            store[template_id].pop(oid, None)
+                        _save_subscribes(store)
+                else:
+                    failed += 1
+                    if res_json.get('errcode') == 43101:
+                        with _sub_lock:
+                            store = _load_subscribes()
+                            if template_id in store:
+                                store[template_id].pop(oid, None)
+                                _save_subscribes(store)
+            except Exception:
+                failed += 1
+    return {'sent': sent, 'failed': failed, 'targets': len(targets)}
+
+
+async def _run_auto_push_tick():
+    from datetime import datetime, timedelta, timezone
+    tz8 = timezone(timedelta(hours=8))
+    now = datetime.now(tz8)
+    today = now.strftime('%Y-%m-%d')
+    md = now.strftime('%m-%d')
+    hh = now.hour
+
+    log_data = _load_push_log()
+    sent_keys = set(log_data.get('sent_keys') or [])
+
+    async def _try_push(scene: str, page: str, payload: dict):
+        key = f'{today}:{scene}'
+        if key in sent_keys:
+            return
+        tpl_id = SCENE_TO_TEMPLATE.get(scene)
+        if not tpl_id:
+            return
+        res = await _dispatch_subscribe_internal(tpl_id, page, payload)
+        if res['targets'] > 0:
+            log_data.setdefault('sent_keys', []).append(key)
+            log_data.setdefault('history', []).append({
+                'ts': now.isoformat(timespec='seconds'),
+                'scene': scene,
+                **res,
+            })
+            _save_push_log(log_data)
+            logger.info('auto_push scene=%s targets=%d sent=%d failed=%d', scene, res['targets'], res['sent'], res['failed'])
+
+    # 1. 每日早报 08:00~08:59
+    if hh == 8:
+        await _try_push('brief', 'pages/daily/brief/brief', {
+            'thing1': {'value': '今日油价金价与精选早报已更新'},
+            'time2': {'value': now.strftime('%Y-%m-%d %H:%M')},
+        })
+
+    # 2. 公历重要节日 09:00~09:59
+    if hh == 9 and md in FIXED_FESTIVALS:
+        await _try_push('festival', 'pages/fun/countdown/countdown', {
+            'thing1': {'value': FIXED_FESTIVALS[md]},
+            'time2': {'value': today},
+        })
+
+    # 3. 油价调价前夜 18:00~18:59
+    if hh == 18:
+        try:
+            async with httpx.AsyncClient(timeout=8) as c:
+                r = await c.get('http://127.0.0.1:8091/api/daily/oil')
+                oil_data = (r.json() or {}).get('data') or {}
+                next_adj = str(oil_data.get('next_adj') or '')
+                tomorrow = (now + timedelta(days=1)).strftime('%Y-%m-%d')
+                if tomorrow in next_adj or today in next_adj:
+                    await _try_push('oil', 'pages/daily/oil/oil', {
+                        'thing1': {'value': '油价调价窗口将启，点此查看最新油价'},
+                        'time2': {'value': next_adj[:20] or tomorrow},
+                    })
+        except Exception:
+            pass
+
+
+async def auto_subscribe_scheduler_loop():
+    """后台轻量化定时调度协程（每 15 分钟检查一次，无外部依赖）。"""
+    await asyncio.sleep(30)
+    while True:
+        try:
+            if _configured():
+                await _run_auto_push_tick()
+        except Exception as e:
+            logger.warning('auto_subscribe_scheduler error: %s', e)
+        await asyncio.sleep(900)
+
+
+@router.get('/subscribe/logs', summary='查看自动订阅推送历史日志')
+async def subscribe_push_logs():
+    data = _load_push_log()
+    return {'code': 200, 'data': (data.get('history') or [])[-20:]}

@@ -168,6 +168,13 @@ app = FastAPI(
 app.include_router(api_router, prefix="/api")
 
 
+@app.on_event("startup")
+async def _start_subscribe_scheduler():
+    import asyncio
+    from app.api.endpoints.wx_sec import auto_subscribe_scheduler_loop
+    asyncio.create_task(auto_subscribe_scheduler_loop())
+
+
 @app.get("/", tags=["Service"], summary="Service information")
 async def service_info():
     return {

@@ -415,3 +415,30 @@
   font-size: 25rpx;
   font-weight: 600;
 }
+
+.manage-ops { display: flex; align-items: center; gap: 12rpx; }
+.manage-act-btn { padding: 14rpx 22rpx; border-radius: 999rpx; font-size: 24rpx; font-weight: 600; background: var(--mp-well); color: var(--mp-text); border: 1rpx solid var(--mp-well-border); }
+.manage-act-btn.brand { background: var(--mp-brand-soft); color: var(--mp-brand); border-color: transparent; }
+
+.cmp-mask { position: fixed; inset: 0; z-index: 99; background: rgba(0,0,0,0.5); display: flex; align-items: flex-end; }
+.cmp-sheet { width: 100%; max-height: 82vh; overflow-y: auto; background: var(--mp-sheet-bg); border-radius: 32rpx 32rpx 0 0; padding: 28rpx 28rpx calc(28rpx + env(safe-area-inset-bottom)); box-sizing: border-box; }
+.cmp-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20rpx; }
+.cmp-title { font-size: 30rpx; font-weight: 700; color: var(--mp-text); }
+.cmp-close { font-size: 25rpx; font-weight: 600; color: var(--mp-brand); }
+.cmp-scroll { width: 100%; }
+.cmp-row { display: flex; gap: 16rpx; padding-bottom: 8rpx; }
+.cmp-col { flex: 0 0 310rpx; padding: 20rpx; border-radius: 20rpx; border: 2rpx solid transparent; display: flex; flex-direction: column; gap: 10rpx; }
+.cmp-col.win { border-color: var(--mp-brand); background: var(--mp-brand-soft); }
+.cmp-badge { align-self: flex-start; font-size: 20rpx; font-weight: 700; padding: 4rpx 12rpx; border-radius: 8rpx; background: var(--s-ok-bg); color: var(--s-ok-fg); }
+.cmp-hook { font-size: 24rpx; font-weight: 700; line-height: 1.45; color: var(--mp-text); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.cmp-stat { display: flex; justify-content: space-between; font-size: 22rpx; color: var(--mp-text-2); }
+.cmp-val { font-weight: 700; color: var(--mp-text); }
+.cmp-note { font-size: 21rpx; color: var(--mp-text-2); line-height: 1.4; border-top: 1rpx dashed var(--mp-card-border); padding-top: 8rpx; }
+.cmp-tags-sec { margin-top: 22rpx; }
+.cmp-tags-hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12rpx; }
+.cmp-tags-lbl { font-size: 24rpx; font-weight: 700; color: var(--mp-text); }
+.cmp-copy-all { font-size: 23rpx; font-weight: 600; color: var(--mp-brand); }
+.cmp-tags-wrap { display: flex; flex-wrap: wrap; gap: 10rpx; }
+.cmp-tag { padding: 8rpx 16rpx; border-radius: 999rpx; font-size: 22rpx; font-weight: 600; background: var(--mp-brand-soft); color: var(--mp-brand); }
+.cmp-tag.hot { background: var(--s-warn-bg); color: var(--s-warn-fg); }
+.cmp-export-btn { margin-top: 24rpx; width: 100%; }

@@ -1,5 +1,38 @@
 <view class="page">
   <scroll-view scroll-y class="scroll with-dock">
+    <!-- 逐帧抓封面（可选视频逐帧微调） -->
+    <view class="mp-card video-pick-card">
+      <view class="vp-head">
+        <text class="vp-title">从视频逐帧精挑高清封面</text>
+        <text class="vp-pick-link" bindtap="chooseVideoForFrame">{{videoSrc ? '换视频' : '选本地视频'}}</text>
+      </view>
+      <block wx:if="{{videoSrc}}">
+        <video
+          id="coverPickVideo"
+          class="vp-video"
+          src="{{videoSrc}}"
+          controls
+          object-fit="contain"
+          bindtimeupdate="onVideoTimeUpdate"
+        ></video>
+        <view class="vp-bar">
+          <text class="vp-time tnum">当前帧：{{timeLabel}}</text>
+          <view class="vp-lock-btn" hover-class="press" bindtap="lockCurrentFrame">
+            {{locking ? '抓帧中...' : '锁定当前 1080P 帧'}}
+          </view>
+        </view>
+        <view class="vp-steps">
+          <view class="mp-well vp-step tnum" bindtap="stepFrame" data-delta="-1">-1.0s</view>
+          <view class="mp-well vp-step tnum" bindtap="stepFrame" data-delta="-0.2">-0.2s</view>
+          <view class="mp-well vp-step tnum" bindtap="stepFrame" data-delta="0.2">+0.2s</view>
+          <view class="mp-well vp-step tnum" bindtap="stepFrame" data-delta="1">+1.0s</view>
+        </view>
+      </block>
+      <view wx:else class="mp-well vp-empty" bindtap="chooseVideoForFrame">
+        点此选择视频，支持 ±0.2s 逐帧微调抓清晰封面（或直接下方选图）
+      </view>
+    </view>
+
     <!-- 平台比例切换 -->
     <view class="mp-card ctrl-card">
       <view class="seg-row">
@@ -27,8 +60,8 @@
         <image wx:if="{{imagePath}}" class="cover-img" src="{{imagePath}}" mode="aspectFill"></image>
         <view wx:else class="empty-stage">
           <text class="empty-plus">+</text>
-          <text class="empty-title">点此上传封面图预览安全区</text>
-          <text class="empty-sub">检查标题字是否会被点赞栏、底部文案遮挡</text>
+          <text class="empty-title">点此上传封面图或上方锁定视频帧</text>
+          <text class="empty-sub">检查主体与标题是否会被点赞栏、底部文案遮挡</text>
         </view>
 
         <!-- 抖音 9:16 遮挡安全区 -->
@@ -53,11 +86,14 @@
         </block>
       </view>
     </view>
+
+    <canvas type="2d" id="coverExportCanvas" class="offscreen-export"></canvas>
   </scroll-view>
 
-  <view class="mp-dock">
-    <button class="mp-btn-primary dock-btn" hover-class="press" bindtap="chooseCover">
-      {{imagePath ? '更换封面图' : '从相册选择封面图'}}
+  <view class="mp-dock cover-dock">
+    <button class="mp-well dock-sec-btn" hover-class="press" bindtap="chooseCover">选图片</button>
+    <button class="mp-btn-primary dock-btn" hover-class="press" loading="{{exporting}}" bindtap="exportCleanCover">
+      {{imagePath ? '导出纯净无蒙层封面' : '请先选图或锁定视频帧'}}
     </button>
   </view>
 </view>
