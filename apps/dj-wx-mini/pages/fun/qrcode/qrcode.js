@@ -1,11 +1,20 @@
-// 二维码生成 - 输入网址/文本，后端出图，预览+保存相册
+// 二维码工具 - 文本/网址生成、WiFi 直连码生成、扫码识别
 const api = require('../../../config/api');
 const auth = require('../../../utils/auth');
-const { track } = require('../../../utils/track');
+const { track, trackPageView } = require('../../../utils/track');
+
+function escWifi(s) {
+  return String(s || '').replace(/([\\;,:"])/g, '\\$1');
+}
 
 Page({
   data: {
+    mode: 'text', // text | wifi | scan
     text: '',
+    wifiSsid: '',
+    wifiPass: '',
+    wifiEnc: 'WPA', // WPA | nopass
+    scanResult: '',
     size: 720,
     qrUrl: '',       // 后端产物 URL（文本已过内容安全检测）
     generating: false,
@@ -14,6 +23,48 @@ Page({
 
   onLoad() {
     this.setData({ history: wx.getStorageSync('funQrHistory') || [] });
+  },
+
+  onShow() {
+    trackPageView('fun_qrcode');
+  },
+
+  setMode(e) {
+    this.setData({ mode: e.currentTarget.dataset.val || 'text' });
+  },
+
+  onWifiInput(e) {
+    const field = e.currentTarget.dataset.field;
+    if (field) this.setData({ [field]: e.detail.value });
+  },
+
+  setWifiEnc(e) {
+    this.setData({ wifiEnc: e.currentTarget.dataset.val || 'WPA' });
+  },
+
+  scanQrCode() {
+    wx.scanCode({
+      onlyFromCamera: false,
+      success: (res) => {
+        const result = (res && res.result) || '';
+        this.setData({ scanResult: result });
+        track('tool_use', { tool: 'qrcode_scan', ok: true });
+      },
+      fail: () => {}
+    });
+  },
+
+  copyScanResult() {
+    if (!this.data.scanResult) return;
+    wx.setClipboardData({
+      data: this.data.scanResult,
+      success: () => wx.showToast({ title: '已复制识别内容', icon: 'success' })
+    });
+  },
+
+  useScanToGen() {
+    if (!this.data.scanResult) return;
+    this.setData({ mode: 'text', text: this.data.scanResult }, () => this.generate());
   },
 
   onInput(e) {
@@ -35,12 +86,25 @@ Page({
   },
 
   generate() {
-    const text = (this.data.text || '').trim();
-    if (!text) {
-      wx.showToast({ title: '先输入网址或文字', icon: 'none' });
-      return;
+    let text = '';
+    if (this.data.mode === 'wifi') {
+      const ssid = (this.data.wifiSsid || '').trim();
+      if (!ssid) {
+        wx.showToast({ title: '请输入 WiFi 名称', icon: 'none' });
+        return;
+      }
+      const enc = this.data.wifiEnc || 'WPA';
+      const pass = enc === 'nopass' ? '' : (this.data.wifiPass || '').trim();
+      text = `WIFI:T:${enc};S:${escWifi(ssid)};P:${escWifi(pass)};;`;
+    } else {
+      text = (this.data.text || '').trim();
+      if (!text) {
+        wx.showToast({ title: '先输入网址或文字', icon: 'none' });
+        return;
+      }
     }
     this.setData({ qrUrl: '', generating: true });
+    track('tool_use', { tool: this.data.mode === 'wifi' ? 'qrcode_wifi' : 'qrcode', ok: true });
 
     // POST 出图：文本先过后端 msgSecCheck 内容安全检测（审核要求），返回产物 URL
     wx.request({

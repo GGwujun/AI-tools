@@ -1,31 +1,79 @@
 <view class="page">
   <scroll-view scroll-y class="content">
 
-    <view class="card">
-      <text class="card-title">二维码内容</text>
-      <textarea
-        class="qr-input"
-        placeholder="输入网址或文字，如 https://example.com"
-        value="{{text}}"
-        bindinput="onInput"
-        maxlength="500"
-        auto-height
-      ></textarea>
-      <view class="row-gap">
-        <text class="mini-btn" bindtap="pasteFromClipboard">粘贴</text>
-      </view>
+    <!-- 3 模式切换 -->
+    <view class="mode-tabs">
+      <view class="mode-tab {{mode === 'text' ? 'active' : ''}}" bindtap="setMode" data-val="text">文本 / 网址</view>
+      <view class="mode-tab {{mode === 'wifi' ? 'active' : ''}}" bindtap="setMode" data-val="wifi">WiFi 直连码</view>
+      <view class="mode-tab {{mode === 'scan' ? 'active' : ''}}" bindtap="setMode" data-val="scan">扫码识别</view>
     </view>
 
-    <view class="card">
-      <text class="card-title">尺寸</text>
-      <view class="opt-row">
-        <view class="opt-chip {{size === 480 ? 'active' : ''}}" bindtap="setSize" data-size="480">480px</view>
-        <view class="opt-chip {{size === 720 ? 'active' : ''}}" bindtap="setSize" data-size="720">720px</view>
-        <view class="opt-chip {{size === 1080 ? 'active' : ''}}" bindtap="setSize" data-size="1080">1080px</view>
+    <!-- 模式 1: 文本/网址 -->
+    <block wx:if="{{mode === 'text'}}">
+      <view class="card">
+        <text class="card-title">二维码内容</text>
+        <textarea
+          class="qr-input"
+          placeholder="输入网址或文字，如 https://example.com"
+          value="{{text}}"
+          bindinput="onInput"
+          maxlength="500"
+          auto-height
+        ></textarea>
+        <view class="row-gap">
+          <text class="mini-btn" bindtap="pasteFromClipboard">粘贴</text>
+        </view>
       </view>
-    </view>
+    </block>
 
-    <button class="gen-btn" bindtap="generate">️ 生成二维码</button>
+    <!-- 模式 2: WiFi 直连码 -->
+    <block wx:elif="{{mode === 'wifi'}}">
+      <view class="card">
+        <text class="card-title">WiFi 信息（客人扫码直接连网）</text>
+        <view class="wifi-row">
+          <text class="wifi-lbl">WiFi 名称</text>
+          <input class="wifi-inp" value="{{wifiSsid}}" data-field="wifiSsid" bindinput="onWifiInput" placeholder="输入路由 SSID 名称" />
+        </view>
+        <view class="wifi-row" wx:if="{{wifiEnc !== 'nopass'}}">
+          <text class="wifi-lbl">WiFi 密码</text>
+          <input class="wifi-inp" value="{{wifiPass}}" data-field="wifiPass" bindinput="onWifiInput" placeholder="输入连接密码" />
+        </view>
+        <view class="opt-row" style="margin-top:16rpx;">
+          <view class="opt-chip {{wifiEnc === 'WPA' ? 'active' : ''}}" bindtap="setWifiEnc" data-val="WPA">WPA / WPA2</view>
+          <view class="opt-chip {{wifiEnc === 'nopass' ? 'active' : ''}}" bindtap="setWifiEnc" data-val="nopass">无密码</view>
+        </view>
+      </view>
+    </block>
+
+    <!-- 模式 3: 扫码识别 -->
+    <block wx:else>
+      <view class="card">
+        <text class="card-title">识别二维码 / 条形码</text>
+        <text class="scan-tip">支持摄像头实时扫描，或从手机相册选择二维码图片识别。</text>
+        <button class="gen-btn" style="margin-top:20rpx;" bindtap="scanQrCode">打开扫码 / 选相册图</button>
+      </view>
+      <view class="card" wx:if="{{scanResult}}">
+        <text class="card-title">识别结果</text>
+        <view class="scan-res-box"><text user-select>{{scanResult}}</text></view>
+        <view class="qr-actions">
+          <text class="action-btn" bindtap="useScanToGen">重新生成码</text>
+          <text class="action-btn primary" bindtap="copyScanResult">复制内容</text>
+        </view>
+      </view>
+    </block>
+
+    <block wx:if="{{mode !== 'scan'}}">
+      <view class="card">
+        <text class="card-title">尺寸</text>
+        <view class="opt-row">
+          <view class="opt-chip {{size === 480 ? 'active' : ''}}" bindtap="setSize" data-size="480">480px</view>
+          <view class="opt-chip {{size === 720 ? 'active' : ''}}" bindtap="setSize" data-size="720">720px</view>
+          <view class="opt-chip {{size === 1080 ? 'active' : ''}}" bindtap="setSize" data-size="1080">1080px</view>
+        </view>
+      </view>
+
+      <button class="gen-btn" bindtap="generate">{{mode === 'wifi' ? '生成 WiFi 直连码' : '生成二维码'}}</button>
+    </block>
 
     <view class="card result-card" wx:if="{{qrUrl}}">
       <view class="qr-wrap {{generating ? 'loading' : ''}}" bindtap="preview">

@@ -50,6 +50,55 @@
       </view>
     </view>
 
+    <!-- 顺手算油费 -->
+    <view class="card fuel-calc-card" wx:if="{{current}}">
+      <view class="fc-head">
+        <text class="card-title" style="margin-bottom:0;">顺手算油费（{{current.prov}}）</text>
+        <view class="fc-tabs">
+          <text class="fc-tab {{calcTab === 'tank' ? 'active' : ''}}" bindtap="setCalcTab" data-val="tank">加满一箱</text>
+          <text class="fc-tab {{calcTab === 'trip' ? 'active' : ''}}" bindtap="setCalcTab" data-val="trip">行程油费</text>
+        </view>
+      </view>
+
+      <view class="fc-fuel-row">
+        <text class="fc-pill {{fuelType === 'p92' ? 'active' : ''}}" bindtap="setFuelType" data-val="p92">92# {{current.p92Text}}</text>
+        <text class="fc-pill {{fuelType === 'p95' ? 'active' : ''}}" bindtap="setFuelType" data-val="p95">95# {{current.p95Text}}</text>
+        <text class="fc-pill {{fuelType === 'p0' ? 'active' : ''}}" bindtap="setFuelType" data-val="p0">0# {{current.p0Text}}</text>
+      </view>
+
+      <block wx:if="{{calcTab === 'tank'}}">
+        <view class="fc-input-row">
+          <text class="fc-lbl">油箱容量</text>
+          <input class="fc-inp tnum" type="digit" value="{{tankLiters}}" data-field="tankLiters" bindinput="onCalcInput" placeholder="升" />
+          <text class="fc-unit">升</text>
+          <view class="fc-presets">
+            <text class="fc-pre {{tankLiters === '40' ? 'active' : ''}}" bindtap="setTankPreset" data-val="40">40L</text>
+            <text class="fc-pre {{tankLiters === '50' ? 'active' : ''}}" bindtap="setTankPreset" data-val="50">50L</text>
+            <text class="fc-pre {{tankLiters === '60' ? 'active' : ''}}" bindtap="setTankPreset" data-val="60">60L</text>
+          </view>
+        </view>
+        <view class="fc-res-box tnum">
+          <text class="fc-res-lbl">加满一箱预计</text>
+          <text class="fc-res-val">¥{{tankCost}}</text>
+        </view>
+      </block>
+
+      <block wx:else>
+        <view class="fc-input-row">
+          <text class="fc-lbl">行驶里程</text>
+          <input class="fc-inp tnum" type="digit" value="{{tripKm}}" data-field="tripKm" bindinput="onCalcInput" placeholder="公里" />
+          <text class="fc-unit">km</text>
+          <text class="fc-lbl" style="margin-left:16rpx;">百公里油耗</text>
+          <input class="fc-inp tnum" type="digit" value="{{tripConsump}}" data-field="tripConsump" bindinput="onCalcInput" placeholder="L" />
+          <text class="fc-unit">L</text>
+        </view>
+        <view class="fc-res-box tnum">
+          <text class="fc-res-lbl">全程油费约（约 {{perKmCost}} 元/公里）</text>
+          <text class="fc-res-val">¥{{tripCost}}</text>
+        </view>
+      </block>
+    </view>
+
     <!-- 全国列表 -->
     <view class="card" wx:if="{{provinces.length}}">
       <text class="card-title">全国油价一览</text>

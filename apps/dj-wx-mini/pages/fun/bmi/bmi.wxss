@@ -166,3 +166,64 @@
 .promo-title { font-size: 27rpx; font-weight: 700; color: var(--mp-text); }
 .promo-desc { font-size: 22rpx; color: var(--mp-text-2); line-height: 1.4; }
 .promo-go { flex-shrink: 0; background: var(--mp-brand); color: #fff; font-size: 23rpx; font-weight: 700; padding: 12rpx 22rpx; border-radius: 999rpx; }
+
+.unit-seg {
+  display: flex;
+  background: var(--mp-well);
+  border: 1rpx solid var(--mp-well-border);
+  border-radius: 14rpx;
+  padding: 4rpx;
+  flex-shrink: 0;
+}
+
+.u-chip {
+  padding: 10rpx 20rpx;
+  font-size: 24rpx;
+  color: var(--mp-text-2);
+  border-radius: 10rpx;
+}
+
+.u-chip.active {
+  background: var(--mp-brand);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.age-lbl {
+  width: auto !important;
+  margin-left: 20rpx;
+}
+
+.age-inp {
+  width: 100rpx;
+  flex: none !important;
+  text-align: center;
+}
+
+.bmr-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12rpx;
+  margin-top: 18rpx;
+}
+
+.bmr-item {
+  background: var(--mp-well);
+  border-radius: 16rpx;
+  padding: 18rpx 10rpx;
+  text-align: center;
+}
+
+.bmr-val {
+  display: block;
+  font-size: 32rpx;
+  font-weight: 700;
+  color: var(--mp-brand);
+}
+
+.bmr-lbl {
+  display: block;
+  margin-top: 6rpx;
+  font-size: 20rpx;
+  color: var(--mp-text-3);
+}

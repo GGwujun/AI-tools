@@ -160,3 +160,62 @@
   color: var(--mp-text-3);
   font-size: 20rpx;
 }
+
+.swap-btn {
+  padding: 8rpx 20rpx;
+  border-radius: 999rpx;
+  background: var(--mp-brand-soft);
+  color: var(--mp-brand);
+  font-size: 22rpx;
+  font-weight: 600;
+}
+
+.cny-pill {
+  padding: 20rpx 24rpx;
+  border-radius: 18rpx;
+  background: var(--mp-well);
+  color: var(--mp-text);
+  font-size: 25rpx;
+  font-weight: 600;
+}
+
+.quick-row {
+  display: flex;
+  gap: 12rpx;
+  margin-top: 16rpx;
+}
+
+.q-chip {
+  padding: 6rpx 18rpx;
+  border-radius: 999rpx;
+  background: var(--mp-well);
+  color: var(--mp-text-2);
+  font-size: 22rpx;
+  border: 1rpx solid var(--mp-well-border);
+}
+
+.q-chip.active {
+  background: var(--mp-brand-soft);
+  color: var(--mp-brand);
+  border-color: var(--mp-brand);
+  font-weight: 600;
+}
+
+.convert-unit.clickable {
+  color: var(--mp-brand);
+  font-weight: 600;
+}
+
+.upd-sub {
+  display: block;
+  margin-top: 10rpx;
+  font-size: 20rpx;
+  color: var(--mp-text-3);
+}
+
+.rate-row.active-row {
+  background: var(--mp-brand-soft);
+  margin: 0 -16rpx;
+  padding: 20rpx 16rpx;
+  border-radius: 14rpx;
+}

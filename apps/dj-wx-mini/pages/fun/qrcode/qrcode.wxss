@@ -171,3 +171,72 @@
   font-size: 22rpx;
   color: var(--mp-text-3);
 }
+
+.mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--mp-card);
+  border: 1rpx solid var(--mp-card-border);
+  border-radius: 20rpx;
+  padding: 6rpx;
+  margin-bottom: 20rpx;
+}
+
+.mode-tab {
+  text-align: center;
+  padding: 16rpx 8rpx;
+  font-size: 25rpx;
+  color: var(--mp-text-2);
+  border-radius: 14rpx;
+}
+
+.mode-tab.active {
+  background: var(--mp-brand);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.wifi-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 14rpx 0;
+  border-bottom: 1rpx solid var(--mp-divider);
+}
+
+.wifi-lbl {
+  width: 140rpx;
+  font-size: 26rpx;
+  color: var(--mp-text-2);
+  flex-shrink: 0;
+}
+
+.wifi-inp {
+  flex: 1;
+  height: 68rpx;
+  background: var(--mp-well);
+  border: 1rpx solid var(--mp-well-border);
+  border-radius: 14rpx;
+  padding: 0 20rpx;
+  font-size: 26rpx;
+  color: var(--mp-text);
+}
+
+.scan-tip {
+  display: block;
+  font-size: 24rpx;
+  color: var(--mp-text-3);
+  line-height: 1.5;
+}
+
+.scan-res-box {
+  background: var(--mp-well);
+  border: 1rpx solid var(--mp-well-border);
+  border-radius: 16rpx;
+  padding: 20rpx;
+  font-size: 26rpx;
+  color: var(--mp-text);
+  word-break: break-all;
+  line-height: 1.6;
+  margin-bottom: 18rpx;
+}

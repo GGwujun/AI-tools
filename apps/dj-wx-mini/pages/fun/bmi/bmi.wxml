@@ -3,14 +3,27 @@
 
     <view class="card">
       <view class="form-row">
+        <text class="form-label">性别</text>
+        <view class="unit-seg">
+          <text class="u-chip {{gender === 'male' ? 'active' : ''}}" bindtap="setGender" data-val="male">男</text>
+          <text class="u-chip {{gender === 'female' ? 'active' : ''}}" bindtap="setGender" data-val="female">女</text>
+        </view>
+        <text class="form-label age-lbl">年龄</text>
+        <input class="form-input age-inp tnum" type="number" value="{{age}}" bindinput="onAgeInput" placeholder="岁" />
+        <text class="form-unit">岁</text>
+      </view>
+      <view class="form-row">
         <text class="form-label">身高</text>
-        <input class="form-input" type="digit" value="{{height}}" bindinput="onHeightInput" placeholder="cm" />
+        <input class="form-input tnum" type="digit" value="{{height}}" bindinput="onHeightInput" placeholder="cm" />
         <text class="form-unit">cm</text>
       </view>
       <view class="form-row">
         <text class="form-label">体重</text>
-        <input class="form-input" type="digit" value="{{weight}}" bindinput="onWeightInput" placeholder="kg" />
-        <text class="form-unit">kg</text>
+        <input class="form-input tnum" type="digit" value="{{weight}}" bindinput="onWeightInput" placeholder="{{weightUnit === 'jin' ? '斤' : 'kg'}}" />
+        <view class="unit-seg">
+          <text class="u-chip {{weightUnit === 'kg' ? 'active' : ''}}" bindtap="setWeightUnit" data-val="kg">kg</text>
+          <text class="u-chip {{weightUnit === 'jin' ? 'active' : ''}}" bindtap="setWeightUnit" data-val="jin">斤</text>
+        </view>
       </view>
       <button class="go-btn" bindtap="start">开始计算</button>
     </view>
@@ -34,14 +47,29 @@
         </view>
       </view>
 
-      <view class="stat-grid">
+      <view class="stat-grid tnum">
         <view class="stat">
           <text class="stat-num">{{result.healthyMin}} ~ {{result.healthyMax}}</text>
-          <text class="stat-label">健康体重范围（kg）</text>
+          <text class="stat-label">健康体重范围（{{result.unitLabel}}）</text>
         </view>
         <view class="stat">
           <text class="stat-num">{{result.diffText}}</text>
           <text class="stat-label">参考（健康中心 BMI 21.75）</text>
+        </view>
+      </view>
+
+      <view class="bmr-grid tnum">
+        <view class="bmr-item">
+          <text class="bmr-val">{{result.bmr}}</text>
+          <text class="bmr-lbl">基础代谢 (千卡/天)</text>
+        </view>
+        <view class="bmr-item">
+          <text class="bmr-val">{{result.cutKcal}}</text>
+          <text class="bmr-lbl">温和减脂建议 (千卡)</text>
+        </view>
+        <view class="bmr-item">
+          <text class="bmr-val">{{result.maintainKcal}}</text>
+          <text class="bmr-lbl">日常维持热量 (千卡)</text>
         </view>
       </view>
 

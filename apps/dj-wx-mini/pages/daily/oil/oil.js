@@ -15,7 +15,16 @@ Page({
     detectedProv: '',
     detectedCity: '',
     current: null,   // 当前选中省份
-    currentIndex: 0
+    currentIndex: 0,
+    // 顺手算油费
+    calcTab: 'tank',   // tank(加满一箱) | trip(行程油费)
+    fuelType: 'p92',   // p92 | p95 | p0
+    tankLiters: '50',
+    tripKm: '300',
+    tripConsump: '7.5',
+    tankCost: '--',
+    tripCost: '--',
+    perKmCost: '--'
   },
 
   onLoad() {
@@ -69,7 +78,7 @@ Page({
             detectedCity,
             current: provinces[idx] || null,
             currentIndex: idx
-          });
+          }, () => this.recalcFuel());
         } else {
           this.fail((res.data && res.data.message) || '油价获取失败');
         }
@@ -99,7 +108,7 @@ Page({
     const p = this.data.provinces[idx];
     if (!p) return;
     wx.setStorageSync('dailyOilProv', p.prov);
-    this.setData({ current: p, currentIndex: idx });
+    this.setData({ current: p, currentIndex: idx }, () => this.recalcFuel());
   },
 
   jumpToDetected() {
@@ -108,7 +117,42 @@ Page({
     const idx = this.data.provinces.findIndex((p) => p.prov === prov);
     if (idx < 0) return;
     wx.removeStorageSync('dailyOilProv');
-    this.setData({ current: this.data.provinces[idx], currentIndex: idx });
+    this.setData({ current: this.data.provinces[idx], currentIndex: idx }, () => this.recalcFuel());
+  },
+
+  setCalcTab(e) {
+    this.setData({ calcTab: e.currentTarget.dataset.val });
+  },
+
+  setFuelType(e) {
+    this.setData({ fuelType: e.currentTarget.dataset.val }, () => this.recalcFuel());
+  },
+
+  setTankPreset(e) {
+    this.setData({ tankLiters: String(e.currentTarget.dataset.val) }, () => this.recalcFuel());
+  },
+
+  onCalcInput(e) {
+    const field = e.currentTarget.dataset.field;
+    if (!field) return;
+    this.setData({ [field]: e.detail.value }, () => this.recalcFuel());
+  },
+
+  recalcFuel() {
+    const cur = this.data.current;
+    if (!cur) return;
+    const unitPrice = Number(cur[this.data.fuelType]);
+    if (!(unitPrice > 0)) {
+      this.setData({ tankCost: '--', tripCost: '--', perKmCost: '--' });
+      return;
+    }
+    const liters = Number(this.data.tankLiters);
+    const km = Number(this.data.tripKm);
+    const consump = Number(this.data.tripConsump);
+    const tankCost = liters > 0 ? (liters * unitPrice).toFixed(1) : '--';
+    const tripCost = (km > 0 && consump > 0) ? ((km / 100) * consump * unitPrice).toFixed(1) : '--';
+    const perKmCost = consump > 0 ? ((consump / 100) * unitPrice).toFixed(2) : '--';
+    this.setData({ tankCost, tripCost, perKmCost });
   },
 
   onShareAppMessage() {
