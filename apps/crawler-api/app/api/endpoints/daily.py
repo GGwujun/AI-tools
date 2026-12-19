@@ -19,7 +19,7 @@ UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
 SINA_HEADERS = {"Referer": "https://finance.sina.com.cn", "User-Agent": UA}
 TZ8 = timezone(timedelta(hours=8))
 
-_OIL_JSON = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "..", "data", "oil_prices.json"))
+_OIL_JSON = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "data", "oil_prices.json"))
 
 # ---------------------------------------------------------------------------
 # 简单内存缓存：key -> (过期时间戳, data)
@@ -157,7 +157,7 @@ _PROV_FULL = {"内蒙古自治区": "内蒙古", "广西壮族自治区": "广�
 
 _OIL_ROW_RE = re.compile(
     r'<td class="region-name">\s*<a[^>]*>([^<]+)</a>\s*</td>\s*'
-    r'<td[^>]*>([\d.]+)</td>\s*<td[^>]*>([\d.]+)</td>\s*<td[^>]*>([\d.]+)</td>')
+    r'<td[^>]*>([^<]*)</td>\s*<td[^>]*>([^<]*)</td>\s*<td[^>]*>([^<]*)</td>')
 _OIL_ADJ_RE = re.compile(r"上次调价[：:](\d{4}-\d{2}-\d{2})[^下]{0,40}下次调价[：:](\d{4}-\d{2}-\d{2})")
 
 
@@ -170,18 +170,19 @@ def _prov_short(name: str) -> str:
 
 
 async def _oil_from_xyh():
-    """抓小熊油耗全国油价页：31 省 92#/95#/0#柴 + 调价窗口。"""
-    async with httpx.AsyncClient(timeout=15, headers={"User-Agent": UA}) as client:
+    """抓小熊油耗全国油价页：31 省 92#/95#/0#柴 + 调价窗口（兼容冬季高寒省份 0# 柴油停供显示 `-`）。"""
+    async with httpx.AsyncClient(timeout=15, headers={"User-Agent": UA}, follow_redirects=True) as client:
         r = await client.get("https://www.xiaoxiongyouhao.com/fprice/")
         r.raise_for_status()
         html = r.text
     seen, provinces = {}, []
     for name, p92, p95, p0 in _OIL_ROW_RE.findall(html):
         prov = _prov_short(name)
-        if prov in PROVINCES and prov not in seen:
+        v92, v95, v0 = _f(p92.strip()), _f(p95.strip()), _f(p0.strip())
+        if prov in PROVINCES and prov not in seen and (v92 is not None or v95 is not None):
             seen[prov] = True
-            provinces.append({"prov": prov, "p92": float(p92), "p95": float(p95), "p98": None, "p0": float(p0)})
-    if len(provinces) < 31:
+            provinces.append({"prov": prov, "p92": v92, "p95": v95, "p98": None, "p0": v0})
+    if len(provinces) < 25:
         return None
     provinces.sort(key=lambda x: PROVINCES.index(x["prov"]))
     m = _OIL_ADJ_RE.search(html)
@@ -247,9 +248,10 @@ async def daily_oil():
                   "data": {"source": seed.get("source", "manual"), "updated_at": seed.get("updated_at", ""),
                            "last_adj": seed.get("last_adj", ""), "next_adj": seed.get("next_adj", ""),
                            "provinces": seed.get("provinces", [])}}
+        _cache_set("oil", 3600, result)
     except Exception:
         result = {"code": 502, "message": "油价数据暂不可用"}
-    _cache_set("oil", 3600, result)
+        _cache_set("oil", 30, result)
     return result
 
 

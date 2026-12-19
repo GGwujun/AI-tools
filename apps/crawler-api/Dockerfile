@@ -19,6 +19,7 @@ RUN pip install --no-cache-dir -i https://mirrors.aliyun.com/pypi/simple/ \
 
 COPY app/ ./app/
 COPY crawlers/ ./crawlers/
+COPY data/ ./data/
 COPY start.py .
 COPY config.yaml .
 RUN mkdir -p /app/download
