@@ -97,29 +97,9 @@ class DouyinWebCrawler:
 
     "-------------------------------------------------------handler接口列表-------------------------------------------------------"
 
-    # 获取单个作品数据
-    async def fetch_one_video(self, aweme_id: str):
-        # 获取抖音的实时Cookie
-        kwargs = await self.get_douyin_headers()
-        # 创建一个作品详情的BaseModel参数
-        params = PostDetail(aweme_id=aweme_id)
-        # 生成一个作品详情的带有加密参数的Endpoint
-        # 2024年6月12日22:41:44 由于XBogus加密已经失效，所以不再使用XBogus加密参数，转移至a_bogus加密参数。
-        # endpoint = BogusManager.xb_model_2_endpoint(
-        #     DouyinAPIEndpoints.POST_DETAIL, params.dict(), kwargs["headers"]["User-Agent"]
-        # )
-
-        # 生成一个作品详情的带有a_bogus加密参数的Endpoint
-        params_dict = params.dict()
-        params_dict["msToken"] = ''
-        a_bogus = BogusManager.ab_model_2_endpoint(params_dict, kwargs["headers"]["User-Agent"])
-        query = f"{urlencode(params_dict)}&a_bogus={a_bogus}"
-
-        # 2026-11-29 抖音对 detail 接口启用 x-secsdk-web-signature 校验，只带
-        # a_bogus 会 403（ArgusSecurityPlugin Uifid/Signature Not Found）。
-        # 在 a_bogus 之上追加访客参数与平台签名，实现移植自上游 5.1.x，
-        # 见 websign.py 模块注释。
-        jar = websign.parse_cookie_header(kwargs["headers"].get("Cookie", ""))
+    def _apply_websign(self, query: str, headers: dict) -> str:
+        """在 a_bogus 之上追加访客参数与 x-secsdk-web-signature 平台签名，绕过 ArgusSecurityPlugin 403。"""
+        jar = websign.parse_cookie_header(headers.get("Cookie", ""))
         uifid = websign.pick_uifid(jar)
         if uifid:
             pairs = [_split_query_pair(part) for part in query.split("&") if part]
@@ -128,7 +108,20 @@ class DouyinWebCrawler:
                 pairs.append((websign.VERIFY_FP_PARAMS[0], verify_fp))
                 pairs.append((websign.VERIFY_FP_PARAMS[1], verify_fp))
             query, _signature, extra_headers = websign.sign(pairs, uifid)
-            kwargs["headers"].update(extra_headers)
+            headers.update(extra_headers)
+        return query
+
+    # 获取单个作品数据
+    async def fetch_one_video(self, aweme_id: str):
+        # 获取抖音的实时Cookie
+        kwargs = await self.get_douyin_headers()
+        # 创建一个作品详情的BaseModel参数
+        params = PostDetail(aweme_id=aweme_id)
+        # 生成一个作品详情的带有a_bogus加密参数的Endpoint
+        params_dict = params.dict()
+        params_dict["msToken"] = ''
+        a_bogus = BogusManager.ab_model_2_endpoint(params_dict, kwargs["headers"]["User-Agent"])
+        query = self._apply_websign(f"{urlencode(params_dict)}&a_bogus={a_bogus}", kwargs["headers"])
         endpoint = f"{DouyinAPIEndpoints.POST_DETAIL}?{query}"
 
         # 创建一个基础爬虫（签名头必须在构造前并入 headers）
@@ -140,20 +133,15 @@ class DouyinWebCrawler:
     # 获取用户发布作品数据
     async def fetch_user_post_videos(self, sec_user_id: str, max_cursor: int, count: int):
         kwargs = await self.get_douyin_headers()
+        params = UserPost(sec_user_id=sec_user_id, max_cursor=max_cursor, count=count)
+        params_dict = params.dict()
+        params_dict["msToken"] = ''
+        a_bogus = BogusManager.ab_model_2_endpoint(params_dict, kwargs["headers"]["User-Agent"])
+        query = self._apply_websign(f"{urlencode(params_dict)}&a_bogus={a_bogus}", kwargs["headers"])
+        endpoint = f"{DouyinAPIEndpoints.USER_POST}?{query}"
+
         base_crawler = BaseCrawler(proxies=kwargs["proxies"], crawler_headers=kwargs["headers"])
         async with base_crawler as crawler:
-            params = UserPost(sec_user_id=sec_user_id, max_cursor=max_cursor, count=count)
-            # endpoint = BogusManager.xb_model_2_endpoint(
-            #     DouyinAPIEndpoints.USER_POST, params.dict(), kwargs["headers"]["User-Agent"]
-            # )
-            # response = await crawler.fetch_get_json(endpoint)
-
-            # 生成一个用户发布作品数据的带有a_bogus加密参数的Endpoint
-            params_dict = params.dict()
-            params_dict["msToken"] = ''
-            a_bogus = BogusManager.ab_model_2_endpoint(params_dict, kwargs["headers"]["User-Agent"])
-            endpoint = f"{DouyinAPIEndpoints.USER_POST}?{urlencode(params_dict)}&a_bogus={a_bogus}"
-
             response = await crawler.fetch_get_json(endpoint)
         return response
 
