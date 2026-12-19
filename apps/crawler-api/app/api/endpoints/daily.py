@@ -539,19 +539,65 @@ async def wallpaper_file(url: str = Query(...)):
 
 
 # ---------------------------------------------------------------------------
-# 今日汇率（新浪行情，免 key）
-# (代码, 币种, 单位)；日元/韩元习惯按 100 报价
-FX_CODES = [
-    ("fx_susdcny", "美元 USD", 1),
-    ("fx_seurcny", "欧元 EUR", 1),
-    ("fx_shkdcny", "港币 HKD", 1),
-    ("fx_sjpycny", "日元 JPY", 100),
-    ("fx_sgbpcny", "英镑 GBP", 1),
-    ("fx_saudcny", "澳元 AUD", 1),
-    ("fx_scadcny", "加元 CAD", 1),
-    ("fx_schfcny", "瑞郎 CHF", 1),
-    ("fx_skrwcny", "韩元 KRW", 100),
+# 今日汇率（东方财富央行中间价主源 + open.er-api.com + 新浪财经三层互备，免 key）
+# (sina代码, 币种代码, 展示名称, 展示单位, 东方财富secid, 东方财富报价基准单位)
+FX_SPECS = [
+    ("fx_susdcny", "USD", "美元 USD", 1, "120.USDCNYC", 1),
+    ("fx_seurcny", "EUR", "欧元 EUR", 1, "120.EURCNYC", 1),
+    ("fx_shkdcny", "HKD", "港币 HKD", 1, "120.HKDCNYC", 1),
+    ("fx_sjpycny", "JPY", "日元 JPY", 100, "120.JPYCNYC", 100),
+    ("fx_sgbpcny", "GBP", "英镑 GBP", 1, "120.GBPCNYC", 1),
+    ("fx_saudcny", "AUD", "澳元 AUD", 1, "120.AUDCNYC", 1),
+    ("fx_scadcny", "CAD", "加元 CAD", 1, "120.CADCNYC", 1),
+    ("fx_schfcny", "CHF", "瑞郎 CHF", 1, "120.CHFCNYC", 1),
+    ("fx_skrwcny", "KRW", "韩元 KRW", 100, None, 100),
 ]
+
+
+async def _rate_from_er_api(client: httpx.AsyncClient) -> dict:
+    """open.er-api.com 免费汇率（以 CNY 为基准，取倒数得 1 单位外币兑人民币）。"""
+    r = await client.get("https://open.er-api.com/v6/latest/CNY")
+    r.raise_for_status()
+    raw = r.json().get("rates") or {}
+    out = {}
+    for _, cur, _, _, _, _ in FX_SPECS:
+        v = _f(raw.get(cur))
+        if v and v > 0:
+            out[cur] = round(1.0 / v, 6)
+    return out
+
+
+async def _rate_from_eastmoney(client: httpx.AsyncClient) -> dict:
+    """东方财富外汇中间价（阿里云直连最稳）。"""
+    secids = ",".join(s[4] for s in FX_SPECS if s[4])
+    r = await client.get(
+        "https://push2.eastmoney.com/api/qt/ulist.np/get",
+        params={"fltt": 2, "fields": "f2,f12", "secids": secids},
+        headers={"Referer": "https://quote.eastmoney.com/", "User-Agent": UA},
+    )
+    r.raise_for_status()
+    diff = (r.json().get("data") or {}).get("diff") or []
+    by_code = {str(item.get("f12")): _f(item.get("f2")) for item in diff if isinstance(item, dict)}
+    out = {}
+    for _, cur, _, _, secid, em_unit in FX_SPECS:
+        if not secid:
+            continue
+        em_code = secid.split(".", 1)[1]
+        v = by_code.get(em_code)
+        if v and v > 0:
+            out[cur] = round(v / em_unit, 6)
+    return out
+
+
+async def _rate_from_sina(client: httpx.AsyncClient) -> dict:
+    text = await _sina_text([s[0] for s in FX_SPECS], client)
+    out = {}
+    for sina_code, cur, _, _, _, _ in FX_SPECS:
+        fields = _sina_fields(text, sina_code)
+        v = _f(fields[1]) if fields else None
+        if v and v > 0:
+            out[cur] = v
+    return out
 
 
 @router.get("/rate", summary="今日汇率(常用货币兑人民币)")
@@ -559,25 +605,41 @@ async def daily_rate():
     cached = _cache_get("rate", 1800)
     if cached:
         return cached
-    try:
-        async with httpx.AsyncClient(timeout=10) as client:
-            text = await _sina_text([c[0] for c in FX_CODES], client)
-        rates = []
-        for code, name, per in FX_CODES:
-            fields = _sina_fields(text, code)
-            rate = _f(fields[1]) if fields else None
-            if rate:
-                rates.append({"code": code.replace("fx_s", "").replace("cny", "").upper(),
-                              "name": name, "per": per, "rate": rate})
-        if not rates:
-            raise ValueError("sina empty")
-        result = {"code": 200, "message": "ok", "tip": "中国银行折算价，仅供参考",
-                  "data": {"rates": rates,
-                           "updated_at": datetime.now(TZ8).strftime("%Y-%m-%d %H:%M")}}
-        _cache_set("rate", 1800, result)
-        return result
-    except Exception:
+    rate_map: dict = {}
+    async with httpx.AsyncClient(timeout=10) as client:
+        # 1) 主源：东方财富（国内直连稳定，覆盖 8 种主要货币）
+        try:
+            rate_map.update(await _rate_from_eastmoney(client))
+        except Exception:
+            pass
+        # 2) 补齐缺失币种（如韩元 KRW）或在东方财富异常时全量兜底
+        if len(rate_map) < len(FX_SPECS):
+            try:
+                er_map = await _rate_from_er_api(client)
+                for k, v in er_map.items():
+                    rate_map.setdefault(k, v)
+            except Exception:
+                pass
+        # 3) 末级备源：新浪财经
+        if len(rate_map) < 5:
+            try:
+                sina_map = await _rate_from_sina(client)
+                for k, v in sina_map.items():
+                    rate_map.setdefault(k, v)
+            except Exception:
+                pass
+
+    rates = []
+    for _, cur, name, per, _, _ in FX_SPECS:
+        if cur in rate_map:
+            rates.append({"code": cur, "name": name, "per": per, "rate": rate_map[cur]})
+    if not rates:
         return {"code": 502, "message": "汇率数据暂时不可用，请稍后再试"}
+    result = {"code": 200, "message": "ok", "tip": "银行折算参考价，仅供参考",
+              "data": {"rates": rates,
+                       "updated_at": datetime.now(TZ8).strftime("%Y-%m-%d %H:%M")}}
+    _cache_set("rate", 1800, result)
+    return result
 
 
 # ---------------------------------------------------------------------------
