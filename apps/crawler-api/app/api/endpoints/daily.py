@@ -103,46 +103,130 @@ def _fmt_hm(t: str) -> str:
     return f"{t[:2]}:{t[2:4]}" if len(t) >= 4 else t
 
 
+async def _gold_from_eastmoney(client: httpx.AsyncClient):
+    """东方财富实时行情：一次取国际现货金(122.XAU)、上海金Au9999(118.AU9999)、沪金主连(113.aum)、人民币汇率(133.USDCNH/120.USDCNYC)。"""
+    r = await client.get(
+        "https://push2.eastmoney.com/api/qt/ulist.np/get",
+        params={
+            "fltt": 2,
+            "fields": "f2,f3,f4,f12,f14,f18,f124",
+            "secids": "122.XAU,118.AU9999,113.aum,133.USDCNH,120.USDCNYC",
+        },
+        headers={"Referer": "https://quote.eastmoney.com/", "User-Agent": UA},
+    )
+    r.raise_for_status()
+    diff = (r.json().get("data") or {}).get("diff") or []
+    by_code = {str(item.get("f12")): item for item in diff if isinstance(item, dict)}
+
+    def build(item, unit: str, fallback_name: str):
+        if not item:
+            return None
+        price = _f(item.get("f2"))
+        if not price or price <= 0:
+            return None
+        change = _f(item.get("f4"))
+        pct = _f(item.get("f3"))
+        if change is None or pct is None:
+            prev = _f(item.get("f18"))
+            if prev and prev > 0:
+                change = round(price - prev, 2)
+                pct = round((price - prev) / prev * 100, 2)
+        ts = item.get("f124")
+        dt_str, hm_str = "", ""
+        if isinstance(ts, (int, float)) and ts > 0:
+            dt = datetime.fromtimestamp(ts, TZ8)
+            dt_str, hm_str = dt.strftime("%Y-%m-%d"), dt.strftime("%H:%M")
+        return {
+            "price": round(price, 2),
+            "change": round(change, 2) if change is not None else None,
+            "change_pct": round(pct, 2) if pct is not None else None,
+            "unit": unit,
+            "name": fallback_name,
+            "time": hm_str,
+            "date": dt_str,
+        }
+
+    intl = build(by_code.get("XAU"), "美元/盎司", "伦敦金（现货黄金）")
+    # 优先上海黄金交易所 Au99.99 现货，其次沪金主连
+    sh = build(by_code.get("AU9999"), "元/克", "上海黄金（Au99.99）") or build(
+        by_code.get("aum"), "元/克", "上海黄金（沪金主连）"
+    )
+    usdcny = _f((by_code.get("USDCNH") or {}).get("f2")) or _f((by_code.get("USDCNYC") or {}).get("f2"))
+    if not intl and not sh:
+        raise ValueError("eastmoney empty")
+    return {
+        "intl": intl,
+        "sh": sh,
+        "usdcny": round(usdcny, 4) if usdcny else None,
+        "updated_at": datetime.now(TZ8).strftime("%Y-%m-%d %H:%M:%S"),
+    }
+
+
+async def _gold_from_sina(client: httpx.AsyncClient):
+    text = await _sina_text(["hf_XAU", "nf_AU0", "fx_susdcny"], client)
+    xau, auf, cny = (_sina_fields(text, c) for c in ("hf_XAU", "nf_AU0", "fx_susdcny"))
+    intl = _quote(_f(xau[3]) if xau else None, _f(xau[5]) if xau else None)
+    if intl:
+        intl.update({"unit": "美元/盎司", "name": (xau[13] or "国际现货金") if len(xau) > 13 else "国际现货金",
+                     "time": _fmt_hm(xau[6]) if len(xau) > 6 else "",
+                     "date": xau[12] if len(xau) > 12 else ""})
+    sh_price, sh_prev = _nf_price(auf)
+    sh = _quote(sh_price, sh_prev)
+    if sh:
+        sh.update({"unit": "元/克", "name": "上海黄金(沪金连续)",
+                   "time": _fmt_hm(auf[1]) if len(auf) > 1 else "",
+                   "date": auf[17] if len(auf) > 17 else ""})
+    if not intl and not sh:
+        raise ValueError("sina empty")
+    return {"intl": intl, "sh": sh, "usdcny": _f(cny[1]) if cny else None,
+            "updated_at": datetime.now(TZ8).strftime("%Y-%m-%d %H:%M:%S")}
+
+
 @router.get("/gold", summary="今日金价")
 async def daily_gold():
     cached = _cache_get("gold", 60)
     if cached:
         return cached
     result = {"code": 200, "message": "ok"}
-    try:
-        async with httpx.AsyncClient(timeout=10) as client:
-            text = await _sina_text(["hf_XAU", "nf_AU0", "fx_susdcny"], client)
-        xau, auf, cny = (_sina_fields(text, c) for c in ("hf_XAU", "nf_AU0", "fx_susdcny"))
-        intl = _quote(_f(xau[3]) if xau else None, _f(xau[5]) if xau else None)
-        if intl:
-            intl.update({"unit": "美元/盎司", "name": (xau[13] or "国际现货金") if len(xau) > 13 else "国际现货金",
-                         "time": _fmt_hm(xau[6]) if len(xau) > 6 else "",
-                         "date": xau[12] if len(xau) > 12 else ""})
-        sh_price, sh_prev = _nf_price(auf)
-        sh = _quote(sh_price, sh_prev)
-        if sh:
-            sh.update({"unit": "元/克", "name": "上海黄金(沪金连续)",
-                       "time": _fmt_hm(auf[1]) if len(auf) > 1 else "",
-                       "date": auf[17] if len(auf) > 17 else ""})
-        if not intl and not sh:
-            raise ValueError("sina empty")
-        result["data"] = {"intl": intl, "sh": sh, "usdcny": _f(cny[1]) if cny else None,
-                          "updated_at": datetime.now(TZ8).strftime("%Y-%m-%d %H:%M:%S")}
-    except Exception:
-        # 兜底：gold-api.com（只有国际金，免 key）
+    async with httpx.AsyncClient(timeout=10) as client:
+        # 1) 主源：东方财富（阿里云机房直连最稳，一次取国际金+上海金+汇率+涨跌幅）
         try:
-            async with httpx.AsyncClient(timeout=10) as client:
-                r = await client.get("https://api.gold-api.com/price/XAU")
-                r.raise_for_status()
-                p = r.json().get("price")
-            intl = _quote(_f(p), None)
+            result["data"] = await _gold_from_eastmoney(client)
+            _cache_set("gold", 60, result)
+            return result
+        except Exception:
+            pass
+        # 2) 备源：新浪财经
+        try:
+            result["data"] = await _gold_from_sina(client)
+            _cache_set("gold", 60, result)
+            return result
+        except Exception:
+            pass
+        # 3) 兜底：gold-api.com + 汇率折算
+        try:
+            r = await client.get("https://api.gold-api.com/price/XAU")
+            r.raise_for_status()
+            p = _f(r.json().get("price"))
+            if not p or p <= 0:
+                raise ValueError("gold-api empty")
+            usdcny = None
+            try:
+                fx = await client.get("https://open.er-api.com/v6/latest/USD")
+                if fx.status_code == 200:
+                    usdcny = _f((fx.json().get("rates") or {}).get("CNY"))
+            except Exception:
+                pass
+            intl = _quote(p, None)
             intl.update({"unit": "美元/盎司", "name": "国际现货金", "time": "", "date": ""})
-            result["data"] = {"intl": intl, "sh": None, "usdcny": None,
+            result["data"] = {"intl": intl, "sh": None, "usdcny": round(usdcny, 4) if usdcny else None,
                               "updated_at": datetime.now(TZ8).strftime("%Y-%m-%d %H:%M:%S")}
+            _cache_set("gold", 60, result)
+            return result
         except Exception:
             result = {"code": 502, "message": "行情源暂时不可用，请稍后再试"}
-    _cache_set("gold", 60, result)
-    return result
+            _cache_set("gold", 20, result)
+            return result
 
 
 # ---------------------------------------------------------------------------

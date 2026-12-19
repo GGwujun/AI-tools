@@ -4,7 +4,7 @@
     <!-- 国际金价 -->
     <view class="card gold-card" wx:if="{{intl}}">
       <view class="gold-head">
-        <text class="gold-name">🌍 {{intl.name}}</text>
+        <text class="gold-name">{{intl.name}}</text>
         <text class="gold-time">{{intl.date}} {{intl.time}}</text>
       </view>
       <view class="gold-price {{intl.dir}}">
@@ -12,7 +12,8 @@
         <text class="gold-unit">{{intl.unit}}</text>
       </view>
       <view class="gold-change {{intl.dir}}">
-        <text>{{intl.arrow}} {{intl.changeText}}（{{intl.pctText}}）</text>
+        <text wx:if="{{intl.hasChange}}">{{intl.arrow}} {{intl.changeText}}（{{intl.pctText}}）</text>
+        <text wx:else>实时参考价</text>
       </view>
       <view class="gold-extra" wx:if="{{convertedGram}}">
         <text>按汇率 {{usdcny}} 折算约 {{convertedGram}} 元/克</text>
@@ -22,7 +23,7 @@
     <!-- 上海金价 -->
     <view class="card gold-card sh" wx:if="{{sh}}">
       <view class="gold-head">
-        <text class="gold-name">🇨🇳 {{sh.name}}</text>
+        <text class="gold-name">{{sh.name}}</text>
         <text class="gold-time">{{sh.date}} {{sh.time}}</text>
       </view>
       <view class="gold-price {{sh.dir}}">
@@ -30,13 +31,14 @@
         <text class="gold-unit">{{sh.unit}}</text>
       </view>
       <view class="gold-change {{sh.dir}}">
-        <text>{{sh.arrow}} {{sh.changeText}}（{{sh.pctText}}）</text>
+        <text wx:if="{{sh.hasChange}}">{{sh.arrow}} {{sh.changeText}}（{{sh.pctText}}）</text>
+        <text wx:else>实时参考价</text>
       </view>
     </view>
 
     <!-- 克价换算 -->
-    <view class="card" wx:if="{{sh}}">
-      <text class="card-title">💰 金价换算</text>
+    <view class="card" wx:if="{{calcUnitPrice > 0}}">
+      <text class="card-title">金价换算</text>
       <view class="calc-row">
         <input
           class="calc-input"
@@ -50,7 +52,7 @@
         <text class="calc-result">{{calcResult || '--'}}</text>
         <text class="calc-unit">元</text>
       </view>
-      <text class="calc-tip">按上海金价 {{sh.priceText}} 元/克估算，不含工费与品牌溢价</text>
+      <text class="calc-tip">按{{calcUnitLabel}}估算，不含工费与品牌溢价</text>
     </view>
 
     <view class="card loading-card" wx:if="{{loading}}">

@@ -1,5 +1,6 @@
 // 今日金价 - 国际/上海实时金价 + 克价换算
 const api = require('../../../config/api');
+const { track, trackPageView } = require('../../../utils/track');
 
 const OZ = 31.1035; // 1 金衡盎司 = 31.1035 克
 
@@ -11,6 +12,8 @@ Page({
     usdcny: null,
     updatedAt: '',
     convertedGram: '',  // 国际金折算 元/克
+    calcUnitPrice: 0,
+    calcUnitLabel: '',
     // 换算器
     grams: '',
     calcResult: ''
@@ -18,6 +21,10 @@ Page({
 
   onLoad() {
     this.fetch();
+  },
+
+  onShow() {
+    trackPageView('daily_gold');
   },
 
   onPullDownRefresh() {
@@ -38,12 +45,18 @@ Page({
             const v = intl.price / OZ * d.usdcny;
             convertedGram = v.toFixed(2);
           }
+          const calcUnitPrice = (sh && sh.price) ? sh.price : (convertedGram ? parseFloat(convertedGram) : 0);
+          const calcUnitLabel = (sh && sh.price)
+            ? `上海金价 ${sh.priceText} 元/克`
+            : (convertedGram ? `国际金折算 ${convertedGram} 元/克` : '');
           this.setData({
             loading: false,
             intl, sh,
             usdcny: d.usdcny,
             updatedAt: d.updated_at || '',
-            convertedGram
+            convertedGram,
+            calcUnitPrice,
+            calcUnitLabel
           });
         } else {
           this.fail((res.data && res.data.message) || '金价获取失败');
@@ -62,6 +75,7 @@ Page({
     const dir = pct > 0 ? 'up' : (pct < 0 ? 'down' : 'flat');
     return Object.assign({}, q, {
       priceText: q.price.toFixed(2),
+      hasChange: q.change != null || pct != null,
       changeText: (q.change != null ? (q.change > 0 ? '+' : '') + q.change.toFixed(2) : '--'),
       pctText: pct != null ? (pct > 0 ? '+' : '') + pct.toFixed(2) + '%' : '--',
       dir,
@@ -76,16 +90,17 @@ Page({
 
   onGramsInput(e) {
     const grams = e.detail.value;
-    const sh = this.data.sh;
+    const unitPrice = this.data.calcUnitPrice;
     let calcResult = '';
     const n = parseFloat(grams);
-    if (n > 0 && sh && sh.price) {
-      calcResult = (n * sh.price).toFixed(2);
+    if (n > 0 && unitPrice > 0) {
+      calcResult = (n * unitPrice).toFixed(2);
     }
     this.setData({ grams, calcResult });
   },
 
   onShareAppMessage() {
+    track('share_invite', { tool: 'daily_gold', ok: true });
     return {
       title: this.data.intl ? `今日金价 | 国际金 ${this.data.intl.priceText} 美元/盎司` : '今日金价实时查询',
       path: '/pages/daily/gold/gold'
