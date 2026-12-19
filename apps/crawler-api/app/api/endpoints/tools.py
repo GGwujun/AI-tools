@@ -1613,21 +1613,29 @@ async def _save_image_upload(f) -> str:
 
 
 @router.post('/image_upload', summary='图片小工具：单图暂存上传（wx.uploadFile 一次只能传一个文件）')
-async def upload_image_tool_file(request: Request, f: UploadFile = File(...)):
+async def upload_image_tool_file(
+    request: Request,
+    f: Optional[UploadFile] = File(None),
+    file: Optional[UploadFile] = File(None),
+):
     """
     # [中文]
     ### 用途:
     - 小程序选图后先把每张图传到服务器暂存（保留 2 小时）
-    - 返回 name，多张图传完后调用 /image_process 的 JSON 模式统一处理
+    - 同时兼容表单字段名 f / file，返回 name 与 file_id
     """
+    up = f or file
+    if up is None:
+        raise HTTPException(status_code=400, detail='请上传图片文件')
     os.makedirs(TOOLS_DIR, exist_ok=True)
     if _cleanup_outputs() > MAX_DIR_BYTES:
         raise HTTPException(status_code=503, detail='服务器繁忙，请稍后再试')
 
-    dest = await _save_image_upload(f)
+    dest = await _save_image_upload(up)
+    base = os.path.basename(dest)
     # 登记微信图片异步检测（mediaCheckAsync），结果经 /api/wx/push 回调更新
-    await wx_sec.register_media_check(request, [os.path.basename(dest)])
-    return {'code': 200, 'message': 'ok', 'data': {'name': os.path.basename(dest)}}
+    await wx_sec.register_media_check(request, [base])
+    return {'code': 200, 'message': 'ok', 'data': {'name': base, 'file_id': base}}
 
 
 @router.post('/image_process', summary='图片小工具统一处理入口（multipart 或 JSON 两种模式）')
@@ -2218,7 +2226,14 @@ async def process_pdf_tool(request: Request):
         enhance = str(body.get('enhance') or 'white_stamp')
         saved = []
         for fid in file_ids[:10]:
-            matches = glob.glob(os.path.join(TOOLS_DIR, f'{os.path.basename(str(fid))}.*'))
+            base = os.path.basename(str(fid or '').strip())
+            if not base:
+                continue
+            direct = os.path.join(TOOLS_DIR, base)
+            if os.path.isfile(direct):
+                saved.append(direct)
+                continue
+            matches = glob.glob(os.path.join(TOOLS_DIR, f'{base}.*'))
             if matches:
                 saved.append(matches[0])
         if not saved:

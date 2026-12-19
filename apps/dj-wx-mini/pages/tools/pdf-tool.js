@@ -43,18 +43,24 @@ Page({
     this.setData({ enhance: e.currentTarget.dataset.val || 'white_stamp' });
   },
 
-  _uploadOne(url, filePath) {
+  _errText(raw, fallback) {
+    if (typeof raw === 'string' && raw.trim()) return raw.trim();
+    if (Array.isArray(raw) && raw.length && raw[0] && raw[0].msg) return String(raw[0].msg);
+    return fallback;
+  },
+
+  _uploadOne(url, filePath, fieldName = 'file') {
     return new Promise((resolve, reject) => {
       wx.uploadFile({
         url,
         filePath,
-        name: 'file',
+        name: fieldName,
         header: auth.getAuthHeader(),
         success: (res) => {
           try {
             const body = JSON.parse(res.data || '{}');
             if (res.statusCode >= 400 || body.code !== 200) {
-              reject(new Error(body.detail || body.message || '上传失败'));
+              reject(new Error(this._errText(body.detail || body.message, '上传失败')));
               return;
             }
             resolve(body.data);
@@ -76,8 +82,10 @@ Page({
     try {
       const fileIds = [];
       for (const p of this.data.scanImages) {
-        const uploaded = await this._uploadOne(api.toolsImageUploadApi, p);
-        fileIds.push(uploaded.file_id);
+        const uploaded = await this._uploadOne(api.toolsImageUploadApi, p, 'f');
+        const fid = uploaded && (uploaded.file_id || uploaded.name);
+        if (!fid) throw new Error('图片上传返回异常');
+        fileIds.push(fid);
       }
       wx.request({
         url: api.toolsPdfProcessApi,
@@ -87,7 +95,7 @@ Page({
         data: { action: 'images_to_pdf', file_ids: fileIds, enhance: this.data.enhance },
         success: (res) => {
           if (res.statusCode >= 400 || !res.data || res.data.code !== 200) {
-            wx.showToast({ title: (res.data && res.data.detail) || '生成 PDF 失败', icon: 'none' });
+            wx.showToast({ title: this._errText(res.data && (res.data.detail || res.data.message), '生成 PDF 失败'), icon: 'none' });
             this.setData({ running: false });
             return;
           }
