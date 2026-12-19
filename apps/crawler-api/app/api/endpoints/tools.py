@@ -7,6 +7,7 @@ import re
 import secrets
 import shutil
 import time
+from typing import Optional
 
 import aiofiles
 import httpx
