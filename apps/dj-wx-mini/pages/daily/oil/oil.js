@@ -12,6 +12,8 @@ Page({
     lastAdj: '',
     nextAdj: '',
     nextAdjDays: '',
+    detectedProv: '',
+    detectedCity: '',
     current: null,   // 当前选中省份
     currentIndex: 0
   },
@@ -42,11 +44,16 @@ Page({
             p98Text: p.p98 != null ? p.p98.toFixed(2) : null
           }));
 
-          // 记住上次选的省，否则默认北京
+          // 优先使用用户手动选过的省份；未手动选择时自动定位到当前 IP 所在省份，最后兜底北京
+          const detectedProv = d.detected_prov || '';
+          const detectedCity = d.detected_city || '';
           let idx = 0;
-          const last = wx.getStorageSync('dailyOilProv');
-          if (last) {
-            const i = provinces.findIndex((p) => p.prov === last);
+          const manualProv = wx.getStorageSync('dailyOilProv');
+          if (manualProv) {
+            const i = provinces.findIndex((p) => p.prov === manualProv);
+            if (i >= 0) idx = i;
+          } else if (detectedProv) {
+            const i = provinces.findIndex((p) => p.prov === detectedProv);
             if (i >= 0) idx = i;
           }
 
@@ -58,6 +65,8 @@ Page({
             lastAdj: d.last_adj || '',
             nextAdj: d.next_adj || '',
             nextAdjDays: this.calcDays(d.next_adj),
+            detectedProv,
+            detectedCity,
             current: provinces[idx] || null,
             currentIndex: idx
           });
@@ -91,6 +100,15 @@ Page({
     if (!p) return;
     wx.setStorageSync('dailyOilProv', p.prov);
     this.setData({ current: p, currentIndex: idx });
+  },
+
+  jumpToDetected() {
+    const prov = this.data.detectedProv;
+    if (!prov) return;
+    const idx = this.data.provinces.findIndex((p) => p.prov === prov);
+    if (idx < 0) return;
+    wx.removeStorageSync('dailyOilProv');
+    this.setData({ current: this.data.provinces[idx], currentIndex: idx });
   },
 
   onShareAppMessage() {

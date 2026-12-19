@@ -4,7 +4,7 @@
     <!-- 调价窗口提醒 -->
     <view class="card adj-card" wx:if="{{nextAdj}}">
       <view class="adj-left">
-        <text class="adj-title">⏰ 下次调价</text>
+        <text class="adj-title">下次调价</text>
         <text class="adj-date">{{nextAdj}}</text>
         <text class="adj-days">{{nextAdjDays}}</text>
       </view>
@@ -16,6 +16,10 @@
 
     <!-- 当前省份大字价格 -->
     <view class="card" wx:if="{{current}}">
+      <view class="geo-bar" wx:if="{{detectedProv}}">
+        <text class="geo-label">当前定位：{{detectedProv}}{{detectedCity && detectedCity !== detectedProv + '市' ? ' · ' + detectedCity : ''}}</text>
+        <text class="geo-back" wx:if="{{current.prov !== detectedProv}}" bindtap="jumpToDetected">回到所在省</text>
+      </view>
       <scroll-view scroll-x class="prov-scroll" scroll-into-view="prov-{{currentIndex}}" scroll-with-animation>
         <view
           wx:for="{{provinces}}"

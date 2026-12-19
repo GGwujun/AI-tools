@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone, date as date_cls
 from typing import Optional
 
 import httpx
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 
 router = APIRouter()
@@ -293,11 +293,58 @@ async def _oil_from_tianapi(key: str):
     return sorted(ok, key=lambda x: PROVINCES.index(x["prov"]))
 
 
+def _client_ip(request: Request) -> str:
+    ip = (request.headers.get("x-real-ip") or "").strip()
+    if not ip:
+        xff = request.headers.get("x-forwarded-for") or ""
+        if xff:
+            ip = xff.split(",")[0].strip()
+    if not ip and request.client:
+        ip = request.client.host or ""
+    return ip
+
+
+async def _detect_province_by_ip(ip: str):
+    """根据客户端公网 IP 识别所在省份与城市（免隐私弹窗，2s 超时静默降级）。"""
+    if not ip or ip.startswith(("127.", "10.", "192.168.", "172.16.", "172.17.", "172.18.", "::1", "localhost")):
+        return "", ""
+    cache_key = f"ip_prov:{ip}"
+    cached = _cache_get(cache_key, 6 * 3600)
+    if cached is not None:
+        return cached
+    prov, city = "", ""
+    try:
+        async with httpx.AsyncClient(timeout=2.5, headers={"User-Agent": UA}) as client:
+            r = await client.get("https://whois.pconline.com.cn/ipJson.jsp", params={"ip": ip, "json": "true"})
+            if r.status_code == 200:
+                body = json.loads(r.content.decode("gb18030", errors="ignore").strip())
+                raw_pro = (body.get("pro") or "").strip()
+                raw_city = (body.get("city") or "").strip()
+                short = _prov_short(raw_pro)
+                if short in PROVINCES:
+                    prov, city = short, raw_city
+    except Exception:
+        pass
+    _cache_set(cache_key, 6 * 3600, (prov, city))
+    return prov, city
+
+
+def _attach_detected_geo(result: dict, prov: str, city: str) -> dict:
+    if result.get("code") != 200 or not isinstance(result.get("data"), dict):
+        return result
+    data = dict(result["data"])
+    data["detected_prov"] = prov
+    data["detected_city"] = city
+    return {**result, "data": data}
+
+
 @router.get("/oil", summary="今日油价(31省)")
-async def daily_oil():
+async def daily_oil(request: Request):
+    ip = _client_ip(request)
+    detected_prov, detected_city = await _detect_province_by_ip(ip)
     cached = _cache_get("oil", 4 * 3600)
     if cached:
-        return cached
+        return _attach_detected_geo(cached, detected_prov, detected_city)
     tip = "油价仅供参考，以加油站实际价格为准"
     # 1) 小熊油耗实时抓取（免 key，调价窗口信息最全）
     try:
@@ -308,7 +355,7 @@ async def daily_oil():
                       "data": {"source": "小熊油耗", "updated_at": last_adj or datetime.now(TZ8).strftime("%Y-%m-%d %H:%M"),
                                "last_adj": last_adj, "next_adj": next_adj, "provinces": provinces}}
             _cache_set("oil", 4 * 3600, result)
-            return result
+            return _attach_detected_geo(result, detected_prov, detected_city)
     except Exception:
         pass
     # 2) 天行数据（可选 key，含 98#）
@@ -321,7 +368,7 @@ async def daily_oil():
                           "data": {"source": "天行数据", "updated_at": datetime.now(TZ8).strftime("%Y-%m-%d %H:%M"),
                                    "last_adj": "", "next_adj": "", "provinces": provinces}}
                 _cache_set("oil", 12 * 3600, result)
-                return result
+                return _attach_detected_geo(result, detected_prov, detected_city)
         except Exception:
             pass
     # 3) 静态兜底
@@ -336,7 +383,7 @@ async def daily_oil():
     except Exception:
         result = {"code": 502, "message": "油价数据暂不可用"}
         _cache_set("oil", 30, result)
-    return result
+    return _attach_detected_geo(result, detected_prov, detected_city)
 
 
 # ---------------------------------------------------------------------------

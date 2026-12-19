@@ -85,8 +85,25 @@
 }
 
 .prov-chip.active {
-  background: var(--mp-well);
+  background: #ff6a00;
   color: #fff;
+  font-weight: 600;
+}
+
+.geo-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18rpx;
+  font-size: 24rpx;
+}
+
+.geo-label {
+  color: var(--mp-text-3);
+}
+
+.geo-back {
+  color: #ff6a00;
   font-weight: 600;
 }
 
@@ -116,6 +133,7 @@
   font-weight: 700;
   color: #ff6a00;
   margin: 8rpx 0 4rpx;
+  font-variant-numeric: tabular-nums;
 }
 
 .price-unit {
@@ -161,6 +179,7 @@
 .col-price {
   flex: 1;
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .loading-card {
