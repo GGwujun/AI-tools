@@ -807,6 +807,43 @@ async def tool_subtitle(src: str, params: dict, meta: dict) -> dict:
     return _file_result('subtitled', out, extra)
 
 
+ASR_CHUNK_SECONDS = 25  # 智谱 transcriptions 单片硬限制 30 秒，按 25 秒切片留足安全余量
+
+
+async def _transcribe_wav_chunk(client: httpx.AsyncClient, wav_path: str, api_key: str) -> str:
+    data = {'model': ASR_MODEL, 'stream': 'false'}
+    headers = {'Authorization': f'Bearer {api_key}'}
+    with open(wav_path, 'rb') as wav_file:
+        content = wav_file.read()
+    files = {'file': ('audio.wav', content, 'audio/wav')}
+    resp = await client.post(ZHIPU_ASR_URL, data=data, files=files, headers=headers)
+    if resp.status_code in (404, 405):
+        files = {'file': ('audio.wav', content, 'audio/wav')}
+        resp = await client.post(ZHIPU_ASR_FALLBACK_URL, data=data, files=files, headers=headers)
+
+    if resp.status_code != 200:
+        detail = f'语音识别失败（HTTP {resp.status_code}）'
+        try:
+            upstream_error = (resp.json().get('error') or {})
+            if upstream_error.get('message'):
+                detail = f"语音识别失败: {upstream_error['message']}"
+        except ValueError:
+            pass
+        raise HTTPException(status_code=502, detail=detail)
+
+    try:
+        payload = resp.json()
+    except ValueError:
+        raise HTTPException(status_code=502, detail='语音识别返回异常')
+
+    text = ''
+    choices = payload.get('choices') or []
+    if choices:
+        text = ((choices[0].get('message') or {}).get('content')
+                or choices[0].get('text') or '')
+    return (text or payload.get('text') or '').strip()
+
+
 async def tool_asr(src: str, params: dict, meta: dict) -> dict:
     api_key = os.getenv('ZHIPU_API_KEY', '')
     if not api_key:
@@ -816,57 +853,63 @@ async def tool_asr(src: str, params: dict, meta: dict) -> dict:
     if meta['duration'] > ASR_MAX_SECONDS:
         raise HTTPException(status_code=400, detail='视频最长支持 10 分钟转文字')
 
-    # 转成 16kHz 单声道 wav（智谱 ASR 推荐格式）
-    wav_path = _out_path('_asr', 'wav')
-    await _run_ffmpeg(FFMPEG_BASE + ['-i', src, '-vn', '-ac', '1', '-ar', '16000',
-                                     '-c:a', 'pcm_s16le', wav_path])
+    chunk_prefix = os.path.join(TOOLS_DIR, f'_asr_{secrets.token_hex(6)}')
+    chunk_pattern = f'{chunk_prefix}_%03d.wav'
+    chunk_files = []
     try:
-        if os.path.getsize(wav_path) > ASR_MAX_WAV_BYTES:
+        # 统一按 25 秒切片为 16kHz 单声道 WAV，兼容智谱 0-30 秒单文件限制
+        await _run_ffmpeg(FFMPEG_BASE + [
+            '-i', src, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le',
+            '-f', 'segment', '-segment_time', str(ASR_CHUNK_SECONDS),
+            '-reset_timestamps', '1', chunk_pattern,
+        ])
+        import glob as _glob
+        chunk_files = sorted(_glob.glob(f'{chunk_prefix}_*.wav'))
+        # 过滤末尾不足 0.3 秒的空静音碎片（16kHz*2B*0.3s ≈ 9600B）
+        valid_chunks = [(idx, p) for idx, p in enumerate(chunk_files) if os.path.getsize(p) >= 9600]
+        if not valid_chunks and chunk_files:
+            valid_chunks = [(0, chunk_files[0])]
+        if not valid_chunks:
+            raise HTTPException(status_code=400, detail='未能提取出有效音频')
+
+        total_bytes = sum(os.path.getsize(p) for _, p in valid_chunks)
+        if total_bytes > ASR_MAX_WAV_BYTES:
             raise HTTPException(status_code=413, detail='音频文件过大，无法转文字')
 
-        data = {'model': ASR_MODEL, 'stream': 'false'}
-        headers = {'Authorization': f'Bearer {api_key}'}
-        async with httpx.AsyncClient(timeout=300) as client:
-            with open(wav_path, 'rb') as wav_file:
-                files = {'file': ('audio.wav', wav_file, 'audio/wav')}
-                resp = await client.post(ZHIPU_ASR_URL, data=data, files=files, headers=headers)
-            if resp.status_code in (404, 405):
-                # 旧版端点降级
-                with open(wav_path, 'rb') as wav_file:
-                    files = {'file': ('audio.wav', wav_file, 'audio/wav')}
-                    resp = await client.post(ZHIPU_ASR_FALLBACK_URL, data=data, files=files, headers=headers)
+        sem = asyncio.Semaphore(3)
+        async with httpx.AsyncClient(timeout=120) as client:
+            async def run_one(idx: int, path: str):
+                async with sem:
+                    txt = await _transcribe_wav_chunk(client, path, api_key)
+                    return idx, txt
 
-        if resp.status_code != 200:
-            detail = f'语音识别失败（HTTP {resp.status_code}）'
-            try:
-                upstream_error = (resp.json().get('error') or {})
-                if upstream_error.get('message'):
-                    detail = f"语音识别失败: {upstream_error['message']}"
-            except ValueError:
-                pass
-            raise HTTPException(status_code=502, detail=detail)
+            results = await asyncio.gather(*(run_one(idx, p) for idx, p in valid_chunks))
 
-        try:
-            payload = resp.json()
-        except ValueError:
-            raise HTTPException(status_code=502, detail='语音识别返回异常')
+        results.sort(key=lambda x: x[0])
+        chunk_texts = []
+        chunk_segments = []
+        total_dur = float(meta['duration'] or 0)
+        for idx, txt in results:
+            if not txt:
+                continue
+            chunk_texts.append(txt)
+            start = round(idx * ASR_CHUNK_SECONDS, 1)
+            end = round(min(total_dur, (idx + 1) * ASR_CHUNK_SECONDS), 1) if total_dur > 0 else round((idx + 1) * ASR_CHUNK_SECONDS, 1)
+            chunk_segments.append({'start': start, 'end': end, 'text': txt})
 
-        text = ''
-        choices = payload.get('choices') or []
-        if choices:
-            text = ((choices[0].get('message') or {}).get('content')
-                    or choices[0].get('text') or '')
-        text = (text or payload.get('text') or '').strip()
-        if not text:
+        full_text = '\n'.join(chunk_texts).strip()
+        if not full_text:
             raise HTTPException(status_code=400, detail='未能识别出文字内容')
 
         return {
             'output_type': 'text',
-            'text': text,
+            'text': full_text,
+            'chunks': chunk_segments,
             'duration': round(meta['duration'], 1),
         }
     finally:
-        _quiet_remove(wav_path)
+        for p in chunk_files:
+            _quiet_remove(p)
 
 
 # 整段重编码的工具：限制源视频时长，避免长视频跑到 600s 超时白等
