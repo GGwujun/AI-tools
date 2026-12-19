@@ -28,7 +28,7 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     permissions:
       contents: read
       packages: write
@@ -57,10 +57,7 @@ jobs:
           echo "tags=$tags" >> $GITHUB_OUTPUT
           echo "owner=$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')" >> $GITHUB_OUTPUT
 
-      # ============ ghcr.io (多架构, 用 buildx) ============
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
-
+      # ============ ghcr.io (amd64, 用 buildx + GHA 缓存) ============
       - name: Set up Buildx
         uses: docker/setup-buildx-action@v3
 
@@ -71,12 +68,12 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build & push to ghcr (amd64 + arm64)
+      - name: Build & push to ghcr (amd64)
         uses: docker/build-push-action@v6
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.dockerfile }}
-          platforms: linux/amd64,linux/arm64
+          platforms: linux/amd64
           push: true
           tags: |
             ${{ env.GHCR_REGISTRY }}/${{ steps.tags.outputs.owner }}/${{ matrix.app }}:${{ github.ref_name == 'master' && 'latest' || github.ref_name }}
