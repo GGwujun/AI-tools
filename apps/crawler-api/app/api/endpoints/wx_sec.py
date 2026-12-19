@@ -680,6 +680,8 @@ async def _dispatch_subscribe_internal(template_id: str, page: str, data: dict) 
                         _save_subscribes(store)
                 else:
                     failed += 1
+                    logger.warning('subscribe_send fail tpl=%s oid=%s errcode=%s errmsg=%s',
+                                   template_id[:8], oid[:8], res_json.get('errcode'), res_json.get('errmsg'))
                     if res_json.get('errcode') == 43101:
                         with _sub_lock:
                             store = _load_subscribes()
@@ -720,21 +722,25 @@ async def _run_auto_push_tick():
             _save_push_log(log_data)
             logger.info('auto_push scene=%s targets=%d sent=%d failed=%d', scene, res['targets'], res['sent'], res['failed'])
 
-    # 1. 每日早报 08:00~08:59
+    # 1. 每日早报 08:00~08:59（日报提醒模板：time1 / thing2 / thing3 / thing19）
     if hh == 8:
         await _try_push('brief', 'pages/daily/brief/brief', {
-            'thing1': {'value': '今日油价金价与精选早报已更新'},
-            'time2': {'value': now.strftime('%Y-%m-%d %H:%M')},
+            'time1': {'value': now.strftime('%Y年%m月%d日 %H:%M')},
+            'thing2': {'value': '今日油价金价与精选早报已更新'},
+            'thing3': {'value': '点击查看今日金价油价与精选资讯'},
+            'thing19': {'value': '每日早报'},
         })
 
-    # 2. 公历重要节日 09:00~09:59
+    # 2. 公历重要节日 09:00~09:59（节日祝福模板：thing1 / time2 / thing3）
     if hh == 9 and md in FIXED_FESTIVALS:
+        fest_name = FIXED_FESTIVALS[md].replace('快乐', '') or FIXED_FESTIVALS[md]
         await _try_push('festival', 'pages/fun/countdown/countdown', {
-            'thing1': {'value': FIXED_FESTIVALS[md]},
-            'time2': {'value': today},
+            'thing1': {'value': fest_name[:20]},
+            'time2': {'value': now.strftime('%Y年%m月%d日')},
+            'thing3': {'value': f'{FIXED_FESTIVALS[md]}，祝您万事顺意'[:20]},
         })
 
-    # 3. 油价调价前夜 18:00~18:59
+    # 3. 油价调价前夜 18:00~18:59（油价调整模板：amount2 / date3 / thing4 / thing5 / amount6）
     if hh == 18:
         try:
             async with httpx.AsyncClient(timeout=8) as c:
@@ -743,9 +749,20 @@ async def _run_auto_push_tick():
                 next_adj = str(oil_data.get('next_adj') or '')
                 tomorrow = (now + timedelta(days=1)).strftime('%Y-%m-%d')
                 if tomorrow in next_adj or today in next_adj:
+                    provs = oil_data.get('provinces') or []
+                    p92_vals = [p.get('p92') for p in provs if isinstance(p, dict) and p.get('p92')]
+                    avg92 = round(sum(p92_vals) / len(p92_vals), 2) if p92_vals else 8.00
+                    adj_date_str = next_adj[:10] if len(next_adj) >= 10 else tomorrow
+                    try:
+                        adj_dt = datetime.strptime(adj_date_str, '%Y-%m-%d').strftime('%Y年%m月%d日')
+                    except Exception:
+                        adj_dt = now.strftime('%Y年%m月%d日')
                     await _try_push('oil', 'pages/daily/oil/oil', {
-                        'thing1': {'value': '油价调价窗口将启，点此查看最新油价'},
-                        'time2': {'value': next_adj[:20] or tomorrow},
+                        'amount2': {'value': '0.00元'},
+                        'date3': {'value': adj_dt},
+                        'thing4': {'value': '新一轮调价窗口将启，点此查省价'},
+                        'thing5': {'value': '92#汽油'},
+                        'amount6': {'value': f'{avg92:.2f}元'},
                     })
         except Exception:
             pass
