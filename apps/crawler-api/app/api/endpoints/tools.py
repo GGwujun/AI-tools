@@ -2215,11 +2215,11 @@ async def upload_pdf_file(request: Request, file: UploadFile = File(...)):
 @router.post('/pdf_process', summary='免费 PDF 急救站（拍图白底转 PDF / PDF 合并删页转图）')
 async def process_pdf_tool(request: Request):
     import fitz
-    from PIL import Image, ImageEnhance, ImageOps
     body = await request.json()
     action = str(body.get('action') or 'images_to_pdf')
 
     if action == 'images_to_pdf':
+        from PIL import Image, ImageEnhance, ImageOps
         file_ids = body.get('file_ids') or []
         if not file_ids:
             raise HTTPException(status_code=400, detail='请先选择至少 1 张图片')

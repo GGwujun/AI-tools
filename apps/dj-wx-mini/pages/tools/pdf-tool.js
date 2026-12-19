@@ -172,7 +172,7 @@ Page({
       },
       success: (res) => {
         if (res.statusCode >= 400 || !res.data || res.data.code !== 200) {
-          wx.showToast({ title: (res.data && res.data.detail) || '处理失败', icon: 'none' });
+          wx.showToast({ title: this._errText(res.data && (res.data.detail || res.data.message), '处理失败'), icon: 'none' });
           this.setData({ running: false });
           return;
         }
