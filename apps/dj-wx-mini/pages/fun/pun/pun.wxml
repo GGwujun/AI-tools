@@ -17,8 +17,8 @@
       <text class="pun-text">{{current.t}}</text>
       <text class="pun-cat"># {{current.c}}</text>
       <view class="pun-actions" catchtap="stop">
-        <text class="pun-btn" catchtap="copy">📋 复制</text>
-        <text class="pun-btn primary" catchtap="next">🎲 换一条</text>
+        <text class="pun-btn" catchtap="copy">复制</text>
+        <text class="pun-btn primary" catchtap="next">换一条</text>
       </view>
     </view>
 

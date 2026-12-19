@@ -69,7 +69,7 @@
       </view>
     </view>
 
-    <button class="start-btn" bindtap="start">🚀 开始弹幕</button>
+    <button class="start-btn" bindtap="start">开始弹幕</button>
 
     <view class="footer-note">
       <text>开始后屏幕常亮，点击屏幕退出</text>

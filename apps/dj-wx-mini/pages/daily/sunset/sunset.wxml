@@ -6,15 +6,15 @@
       <view class="loc-row" bindtap="chooseLocation">
         <view class="loc-info">
           <text class="loc-label">观测地点</text>
-          <text class="loc-name">📍 {{placeName}}</text>
+          <text class="loc-name">{{placeName}}</text>
         </view>
         <text class="loc-change">更换</text>
       </view>
 
       <view class="seg-row">
         <view class="seg">
-          <view class="seg-item {{mode === 'sunrise' ? 'active' : ''}}" bindtap="setMode" data-mode="sunrise">🌅 朝霞</view>
-          <view class="seg-item {{mode === 'sunset' ? 'active' : ''}}" bindtap="setMode" data-mode="sunset">🌇 晚霞</view>
+          <view class="seg-item {{mode === 'sunrise' ? 'active' : ''}}" bindtap="setMode" data-mode="sunrise">朝霞</view>
+          <view class="seg-item {{mode === 'sunset' ? 'active' : ''}}" bindtap="setMode" data-mode="sunset">晚霞</view>
         </view>
         <view class="seg">
           <view class="seg-item {{day === 'today' ? 'active' : ''}}" bindtap="setDay" data-day="today">今天</view>
@@ -39,15 +39,15 @@
 
       <view class="sun-row">
         <view class="sun-item">
-          <text class="sun-label">🌅 日出</text>
+          <text class="sun-label">日出</text>
           <text class="sun-value">{{result.sunrise}}</text>
         </view>
         <view class="sun-item">
-          <text class="sun-label">🌇 日落</text>
+          <text class="sun-label">日落</text>
           <text class="sun-value">{{result.sunset}}</text>
         </view>
         <view class="sun-item">
-          <text class="sun-label">⏱ 最佳时段</text>
+          <text class="sun-label">最佳时段</text>
           <text class="sun-value">{{result.window.start}}-{{result.window.end}}</text>
         </view>
       </view>

@@ -256,7 +256,7 @@ Page({
       dice: `摇骰子摇出了 ${this.data.total} 点，你敢来挑战吗`,
       yesno: `纠结吗？我帮你决定了一个字：${this.data.yesno}`,
       number: '随机数生成器，摇一摇就有答案',
-      pick: '点名抽人神器，团队抽签就靠它'
+      pick: '点名抽签｜公平随机选人'
     };
     return { title: map[this.data.mode], path: '/pages/fun/dice/dice' };
   }

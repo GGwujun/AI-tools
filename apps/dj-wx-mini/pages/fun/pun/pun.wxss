@@ -84,7 +84,7 @@
 
 .pun-btn.primary {
   color: #fff;
-  background: linear-gradient(135deg, #ff8a5c, #ff5a3c);
+  background: var(--mp-brand);
   font-weight: 600;
 }
 

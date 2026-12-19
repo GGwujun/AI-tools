@@ -53,7 +53,7 @@
 .go-btn {
   margin-top: 10rpx;
   border-radius: 999rpx;
-  background: linear-gradient(135deg, #1565ff, #7a2ff2);
+  background: var(--mp-brand);
   color: #fff;
   font-size: 30rpx;
   font-weight: 700;

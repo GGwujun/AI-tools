@@ -41,7 +41,7 @@
   <!-- 过关弹层 -->
   <view class="mask" wx:if="{{showPass}}">
     <view class="dialog">
-      <text class="dialog-emoji">🎉</text>
+      <text class="dialog-emoji"></text>
       <text class="dialog-title">全部找到！</text>
       <text class="dialog-sub">当前得分 {{score}} 分</text>
       <button class="dialog-btn" bindtap="nextLevel">下一关</button>
@@ -51,7 +51,7 @@
   <!-- 通关弹层 -->
   <view class="mask" wx:if="{{showFinish}}">
     <view class="dialog">
-      <text class="dialog-emoji">🏆</text>
+      <text class="dialog-emoji"></text>
       <text class="dialog-title">全部通关！</text>
       <text class="dialog-sub">得分 {{score}} 分 · 用时 {{usedTime}} · 失误 {{wrongCount}} 次</text>
       <button class="dialog-btn" bindtap="startGame">再来一局</button>

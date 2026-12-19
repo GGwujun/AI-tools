@@ -5,9 +5,9 @@
     <view class="mp-card head-card">
       <view class="head-top">
         <text class="head-title">视频台词与字幕提取</text>
-        <text class="head-badge">B站秒抓 · 全平台转写</text>
+        <text class="head-badge">B站直取 · 语音转写</text>
       </view>
-      <text class="head-desc">提取教学/口播视频里的完整字幕与逐字稿，支持时间轴搜索、导出 SRT 字幕，或一键送去违禁词检测与提词器。</text>
+      <text class="head-desc">提取视频中的字幕与逐字稿，支持时间轴搜索、复制 SRT，或直接发送到违禁词检测与提词器。</text>
     </view>
 
     <!-- 视频来源卡 -->
@@ -73,7 +73,7 @@
         <text class="plain-text" user-select>{{result.full_text}}</text>
       </view>
 
-      <!-- 闭环快捷操作 -->
+      <!-- 快捷操作 -->
       <view class="action-grid">
         <view class="act-btn" hover-class="press" bindtap="copyPlain">复制纯文本</view>
         <view class="act-btn" hover-class="press" bindtap="copySrt">复制 SRT 字幕</view>
@@ -85,7 +85,7 @@
   </scroll-view>
 
   <view class="mp-dock">
-    <button wx:if="{{result}}" class="mp-btn-primary dock-btn" hover-class="press" bindtap="copyPlain">一键复制全部台词</button>
-    <button wx:else class="mp-btn-primary dock-btn" loading="{{running}}" disabled="{{running}}" hover-class="press" bindtap="startRun">立即提取字幕与台词</button>
+    <button wx:if="{{result}}" class="mp-btn-primary dock-btn" hover-class="press" bindtap="copyPlain">复制全部台词</button>
+    <button wx:else class="mp-btn-primary dock-btn" loading="{{running}}" disabled="{{running}}" hover-class="press" bindtap="startRun">开始提取</button>
   </view>
 </view>

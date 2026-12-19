@@ -50,7 +50,7 @@
 
     <!-- 完整解析 -->
     <view class="card">
-      <text class="card-title">🔒 完整解析</text>
+      <text class="card-title">完整解析</text>
 
       <block wx:if="{{unlocked}}">
         <view class="report-sec">
@@ -77,7 +77,7 @@
       </block>
 
       <view wx:else class="lock-box">
-        <text class="lock-icon">🎁</text>
+        <text class="lock-icon"></text>
         <text class="lock-text">看一段视频广告，解锁 {{result.code}} 的完整报告：性格画像、适合方向、同款名人、恋爱建议</text>
         <button class="unlock-btn {{adLoading ? 'loading' : ''}}" bindtap="unlock" disabled="{{adLoading}}">
           {{adLoading ? '广告加载中…' : '观看视频解锁'}}
@@ -86,7 +86,7 @@
       </view>
     </view>
 
-    <button class="restart-btn" bindtap="restart">🔄 重新测试</button>
+    <button class="restart-btn" bindtap="restart">重新测试</button>
     <view class="footer-note">
       <text>把测试结果分享给朋友，看看 TA 是什么人格</text>
     </view>

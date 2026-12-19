@@ -16,7 +16,8 @@
   padding: 28rpx;
   margin-bottom: 24rpx;
   border-radius: 30rpx;
-  background: linear-gradient(135deg, rgba(21, 101, 255, 0.08), rgba(122, 47, 242, 0.06));
+  background: var(--mp-card);
+  border: 1rpx solid var(--mp-card-border);
   border: 1rpx solid var(--mp-card-border);
 }
 
@@ -247,7 +248,7 @@
 .run-btn {
   margin: 8rpx 0 32rpx;
   border-radius: 999rpx;
-  background: linear-gradient(135deg, #1565ff, #7a2ff2);
+  background: var(--mp-brand);
   color: #fff;
   font-size: 30rpx;
   font-weight: 700;
@@ -257,7 +258,7 @@
 .run-btn[disabled] {
   opacity: 0.6;
   color: #fff;
-  background: linear-gradient(135deg, #1565ff, #7a2ff2);
+  background: var(--mp-brand);
 }
 
 /* 处理中 */
@@ -393,7 +394,7 @@
 }
 
 .primary-btn {
-  background: linear-gradient(135deg, #1565ff, #7a2ff2);
+  background: var(--mp-brand);
   color: #fff;
 }
 

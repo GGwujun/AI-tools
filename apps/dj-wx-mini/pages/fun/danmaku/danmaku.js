@@ -82,7 +82,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '手持弹幕｜演唱会应援、机场接机神器',
+      title: '手持弹幕｜全屏滚动大字展示',
       path: '/pages/fun/danmaku/danmaku'
     };
   }

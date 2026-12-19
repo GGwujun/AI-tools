@@ -65,7 +65,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '提词器｜拍视频神器',
+      title: '悬浮提词器｜拍口播不卡词',
       path: '/pages/fun/teleprompter/teleprompter'
     };
   },

@@ -29,7 +29,7 @@
 
       <view class="hero-actions">
         <button class="btn-save" bindtap="save" disabled="{{saving}}">
-          {{saving ? '保存中…' : '💾 保存壁纸'}}
+          {{saving ? '保存中…' : '保存高清壁纸'}}
         </button>
       </view>
     </view>

@@ -16,7 +16,7 @@
       <view class="char-info">
         <view class="char-name-row">
           <text class="char-name">{{item.name}}</text>
-          <text class="char-hot" wx:if="{{item.hot}}">🔥 成功率高</text>
+          <text class="char-hot" wx:if="{{item.hot}}">成功率高</text>
         </view>
         <text class="char-code">{{item.code}}</text>
         <text class="char-note">{{item.note}}</text>

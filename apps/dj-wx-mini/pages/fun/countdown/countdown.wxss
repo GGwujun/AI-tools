@@ -104,7 +104,7 @@
 .save-btn {
   margin-top: 8rpx;
   border-radius: 999rpx;
-  background: linear-gradient(135deg, #1565ff, #7a2ff2);
+  background: var(--mp-brand);
   color: #fff;
   font-size: 28rpx;
   font-weight: 700;

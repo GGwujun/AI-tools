@@ -2,7 +2,7 @@
   <!-- 常看对标博主收藏夹 -->
   <view wx:if="{{watchlist.length}}" class="mp-card watch-card">
     <view class="card-head">
-      <text class="card-title">常看对标博主（点一下秒拉最新）</text>
+      <text class="card-title">常看博主</text>
       <text class="watch-cnt tnum">{{watchlist.length}} / 8</text>
     </view>
     <scroll-view scroll-x class="watch-scroll" enhanced show-scrollbar="{{false}}">
@@ -30,13 +30,13 @@
     <textarea
       class="mp-well url-input"
       value="{{profileUrl}}"
-      placeholder="粘贴博主主页分享链接，一次拉取近 20 条作品并自动标出爆款..."
+      placeholder="粘贴博主主页分享链接，获取最近 20 条作品..."
       maxlength="500"
       auto-height
       bindinput="onInput"
     ></textarea>
     <button class="mp-btn-primary fetch-btn" loading="{{loading}}" bindtap="fetchProfile">
-      {{loading ? '正在拉取博主作品...' : '一键扒取近 20 条作品'}}
+      {{loading ? '正在获取作品...' : '获取最近 20 条作品'}}
     </button>
     <text wx:if="{{error}}" class="err-msg">{{error}}</text>
   </view>
@@ -50,7 +50,7 @@
           <text class="author-sub tnum">近 {{items.length}} 条均值点赞 {{avgDigg}}</text>
         </view>
         <view class="watch-btn {{isWatched ? 'watched' : ''}}" bindtap="toggleWatchCurrent">
-          {{isWatched ? '已收藏对标' : '+ 收藏对标'}}
+          {{isWatched ? '已关注' : '+ 关注博主'}}
         </view>
       </view>
       <view class="sort-tabs">
@@ -75,7 +75,7 @@
           <view class="post-stats tnum">
             <text>赞 {{item.diggText}}</text>
             <text>评 {{item.commentText}}</text>
-            <text class="go-detail">去拆解 ›</text>
+            <text class="go-detail">查看 ›</text>
           </view>
         </view>
       </view>

@@ -4,10 +4,10 @@
     <!-- 顶部说明卡 -->
     <view class="mp-card head-card">
       <view class="head-top">
-        <text class="head-title">五维二创优化工作台</text>
-        <text class="head-badge tnum">已开 {{enabledCount}} / 5 维</text>
+        <text class="head-title">视频去重优化</text>
+        <text class="head-badge tnum">已选 {{enabledCount}} / 5 项</text>
       </view>
-      <text class="head-desc">单次 FFmpeg 极速重构视频元数据、边缘像素、色彩曲线与微变速节奏，并生成处理前后对比体检单。</text>
+      <text class="head-desc">单次处理完成画幅微调、色彩、微变速与元数据更新，生成处理前后参数对比。</text>
     </view>
 
     <!-- 视频来源卡 -->
@@ -37,8 +37,8 @@
 
     <!-- 进行中 / 错误（置于参数上方，确保首屏立即可见） -->
     <view wx:if="{{running}}" class="mp-card state-card tnum">
-      <text class="state-title">正在执行单 Pass 五维重构（{{elapsed}}s）…</text>
-      <text class="state-sub">一次编码同时完成 5 项指纹优化，不多次损画质</text>
+      <text class="state-title">正在处理视频（{{elapsed}}s）…</text>
+      <text class="state-sub">单次编码完成多项调整，尽量减少画质损失</text>
     </view>
     <view wx:if="{{error}}" class="mp-card err-card">
       <text class="err-text">{{error}}</text>
@@ -47,8 +47,8 @@
     <!-- 五维开关 -->
     <view class="mp-card sec-card">
       <view class="sec-head">
-        <text class="sec-title">优化维度开关</text>
-        <text class="sec-sub">肉眼近乎无感，指纹全更新</text>
+        <text class="sec-title">优化项开关</text>
+        <text class="sec-sub">画面观感基本不变，文件特征已更新</text>
       </view>
 
       <view class="dim-list">
@@ -65,7 +65,7 @@
     <!-- 体检报告 -->
     <view wx:if="{{result}}" class="mp-card res-card">
       <view class="sec-head">
-        <text class="sec-title">二创优化体检单</text>
+        <text class="sec-title">处理前后对比</text>
         <text class="ok-badge tnum">耗时 {{result.elapsedSec}}s</text>
       </view>
 
@@ -103,6 +103,6 @@
 
   <view class="mp-dock">
     <button wx:if="{{result}}" class="mp-btn-primary dock-btn" hover-class="press" bindtap="saveResult">保存优化后视频到相册</button>
-    <button wx:else class="mp-btn-primary dock-btn" loading="{{running}}" disabled="{{running}}" hover-class="press" bindtap="startRun">一键执行五维优化</button>
+    <button wx:else class="mp-btn-primary dock-btn" loading="{{running}}" disabled="{{running}}" hover-class="press" bindtap="startRun">开始处理</button>
   </view>
 </view>

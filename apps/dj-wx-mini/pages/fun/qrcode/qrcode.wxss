@@ -72,7 +72,7 @@
 .gen-btn {
   width: 100%;
   height: 100rpx;
-  background: linear-gradient(135deg, #a78bfa, #7c3aed);
+  background: var(--mp-brand);
   color: #fff;
   font-size: 34rpx;
   font-weight: 700;
@@ -121,7 +121,7 @@
 
 .action-btn.primary {
   color: #fff;
-  background: linear-gradient(135deg, #a78bfa, #7c3aed);
+  background: var(--mp-brand);
   font-weight: 600;
 }
 

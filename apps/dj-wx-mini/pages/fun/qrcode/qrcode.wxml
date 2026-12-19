@@ -12,7 +12,7 @@
         auto-height
       ></textarea>
       <view class="row-gap">
-        <text class="mini-btn" bindtap="pasteFromClipboard">📋 粘贴</text>
+        <text class="mini-btn" bindtap="pasteFromClipboard">粘贴</text>
       </view>
     </view>
 
@@ -25,15 +25,15 @@
       </view>
     </view>
 
-    <button class="gen-btn" bindtap="generate">⚙️ 生成二维码</button>
+    <button class="gen-btn" bindtap="generate">️ 生成二维码</button>
 
     <view class="card result-card" wx:if="{{qrUrl}}">
       <view class="qr-wrap {{generating ? 'loading' : ''}}" bindtap="preview">
         <image class="qr-image" src="{{qrUrl}}" mode="aspectFit" bindload="onImgLoad" binderror="onImgError"></image>
       </view>
       <view class="qr-actions">
-        <text class="action-btn" bindtap="preview">🔍 放大</text>
-        <text class="action-btn primary" bindtap="save">💾 保存到相册</text>
+        <text class="action-btn" bindtap="preview">放大</text>
+        <text class="action-btn primary" bindtap="save">保存到相册</text>
       </view>
     </view>
 

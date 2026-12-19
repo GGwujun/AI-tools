@@ -46,7 +46,7 @@ const TOOL_CONFIG = {
   },
   image_stitch: {
     name: '图片拼接',
-    desc: '多张图拼成一张长图，聊天记录神器',
+    desc: '多张图拼成一张长图，适合拼接聊天记录',
     icon: '/images/icons_svg/thumbnail.svg',
     maxImages: 9,
     tip: '图片较多时拼接需要一点时间，请耐心等待',
@@ -115,7 +115,7 @@ const TOOL_CONFIG = {
   },
   image_border: {
     name: '图片加边框',
-    desc: '相框式边框，小红书白边照神器',
+    desc: '添加相框留白边框，适合小红书配图',
     icon: '/images/icons_svg/thumbnail.svg',
     maxImages: 1,
     fields: [
@@ -141,7 +141,7 @@ const TOOL_CONFIG = {
   },
   image_collage: {
     name: '图片拼贴',
-    desc: '4 张拼 2x2、9 张拼 3x3，朋友圈九图神器',
+    desc: '4 张拼 2x2、9 张拼 3x3，适合朋友圈拼图',
     icon: '/images/icons_svg/thumbnail.svg',
     maxImages: 9,
     tip: '先选模板，再按模板张数选图',
@@ -157,7 +157,7 @@ const TOOL_CONFIG = {
   },
   image_recolor: {
     name: '证件照换底色',
-    desc: '蓝底/红底/白底互换，报名考试神器',
+    desc: '蓝底、红底、白底互换，适合证件报名照',
     icon: '/images/icons_svg/premium.svg',
     maxImages: 1,
     tip: '仅适合纯色底证件照，生活照效果不佳',
