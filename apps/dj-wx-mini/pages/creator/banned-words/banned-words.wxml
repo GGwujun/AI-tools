@@ -1,19 +1,30 @@
 <view class="page">
   <scroll-view scroll-y class="scroll with-dock">
-    <!-- 输入卡片 -->
+    <!-- 平台选择 + 输入卡片 -->
     <view class="mp-card card-pad">
       <view class="card-head">
-        <text class="card-title">发布前文案自检</text>
+        <view>
+          <text class="card-title">发布前文案自检</text>
+          <text class="rule-sub tnum">内置 {{ruleCount}} 条分级规则 · 纯本地检测</text>
+        </view>
         <view class="head-ops">
-          <view class="op-paste" hover-class="press" bindtap="pasteText">粘贴</view>
+          <view class="op-paste" hover-class="press" bindtap="pasteText">粘贴并检测</view>
           <text wx:if="{{text}}" class="op-clear" bindtap="clearText">清空</text>
         </view>
       </view>
+
+      <!-- 平台场景切换 -->
+      <view class="plat-tabs">
+        <view class="plat-tab {{platform === 'douyin' ? 'active' : ''}}" bindtap="setPlatform" data-val="douyin">抖音 / 快手</view>
+        <view class="plat-tab {{platform === 'xhs' ? 'active' : ''}}" bindtap="setPlatform" data-val="xhs">小红书笔记</view>
+        <view class="plat-tab {{platform === 'all' ? 'active' : ''}}" bindtap="setPlatform" data-val="all">通用广告法</view>
+      </view>
+
       <view class="mp-well input-well">
         <textarea
           class="input-area"
           value="{{text}}"
-          placeholder="粘贴抖音、小红书标题或口播文案，本地极速检测广告法极限词与平台限流敏感词…"
+          placeholder="粘贴标题、口播稿或笔记正文，排查广告法极限词、导流词与跨平台敏感词…"
           placeholder-class="input-ph"
           maxlength="3000"
           auto-height
@@ -26,15 +37,27 @@
       </view>
     </view>
 
-    <!-- 检测结果总览 -->
+    <!-- 检测结果总览 + 原文标红定位 -->
     <view wx:if="{{checked}}" class="mp-card card-pad result-card">
       <view class="score-row">
         <view>
           <text class="card-title">检测结果</text>
-          <text class="score-sub">{{hits.length ? '发现 ' + hits.length + ' 处风险词，建议替换后再发布' : '未命中常见极限词与限流词，可放心发布'}}</text>
+          <text class="score-sub">{{hits.length ? '发现 ' + hits.length + ' 处风险词，已标红定位' : '未命中常见极限词与限流词，可放心发布'}}</text>
         </view>
         <view class="status-pill {{hits.length ? 'warn' : 'ok'}}">
           <text>{{hits.length ? '需修改' : '安全'}}</text>
+        </view>
+      </view>
+
+      <!-- 原文标红预览区 -->
+      <view wx:if="{{hits.length && segments.length}}" class="mp-well hl-box">
+        <text class="hl-label">原文标红定位</text>
+        <view class="hl-body">
+          <text
+            wx:for="{{segments}}"
+            wx:key="index"
+            class="{{item.hit ? ('hl-mark ' + item.level) : 'hl-plain'}}"
+          >{{item.text}}</text>
         </view>
       </view>
 
@@ -45,6 +68,7 @@
             <view class="hit-word-row">
               <text class="hit-word">{{item.word}}</text>
               <text class="hit-tag {{item.level}}">{{item.category}}</text>
+              <text wx:if="{{item.count > 1}}" class="hit-cnt tnum">×{{item.count}}</text>
             </view>
             <text class="hit-suggest">建议替换为：{{item.suggest}}</text>
           </view>
@@ -56,10 +80,10 @@
 
   <!-- 吸底操作栏 -->
   <view class="mp-dock dock-row">
-    <view wx:if="{{hits.length}}" class="mp-well dock-sub-btn" hover-class="press" bindtap="replaceAll">一键净化</view>
+    <view wx:if="{{hits.length}}" class="mp-well dock-sub-btn" hover-class="press" bindtap="replaceAll">全部替换</view>
     <view wx:elif="{{text}}" class="mp-well dock-sub-btn" hover-class="press" bindtap="goTeleprompter">进提词器</view>
     <button class="mp-btn-primary dock-main-btn" hover-class="press" bindtap="runCheck">
-      {{checked && !hits.length ? '复制安全文案' : '立即检测违禁词'}}
+      {{checked && !hits.length ? '复制安全文案' : '开始检测'}}
     </button>
   </view>
 </view>

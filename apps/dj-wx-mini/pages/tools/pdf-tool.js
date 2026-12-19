@@ -8,6 +8,7 @@ Page({
     scanImages: [],
     enhance: 'white_stamp', // 'white_stamp' | 'bw_sharp' | 'raw'
     pdfFiles: [],
+    totalPdfPages: 0,
     keepPages: '',
     outputMode: 'pdf', // 'pdf' | 'images'
     running: false,
@@ -28,15 +29,43 @@ Page({
   },
 
   chooseScanImages() {
+    const remain = Math.max(1, 9 - this.data.scanImages.length);
     wx.chooseMedia({
-      count: 9,
+      count: remain,
       mediaType: ['image'],
       sourceType: ['album', 'camera'],
       success: (res) => {
         const paths = (res.tempFiles || []).map((f) => f.tempFilePath).filter(Boolean);
-        this.setData({ scanImages: paths, resultPdfUrl: '' });
+        const merged = this.data.scanImages.concat(paths).slice(0, 9);
+        this.setData({ scanImages: merged, resultPdfUrl: '' });
       }
     });
+  },
+
+  previewScanImage(e) {
+    const idx = Number(e.currentTarget.dataset.index);
+    const urls = this.data.scanImages || [];
+    if (!urls.length) return;
+    wx.previewImage({ current: urls[idx] || urls[0], urls });
+  },
+
+  moveScanImage(e) {
+    const idx = Number(e.currentTarget.dataset.index);
+    const dir = Number(e.currentTarget.dataset.dir);
+    const list = (this.data.scanImages || []).slice();
+    const target = idx + dir;
+    if (target < 0 || target >= list.length) return;
+    const tmp = list[idx];
+    list[idx] = list[target];
+    list[target] = tmp;
+    this.setData({ scanImages: list, resultPdfUrl: '' });
+  },
+
+  removeScanImage(e) {
+    const idx = Number(e.currentTarget.dataset.index);
+    const list = (this.data.scanImages || []).slice();
+    list.splice(idx, 1);
+    this.setData({ scanImages: list, resultPdfUrl: '' });
   },
 
   setEnhance(e) {
@@ -117,8 +146,9 @@ Page({
   },
 
   chooseChatPdfs() {
+    const remain = Math.max(1, 5 - this.data.pdfFiles.length);
     wx.chooseMessageFile({
-      count: 5,
+      count: remain,
       type: 'file',
       extension: ['pdf'],
       success: async (res) => {
@@ -126,7 +156,7 @@ Page({
         if (!files.length) return;
         wx.showLoading({ title: '上传解析 PDF...' });
         try {
-          const uploadedList = [];
+          const uploadedList = this.data.pdfFiles.slice();
           for (const f of files) {
             const d = await this._uploadOne(api.toolsPdfUploadApi, f.path);
             uploadedList.push({
@@ -135,14 +165,36 @@ Page({
               pages: d.page_count
             });
           }
+          const finalList = uploadedList.slice(0, 5);
+          const totalPdfPages = finalList.reduce((s, x) => s + (Number(x.pages) || 0), 0);
           wx.hideLoading();
-          this.setData({ pdfFiles: uploadedList, resultPdfUrl: '', resultImages: [] });
+          this.setData({ pdfFiles: finalList, totalPdfPages, resultPdfUrl: '', resultImages: [] });
         } catch (e) {
           wx.hideLoading();
           wx.showToast({ title: e.message || 'PDF 读取失败', icon: 'none' });
         }
       }
     });
+  },
+
+  movePdfFile(e) {
+    const idx = Number(e.currentTarget.dataset.index);
+    const dir = Number(e.currentTarget.dataset.dir);
+    const list = (this.data.pdfFiles || []).slice();
+    const target = idx + dir;
+    if (target < 0 || target >= list.length) return;
+    const tmp = list[idx];
+    list[idx] = list[target];
+    list[target] = tmp;
+    this.setData({ pdfFiles: list, resultPdfUrl: '', resultImages: [] });
+  },
+
+  removePdfFile(e) {
+    const idx = Number(e.currentTarget.dataset.index);
+    const list = (this.data.pdfFiles || []).slice();
+    list.splice(idx, 1);
+    const totalPdfPages = list.reduce((s, x) => s + (Number(x.pages) || 0), 0);
+    this.setData({ pdfFiles: list, totalPdfPages, resultPdfUrl: '', resultImages: [] });
   },
 
   onKeepPagesInput(e) {

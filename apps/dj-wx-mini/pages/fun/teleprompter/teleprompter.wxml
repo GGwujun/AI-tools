@@ -12,7 +12,10 @@
     <view class="card">
       <view class="card-head">
         <text class="card-title">文案内容</text>
-        <text class="card-count">{{text.length}}/5000</text>
+        <view class="head-right">
+          <text class="paste-link" bindtap="pasteScript">粘贴</text>
+          <text class="card-count tnum">{{text.length}}字 · 约{{estDuration}}</text>
+        </view>
       </view>
       <textarea
         class="script-input"
@@ -42,12 +45,19 @@
               class="chip {{speedIndex === index ? 'active' : ''}}"
               bindtap="onSpeedTap" data-index="{{index}}">{{item}}</view>
       </view>
+      <view class="card-head gap-top">
+        <text class="card-title">拍摄辅助</text>
+      </view>
+      <view class="chip-row">
+        <view class="chip {{countdownEnabled ? 'active' : ''}}" bindtap="toggleCountdownOpt">3秒倒计时</view>
+        <view class="chip {{mirrorMode ? 'active' : ''}}" bindtap="toggleMirror">水平镜像（提词器）</view>
+      </view>
     </view>
 
     <button class="go-btn" bindtap="startPlay">开始提词</button>
 
     <view class="tips">
-      <text>· 播放中点屏幕任意处可暂停/继续\n· 底部按钮可随时调速、调字号\n· 屏幕保持常亮，不会自动锁屏\n· 文案自动保存，下次打开还在</text>
+      <text>· 播放中点屏幕任意处可暂停或继续\n· 念卡壳可点「回退 3 秒」快速重念\n· 开启水平镜像可配合实体反射提词器使用\n· 屏幕保持常亮，文案自动本地保存</text>
     </view>
 
   </scroll-view>
@@ -56,25 +66,31 @@
 <!-- 播放模式：全屏黑底滚动字幕 -->
 <view wx:if="{{mode === 'play'}}" class="player">
   <view class="player-viewport" bindtap="togglePause">
-    <view class="script-text" style="font-size: {{fontRpx}}rpx; transform: translateY({{offsetY}}px);">
+    <view class="script-text" style="font-size: {{fontRpx}}rpx; transform: translateY({{offsetY}}px) {{mirrorMode ? 'scaleX(-1)' : ''}};">
       <text user-select="{{false}}">{{text}}</text>
+    </view>
+    <view wx:if="{{countdownNum > 0}}" class="countdown-mask tnum">
+      <text class="countdown-num">{{countdownNum}}</text>
+      <text class="countdown-sub">准备看镜头…</text>
     </view>
   </view>
 
   <!-- 顶部控制 -->
   <view class="player-top" style="padding-top: {{statusBarHeight}}px">
-    <view class="p-btn" catchtap="stopPlay">✕ 退出</view>
-    <view wx:if="{{finished}}" class="p-btn primary" catchtap="restart">↻ 重新开始</view>
-    <view wx:else class="p-btn" catchtap="togglePause">{{paused ? '▶ 继续' : '⏸ 暂停'}}</view>
+    <view class="p-btn" catchtap="stopPlay">退出</view>
+    <view class="p-btn" catchtap="toggleMirror">{{mirrorMode ? '镜像开' : '镜像关'}}</view>
+    <view wx:if="{{finished}}" class="p-btn primary" catchtap="restart">重播</view>
+    <view wx:else class="p-btn" catchtap="togglePause">{{paused ? '继续' : '暂停'}}</view>
   </view>
 
   <!-- 底部控制 -->
   <view class="player-bottom">
-    <view class="p-btn" catchtap="speedDown">慢速 −</view>
+    <view class="p-btn" catchtap="rewind3s">回退3s</view>
+    <view class="p-btn" catchtap="speedDown">慢 −</view>
     <view class="p-speed">{{speedLabel}}</view>
-    <view class="p-btn" catchtap="speedUp">快速 +</view>
-    <view class="p-btn" catchtap="fontDown">A −</view>
-    <view class="p-btn" catchtap="fontUp">A +</view>
+    <view class="p-btn" catchtap="speedUp">快 +</view>
+    <view class="p-btn" catchtap="fontDown">A−</view>
+    <view class="p-btn" catchtap="fontUp">A+</view>
   </view>
 
   <!-- 进度条 -->

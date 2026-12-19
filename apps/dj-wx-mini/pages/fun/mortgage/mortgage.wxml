@@ -1,128 +1,320 @@
 <view class="page">
-  <scroll-view scroll-y class="content">
+  <scroll-view scroll-y class="content safe-bottom">
 
-    <!-- 顶部 tab -->
+    <!-- 顶部 3 Tab -->
     <view class="tab-bar">
-      <view class="tab-item {{tab === 'monthly' ? 'active' : ''}}" bindtap="onTabTap" data-tab="monthly">月供计算</view>
-      <view class="tab-item {{tab === 'prepay' ? 'active' : ''}}" bindtap="onTabTap" data-tab="prepay">提前还款</view>
+      <view class="tab-item {{tab === 'monthly' ? 'active' : ''}}" bindtap="switchTab" data-tab="monthly">月供对比</view>
+      <view class="tab-item {{tab === 'prepay' ? 'active' : ''}}" bindtap="switchTab" data-tab="prepay">提前还款</view>
+      <view class="tab-item {{tab === 'lpr' ? 'active' : ''}}" bindtap="switchTab" data-tab="lpr">LPR 降息</view>
     </view>
 
-    <view class="card">
-      <view class="form-row">
-        <text class="form-label">贷款总额</text>
-        <input class="form-input" type="digit" value="{{amount}}" bindinput="onAmountInput" placeholder="万元" />
-        <text class="form-unit">万</text>
-      </view>
-      <view class="form-row">
-        <text class="form-label">年利率</text>
-        <input class="form-input" type="digit" value="{{rate}}" bindinput="onRateInput" placeholder="如 3.6" />
-        <text class="form-unit">%</text>
-      </view>
-      <view class="form-row">
-        <text class="form-label">贷款期限</text>
-        <picker range="{{yearLabels}}" value="{{yearIndex}}" bindchange="onYearChange">
-          <view class="form-input picker-value">{{yearLabels[yearIndex]}}</view>
-        </picker>
-      </view>
-      <view class="form-row">
-        <text class="form-label">还款方式</text>
-        <view class="mode-chips">
-          <view class="mode-chip {{mode === 'equal-payment' ? 'active' : ''}}" bindtap="onModeTap" data-mode="equal-payment">等额本息</view>
-          <view class="mode-chip {{mode === 'equal-principal' ? 'active' : ''}}" bindtap="onModeTap" data-mode="equal-principal">等额本金</view>
+    <!-- ================= TAB 1: 月供对比 ================= -->
+    <block wx:if="{{tab === 'monthly'}}">
+      <view class="card">
+        <view class="seg-row">
+          <view class="seg-item {{loanType === 'biz' ? 'active' : ''}}" bindtap="setLoanType" data-val="biz">商业贷款</view>
+          <view class="seg-item {{loanType === 'fund' ? 'active' : ''}}" bindtap="setLoanType" data-val="fund">公积金贷</view>
+          <view class="seg-item {{loanType === 'combo' ? 'active' : ''}}" bindtap="setLoanType" data-val="combo">组合贷款</view>
         </view>
+
+        <block wx:if="{{loanType !== 'fund'}}">
+          <view class="form-row">
+            <text class="form-label">商贷金额</text>
+            <input class="form-input tnum" type="digit" value="{{bizAmount}}" data-field="bizAmount" bindinput="onFieldInput" placeholder="万元" />
+            <text class="form-unit">万元</text>
+          </view>
+          <view class="form-row">
+            <text class="form-label">商贷年利率</text>
+            <input class="form-input tnum" type="digit" value="{{bizRate}}" data-field="bizRate" bindinput="onFieldInput" placeholder="如 3.30" />
+            <text class="form-unit">%</text>
+          </view>
+        </block>
+
+        <block wx:if="{{loanType !== 'biz'}}">
+          <view class="form-row">
+            <text class="form-label">公积金金额</text>
+            <input class="form-input tnum" type="digit" value="{{fundAmount}}" data-field="fundAmount" bindinput="onFieldInput" placeholder="万元" />
+            <text class="form-unit">万元</text>
+          </view>
+          <view class="form-row">
+            <text class="form-label">公积金利率</text>
+            <input class="form-input tnum" type="digit" value="{{fundRate}}" data-field="fundRate" bindinput="onFieldInput" placeholder="如 2.85" />
+            <text class="form-unit">%</text>
+          </view>
+        </block>
+
+        <view class="form-row">
+          <text class="form-label">贷款年限</text>
+          <input class="form-input tnum" type="number" value="{{years}}" data-field="years" bindinput="onFieldInput" placeholder="1~30" />
+          <text class="form-unit">年</text>
+        </view>
+        <view class="quick-chips">
+          <view wx:for="{{yearPresets}}" wx:key="*this" class="qchip {{years == item ? 'active' : ''}}" bindtap="setYearPreset" data-y="{{item}}">{{item}}年</view>
+        </view>
+
+        <button class="go-btn" hover-class="press" bindtap="calcMonthly">计算并对比等额本息 / 本金</button>
       </view>
 
-      <!-- 提前还款额外参数 -->
-      <block wx:if="{{tab === 'prepay'}}">
+      <view wx:if="{{monthlyResult}}" class="card result-card">
+        <view class="card-head">
+          <text class="card-title">双方式同屏对比</text>
+          <text class="copy-link" bindtap="copySummary">复制摘要</text>
+        </view>
+
+        <view class="compare-grid tnum">
+          <view class="cmp-box">
+            <view class="cmp-head"><text class="cmp-name">等额本息</text></view>
+            <text class="big-val">{{monthlyResult.epMonthly}}</text>
+            <text class="big-sub">每月固定还款（元）</text>
+            <view class="kv"><text class="kv-k">利息总额</text><text class="kv-v">{{monthlyResult.epInterestWan}} 万</text></view>
+            <view class="kv"><text class="kv-k">还款总额</text><text class="kv-v">{{monthlyResult.epTotalWan}} 万</text></view>
+          </view>
+
+          <view class="cmp-box best">
+            <view class="cmp-head">
+              <text class="cmp-name">等额本金</text>
+              <text class="tag-ok">省利息</text>
+            </view>
+            <text class="big-val">{{monthlyResult.prFirst}}</text>
+            <text class="big-sub">首月起，月减 {{monthlyResult.prDecay}} 元</text>
+            <view class="kv"><text class="kv-k">利息总额</text><text class="kv-v">{{monthlyResult.prInterestWan}} 万</text></view>
+            <view class="kv"><text class="kv-k">末月月供</text><text class="kv-v">{{monthlyResult.prLast}} 元</text></view>
+          </view>
+        </view>
+
+        <view class="summary-banner tnum">
+          等额本金比等额本息少付利息 {{monthlyResult.diffInterestWan}} 万元；<text wx:if="{{monthlyResult.crossYear > 0}}">第 {{monthlyResult.crossYear}} 年起等额本金月供低于等额本息。</text>
+        </view>
+
+        <view class="ghost-btn" hover-class="press" bindtap="toggleSchedule">
+          {{showSchedule ? '收起按年还款计划表' : '展开按年还款计划表'}}
+        </view>
+
+        <block wx:if="{{showSchedule}}">
+          <view class="seg-row sched-seg">
+            <view class="seg-item {{scheduleMode === 'ep' ? 'active' : ''}}" bindtap="setScheduleMode" data-val="ep">等额本息明细</view>
+            <view class="seg-item {{scheduleMode === 'pr' ? 'active' : ''}}" bindtap="setScheduleMode" data-val="pr">等额本金明细</view>
+          </view>
+          <view class="sched-head tnum">
+            <text class="sc-yr">年份</text>
+            <text class="sc-col">年还本金</text>
+            <text class="sc-col">年还利息</text>
+            <text class="sc-col">年末剩本</text>
+          </view>
+          <view class="sched-row tnum" wx:for="{{scheduleMode === 'ep' ? monthlyResult.schedEp : monthlyResult.schedPr}}" wx:key="year">
+            <text class="sc-yr">第{{item.year}}年</text>
+            <text class="sc-col">{{item.principal}}万</text>
+            <text class="sc-col">{{item.interest}}万</text>
+            <text class="sc-col">{{item.remain}}万</text>
+          </view>
+        </block>
+      </view>
+    </block>
+
+    <!-- ================= TAB 2: 提前还款 ================= -->
+    <block wx:if="{{tab === 'prepay'}}">
+      <view class="card">
+        <view class="card-head">
+          <text class="card-title">当前贷款现状</text>
+          <text class="card-sub">支持等额本息 / 本金</text>
+        </view>
+
+        <!-- 3 种现状录入模式 -->
+        <view class="seg-row">
+          <view class="seg-item {{prepayInputMode === 'rest' ? 'active' : ''}}" bindtap="setPrepayInputMode" data-val="rest">剩余本金/期数</view>
+          <view class="seg-item {{prepayInputMode === 'paid' ? 'active' : ''}}" bindtap="setPrepayInputMode" data-val="paid">原贷+已还期数</view>
+          <view class="seg-item {{prepayInputMode === 'amt' ? 'active' : ''}}" bindtap="setPrepayInputMode" data-val="amt">原贷+已还金额</view>
+        </view>
+
+        <view class="seg-row">
+          <view class="seg-item {{prepayRepayType === 'ep' ? 'active' : ''}}" bindtap="setPrepayRepayType" data-val="ep">等额本息</view>
+          <view class="seg-item {{prepayRepayType === 'pr' ? 'active' : ''}}" bindtap="setPrepayRepayType" data-val="pr">等额本金</view>
+        </view>
+
+        <!-- 模式 A：直接抄银行 App -->
+        <block wx:if="{{prepayInputMode === 'rest'}}">
+          <view class="form-row">
+            <text class="form-label">当前剩余本金</text>
+            <input class="form-input tnum" type="digit" value="{{remBalance}}" data-field="remBalance" bindinput="onFieldInput" placeholder="银行App余额" />
+            <text class="form-unit">万元</text>
+          </view>
+          <view class="form-row">
+            <text class="form-label">当前剩余期数</text>
+            <input class="form-input tnum" type="number" value="{{remMonths}}" data-field="remMonths" bindinput="onFieldInput" placeholder="剩余月数" />
+            <text class="form-unit">期</text>
+          </view>
+          <text class="hint-text">直接抄银行 App 里的剩余本金与剩余期数，此前提前还过几次都能精确算。</text>
+        </block>
+
+        <!-- 模式 B：原贷款 + 已还期数 -->
+        <block wx:if="{{prepayInputMode === 'paid'}}">
+          <view class="form-row">
+            <text class="form-label">原贷款总额</text>
+            <input class="form-input tnum" type="digit" value="{{origAmount}}" data-field="origAmount" bindinput="onFieldInput" placeholder="万元" />
+            <text class="form-unit">万元</text>
+          </view>
+          <view class="form-row">
+            <text class="form-label">原贷款年限</text>
+            <input class="form-input tnum" type="number" value="{{origYears}}" data-field="origYears" bindinput="onFieldInput" placeholder="如 20" />
+            <text class="form-unit">年</text>
+          </view>
+          <view class="form-row">
+            <text class="form-label">已还期数</text>
+            <input class="form-input tnum" type="number" value="{{paidMonths}}" data-field="paidMonths" bindinput="onFieldInput" placeholder="已还月数" />
+            <text class="form-unit">期</text>
+          </view>
+        </block>
+
+        <!-- 模式 C：原贷款 + 已还金额 -->
+        <block wx:if="{{prepayInputMode === 'amt'}}">
+          <view class="form-row">
+            <text class="form-label">原贷款总额</text>
+            <input class="form-input tnum" type="digit" value="{{origAmount}}" data-field="origAmount" bindinput="onFieldInput" placeholder="万元" />
+            <text class="form-unit">万元</text>
+          </view>
+          <view class="form-row">
+            <text class="form-label">原贷款年限</text>
+            <input class="form-input tnum" type="number" value="{{origYears}}" data-field="origYears" bindinput="onFieldInput" placeholder="如 20" />
+            <text class="form-unit">年</text>
+          </view>
+          <view class="seg-row mini-seg">
+            <view class="seg-item {{paidAmtKind === 'principal' ? 'active' : ''}}" bindtap="setPaidAmtKind" data-val="principal">填已还本金</view>
+            <view class="seg-item {{paidAmtKind === 'total' ? 'active' : ''}}" bindtap="setPaidAmtKind" data-val="total">填已还本息总额</view>
+          </view>
+          <view class="form-row">
+            <text class="form-label">{{paidAmtKind === 'principal' ? '已还本金' : '已还总额'}}</text>
+            <input class="form-input tnum" type="digit" value="{{paidAmount}}" data-field="paidAmount" bindinput="onFieldInput" placeholder="万元" />
+            <text class="form-unit">万元</text>
+          </view>
+        </block>
+
         <view class="form-row">
-          <text class="form-label">已还期数</text>
-          <input class="form-input" type="number" value="{{paid}}" bindinput="onPaidInput" placeholder="月" />
+          <text class="form-label">当前年利率</text>
+          <input class="form-input tnum" type="digit" value="{{prepayRate}}" data-field="prepayRate" bindinput="onFieldInput" placeholder="如 3.30" />
+          <text class="form-unit">%</text>
+        </view>
+        <view class="form-row">
+          <text class="form-label">本次提前还</text>
+          <input class="form-input tnum" type="digit" value="{{prepayAmount}}" data-field="prepayAmount" bindinput="onFieldInput" placeholder="万元" />
+          <text class="form-unit">万元</text>
+        </view>
+        <view class="quick-chips">
+          <view class="qchip" bindtap="setPrepayQuick" data-val="5">还5万</view>
+          <view class="qchip" bindtap="setPrepayQuick" data-val="10">还10万</view>
+          <view class="qchip" bindtap="setPrepayQuick" data-val="20">还20万</view>
+          <view class="qchip active" bindtap="setPrepayQuick" data-val="all">一次结清</view>
+        </view>
+
+        <button class="go-btn" hover-class="press" bindtap="calcPrepay">对比「缩短期限」与「减少月供」</button>
+      </view>
+
+      <view wx:if="{{prepayResult}}" class="card result-card">
+        <view class="card-head">
+          <text class="card-title">双策略省息对比</text>
+          <text class="copy-link" bindtap="copySummary">复制摘要</text>
+        </view>
+
+        <text wx:if="{{prepayResult.derivedNote}}" class="derived-note tnum">{{prepayResult.derivedNote}}</text>
+        <text wx:if="{{chainCount > 0}}" class="chain-note tnum">连续模拟第 {{chainCount + 1}} 次（前 {{chainCount}} 次累计已省息 {{chainSavedTotalWan}} 万）</text>
+
+        <block wx:if="{{prepayResult.isSettleAll}}">
+          <view class="settle-box tnum">
+            <text class="big-val">{{prepayResult.settleSavedWan}} 万</text>
+            <text class="big-sub">一次性结清立省全部剩余利息（原剩 {{prepayResult.restMonths}} 期）</text>
+          </view>
+        </block>
+
+        <block wx:else>
+          <view class="compare-grid tnum">
+            <view class="cmp-box best">
+              <view class="cmp-head">
+                <text class="cmp-name">缩短期限</text>
+                <text class="tag-ok">更省息</text>
+              </view>
+              <text class="big-val">{{prepayResult.shortenSavedWan}} 万</text>
+              <text class="big-sub">累计可省利息</text>
+              <view class="kv"><text class="kv-k">少还期数</text><text class="kv-v">{{prepayResult.savedMonths}} 期</text></view>
+              <view class="kv"><text class="kv-k">提前结清</text><text class="kv-v">{{prepayResult.savedYearText}}</text></view>
+              <view class="kv"><text class="kv-k">新剩余期数</text><text class="kv-v">{{prepayResult.shortenMonths}} 期</text></view>
+              <view class="kv"><text class="kv-k">还后月供</text><text class="kv-v">{{prepayResult.isEp ? '保持不变' : prepayResult.shortenMonthlyText}}</text></view>
+            </view>
+
+            <view class="cmp-box">
+              <view class="cmp-head"><text class="cmp-name">减少月供</text></view>
+              <text class="big-val">{{prepayResult.reduceSavedWan}} 万</text>
+              <text class="big-sub">累计可省利息</text>
+              <view class="kv"><text class="kv-k">每月少还</text><text class="kv-v">-{{prepayResult.monthlyDrop}} 元</text></view>
+              <view class="kv"><text class="kv-k">{{prepayResult.isEp ? '新月供' : '新首月'}}</text><text class="kv-v">{{prepayResult.reduceMonthly}} 元</text></view>
+              <view class="kv"><text class="kv-k">剩余期数</text><text class="kv-v">{{prepayResult.restMonths}} 期不变</text></view>
+              <view class="kv"><text class="kv-k">还后剩本</text><text class="kv-v">{{prepayResult.afterBalWan}} 万</text></view>
+            </view>
+          </view>
+
+          <view class="summary-banner tnum">
+            「缩短期限」比「减少月供」多省 {{prepayResult.strategyDiffWan}} 万元利息；若更看重每月现金流，可选减少月供。
+          </view>
+
+          <view class="ghost-btn" hover-class="press" bindtap="chainNextPrepay">以此结果继续模拟下一次提前还</view>
+        </block>
+      </view>
+    </block>
+
+    <!-- ================= TAB 3: LPR 降息 ================= -->
+    <block wx:if="{{tab === 'lpr'}}">
+      <view class="card">
+        <view class="card-head">
+          <text class="card-title">LPR 利率调整对比</text>
+        </view>
+        <view class="seg-row">
+          <view class="seg-item {{lprRepayType === 'ep' ? 'active' : ''}}" bindtap="setLprRepayType" data-val="ep">等额本息</view>
+          <view class="seg-item {{lprRepayType === 'pr' ? 'active' : ''}}" bindtap="setLprRepayType" data-val="pr">等额本金</view>
+        </view>
+        <view class="form-row">
+          <text class="form-label">当前剩余本金</text>
+          <input class="form-input tnum" type="digit" value="{{lprBalance}}" data-field="lprBalance" bindinput="onFieldInput" placeholder="万元" />
+          <text class="form-unit">万元</text>
+        </view>
+        <view class="form-row">
+          <text class="form-label">当前剩余期数</text>
+          <input class="form-input tnum" type="number" value="{{lprMonths}}" data-field="lprMonths" bindinput="onFieldInput" placeholder="月" />
           <text class="form-unit">期</text>
         </view>
         <view class="form-row">
-          <text class="form-label">提前还款</text>
-          <input class="form-input" type="digit" value="{{prepay}}" bindinput="onPrepayInput" placeholder="一次性还入" />
-          <text class="form-unit">万</text>
+          <text class="form-label">调整前利率</text>
+          <input class="form-input tnum" type="digit" value="{{lprOldRate}}" data-field="lprOldRate" bindinput="onFieldInput" placeholder="如 4.20" />
+          <text class="form-unit">%</text>
         </view>
         <view class="form-row">
-          <text class="form-label">还款后</text>
-          <view class="mode-chips">
-            <view class="mode-chip {{after === 'shorten' ? 'active' : ''}}" bindtap="onAfterTap" data-after="shorten">缩短期限</view>
-            <view class="mode-chip {{after === 'payment' ? 'active' : ''}}" bindtap="onAfterTap" data-after="payment">减少月供</view>
+          <text class="form-label">调整后利率</text>
+          <input class="form-input tnum" type="digit" value="{{lprNewRate}}" data-field="lprNewRate" bindinput="onFieldInput" placeholder="如 3.30" />
+          <text class="form-unit">%</text>
+        </view>
+        <button class="go-btn" hover-class="press" bindtap="calcLpr">计算利率变化影响</button>
+      </view>
+
+      <view wx:if="{{lprResult}}" class="card result-card tnum">
+        <view class="card-head">
+          <text class="card-title">调整前后对比（{{lprResult.isDrop ? '下调' : '上调'}} {{lprResult.bpAbs}} BP）</text>
+          <text class="copy-link" bindtap="copySummary">复制摘要</text>
+        </view>
+        <view class="compare-grid">
+          <view class="cmp-box">
+            <view class="cmp-head"><text class="cmp-name">{{lprResult.isDrop ? '每月少还' : '每月多还'}}</text></view>
+            <text class="big-val">{{lprResult.monthlyDiff}}</text>
+            <text class="big-sub">元 / 月（{{lprResult.isEp ? '固定' : '首月'}}）</text>
+            <view class="kv"><text class="kv-k">原月供</text><text class="kv-v">{{lprResult.oldMonthly}} 元</text></view>
+            <view class="kv"><text class="kv-k">新月供</text><text class="kv-v">{{lprResult.newMonthly}} 元</text></view>
+          </view>
+          <view class="cmp-box best">
+            <view class="cmp-head"><text class="cmp-name">{{lprResult.isDrop ? '剩余总省息' : '剩余多付息'}}</text></view>
+            <text class="big-val">{{lprResult.totalDiffWan}} 万</text>
+            <text class="big-sub">未来 {{lprResult.months}} 期累计</text>
           </view>
         </view>
-      </block>
-
-      <button class="go-btn" bindtap="{{tab === 'monthly' ? 'start' : 'startPrepay'}}">
-        {{tab === 'monthly' ? '开始计算' : '算一算能省多少'}}
-      </button>
-    </view>
-
-    <!-- 月供结果 -->
-    <view wx:if="{{tab === 'monthly' && result}}" class="card result-card">
-      <view class="main-row">
-        <view class="main-item">
-          <text class="main-num">{{result.monthly}}</text>
-          <text class="main-label">{{result.isInterest ? '每月还款（元）' : '首月还款（元）'}}</text>
-        </view>
       </view>
-      <text wx:if="{{!result.isInterest}}" class="decay-tip">每月递减 {{result.monthlyDecay}} 元，末月约 {{result.monthlyEnd}} 元</text>
+    </block>
 
-      <view class="stat-grid">
-        <view class="stat">
-          <text class="stat-num">{{result.totalInterest}}</text>
-          <text class="stat-label">利息总额（元）</text>
-        </view>
-        <view class="stat">
-          <text class="stat-num">{{result.totalPay}}</text>
-          <text class="stat-label">还款总额（元）</text>
-        </view>
-        <view class="stat">
-          <text class="stat-num">{{result.totalPrincipal}}</text>
-          <text class="stat-label">贷款本金（元）</text>
-        </view>
-        <view class="stat">
-          <text class="stat-num">{{result.months}}</text>
-          <text class="stat-label">还款期数（月）</text>
-        </view>
-      </view>
-
-      <view class="note">结果仅供参考，实际以银行审批为准</view>
-    </view>
-
-    <!-- 提前还款结果 -->
-    <view wx:if="{{tab === 'prepay' && prepayResult}}" class="card result-card">
-      <view class="main-row">
-        <view class="main-item">
-          <text class="main-num">{{prepayResult.saved}}</text>
-          <text class="main-label">可省利息（元）</text>
-        </view>
-      </view>
-      <text class="decay-tip" wx:if="{{prepayResult.isShorten}}">月供不变 {{prepayResult.monthly}} 元，少还 {{prepayResult.savedMonths}} 期</text>
-      <text class="decay-tip" wx:else>月供 {{prepayResult.monthly}} 元 → {{prepayResult.newMonthly}} 元，期数不变</text>
-
-      <view class="stat-grid">
-        <view class="stat">
-          <text class="stat-num">{{prepayResult.newMonths}}</text>
-          <text class="stat-label">剩余期数（原 {{prepayResult.restMonths}} 期）</text>
-        </view>
-        <view class="stat">
-          <text class="stat-num">{{prepayResult.newMonthly}}</text>
-          <text class="stat-label">{{prepayResult.isShorten ? '月供不变（元）' : '新月供（元）'}}</text>
-        </view>
-        <view class="stat">
-          <text class="stat-num">{{prepayResult.newRestInterest}}</text>
-          <text class="stat-label">剩余利息（原 {{prepayResult.oldRestInterest}}）</text>
-        </view>
-        <view class="stat">
-          <text class="stat-num">{{prepayResult.remaining}}</text>
-          <text class="stat-label">还款后剩余本金（元）</text>
-        </view>
-      </view>
-
-      <view class="note">按等额本息估算，提前还款违约金等以银行实际政策为准</view>
-    </view>
-
+    <view class="footer-note">测算结果仅供参考，实际月供与扣款计划以放款银行系统为准</view>
   </scroll-view>
 </view>
 <back-home />

@@ -224,3 +224,39 @@
   border-radius: 0 6rpx 6rpx 0;
   transition: width 0.3s linear;
 }
+
+.head-right {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.paste-link {
+  font-size: 24rpx;
+  color: var(--mp-brand);
+  font-weight: 600;
+}
+
+.countdown-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 30;
+}
+
+.countdown-num {
+  font-size: 160rpx;
+  font-weight: 700;
+  color: #FFFFFF;
+  line-height: 1;
+}
+
+.countdown-sub {
+  margin-top: 24rpx;
+  font-size: 28rpx;
+  color: rgba(255, 255, 255, 0.72);
+}

@@ -12,8 +12,8 @@
   <block wx:if="{{tab === 'scan'}}">
     <view class="mp-card panel">
       <view class="panel-head">
-        <text class="panel-title">选择合同 / 发票 / 试卷照片（1～9 张）</text>
-        <text class="action-link" bindtap="chooseScanImages">{{scanImages.length ? '重选(' + scanImages.length + '页)' : '拍照 / 选图'}}</text>
+        <text class="panel-title tnum">选择合同 / 发票 / 试卷照片（{{scanImages.length}}/9）</text>
+        <text wx:if="{{scanImages.length < 9}}" class="action-link" bindtap="chooseScanImages">{{scanImages.length ? '+ 继续添加' : '拍照 / 选图'}}</text>
       </view>
       <view class="chip-row">
         <view class="chip {{enhance === 'white_stamp' ? 'active' : ''}}" bindtap="setEnhance" data-val="white_stamp">去阴影增白(留红章)</view>
@@ -22,13 +22,23 @@
       </view>
 
       <view wx:if="{{scanImages.length}}" class="thumb-row">
-        <image wx:for="{{scanImages}}" wx:key="*this" class="scan-thumb" src="{{item}}" mode="aspectFill"></image>
+        <view wx:for="{{scanImages}}" wx:key="*this" class="thumb-card">
+          <view class="thumb-wrap">
+            <image class="scan-thumb" src="{{item}}" mode="aspectFill" bindtap="previewScanImage" data-index="{{index}}"></image>
+            <text class="thumb-idx tnum">第{{index + 1}}页</text>
+          </view>
+          <view class="thumb-ops">
+            <text class="t-op {{index === 0 ? 'disabled' : ''}}" bindtap="moveScanImage" data-index="{{index}}" data-dir="-1">前移</text>
+            <text class="t-op {{index === scanImages.length - 1 ? 'disabled' : ''}}" bindtap="moveScanImage" data-index="{{index}}" data-dir="1">后移</text>
+            <text class="t-op del" bindtap="removeScanImage" data-index="{{index}}">删</text>
+          </view>
+        </view>
       </view>
-      <view wx:else class="empty-box" bindtap="chooseScanImages">点此拍照或选图，免费合成为高清白底 PDF</view>
+      <view wx:else class="empty-box" bindtap="chooseScanImages">点此拍照或选图，合成高清白底 PDF</view>
     </view>
 
     <button class="mp-btn-primary main-btn" loading="{{running}}" bindtap="runScanToPdf">
-      {{running ? '正在增白并合成 PDF...' : '一键合成免费 PDF'}}
+      {{running ? '正在合成 PDF...' : '合成 PDF'}}
     </button>
   </block>
 
@@ -36,13 +46,20 @@
   <block wx:else>
     <view class="mp-card panel">
       <view class="panel-head">
-        <text class="panel-title">从微信聊天记录选择 PDF（可多选合并）</text>
-        <text class="action-link" bindtap="chooseChatPdfs">{{pdfFiles.length ? '重选' : '选聊天 PDF'}}</text>
+        <text class="panel-title tnum">聊天 PDF（{{pdfFiles.length}}/5{{totalPdfPages ? ' · 共 ' + totalPdfPages + ' 页' : ''}}）</text>
+        <text wx:if="{{pdfFiles.length < 5}}" class="action-link" bindtap="chooseChatPdfs">{{pdfFiles.length ? '+ 追加 PDF' : '选聊天 PDF'}}</text>
       </view>
       <view wx:if="{{pdfFiles.length}}" class="pdf-list">
         <view wx:for="{{pdfFiles}}" wx:key="file_id" class="mp-well pdf-row">
-          <text class="pdf-name">{{item.name}}</text>
-          <text class="pdf-pages tnum">{{item.pages}} 页</text>
+          <view class="pdf-main">
+            <text class="pdf-name">{{index + 1}}. {{item.name}}</text>
+            <text class="pdf-pages tnum">{{item.pages}} 页</text>
+          </view>
+          <view class="pdf-ops">
+            <text class="p-op {{index === 0 ? 'disabled' : ''}}" bindtap="movePdfFile" data-index="{{index}}" data-dir="-1">上移</text>
+            <text class="p-op {{index === pdfFiles.length - 1 ? 'disabled' : ''}}" bindtap="movePdfFile" data-index="{{index}}" data-dir="1">下移</text>
+            <text class="p-op del" bindtap="removePdfFile" data-index="{{index}}">移除</text>
+          </view>
         </view>
       </view>
       <view wx:else class="empty-box" bindtap="chooseChatPdfs">点此从微信聊天选 1～5 份 PDF</view>
