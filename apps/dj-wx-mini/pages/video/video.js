@@ -2,7 +2,8 @@
 const adQuota = require('../../utils/ad-quota');
 const { inferPlatformLabelFromUrl, detectPlatform } = require('../../utils/parse-link');
 const { parseVideo, inferFailureReason } = require('../../utils/parse-runner');
-const { track, trackFail, trackPageView } = require('../../utils/track');
+const { track, trackFail, trackPageView, trackAction } = require('../../utils/track');
+const { tryRenewSubscribe } = require('../../utils/growth');
 const auth = require('../../utils/auth');
 const inspiration = require('../../utils/inspiration-store');
 const api = require('../../config/api');
@@ -979,13 +980,24 @@ Page({
         wx.hideLoading();
         const videoSize = parseInt(res.data && res.data.content_length, 10) || 0;
         if (videoSize > 100 * 1024 * 1024) {
-          wx.setClipboardData({
-            data: downurl || url,
-            success: () => {
-              wx.showToast({
-                title: '视频超过100MB，已复制链接请用浏览器下载',
-                icon: 'none'
-              });
+          const mb = (videoSize / (1024 * 1024)).toFixed(1);
+          wx.showModal({
+            title: `视频较大（约 ${mb} MB）`,
+            content: '超出微信相册 100MB 直存上限。可直接压缩到 25MB 以内保存，或复制直链用手机浏览器下载原片。',
+            confirmText: '压缩保存',
+            cancelText: '复制直链',
+            success: (mRes) => {
+              if (mRes.confirm) {
+                track('big_video_compress', { tool: 'compress', action: 'wx_25mb', count: Math.round(Number(mb)), ok: true });
+                wx.navigateTo({
+                  url: `/pages/tools/video-tool?tool=compress&quality=wx_25mb&url=${encodeURIComponent(downurl || url)}`
+                });
+              } else {
+                wx.setClipboardData({
+                  data: downurl || url,
+                  success: () => wx.showToast({ title: '已复制原片直链', icon: 'none' })
+                });
+              }
             }
           });
           return;
@@ -1024,6 +1036,7 @@ Page({
         if (res.statusCode === 200) {
           log?.info?.apply(log, ['视频下载成功', res, safeUrl])
           saveVideo(res.tempFilePath);
+          tryRenewSubscribe('video_save');
         } else {
           trackFail('save_fail', 'video_download', `status ${res.statusCode}`);
           wx.showToast({

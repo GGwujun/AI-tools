@@ -17,6 +17,13 @@ const TOOL_CONFIG = {
       { key: 'start', label: '开始时间（秒，留空取整段）', type: 'number', placeholder: '例如 15' },
       { key: 'end', label: '结束时间（秒，留空取整段）', type: 'number', placeholder: '例如 45' },
       {
+        key: 'format', label: '输出音频格式', type: 'choice', default: 'mp3',
+        options: [
+          { value: 'mp3', label: 'MP3（通用）' },
+          { value: 'm4a', label: 'M4A（体积更小）' }
+        ]
+      },
+      {
         key: 'fade', label: '2 秒淡入淡出（适合做铃声/BGM）', type: 'choice', default: 'false',
         options: [
           { value: 'false', label: '不淡入淡出' },
@@ -345,6 +352,9 @@ Page({
     (config.fields || []).forEach((field) => {
       form[field.key] = field.default != null ? field.default : '';
     });
+    if (options && options.quality && form.quality !== undefined) {
+      form.quality = options.quality;
+    }
 
     this.setData({
       tool,

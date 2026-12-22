@@ -51,7 +51,6 @@
 
     <!-- 我的倒数日 -->
     <view wx:if="{{!items.length}}" class="card empty-card">
-      <text class="empty-icon">⏳</text>
       <text class="empty-text">还没有倒数日</text>
       <text class="empty-sub">从上面的常用日子点一下，或点右上角自定义</text>
     </view>
@@ -61,6 +60,7 @@
         <text class="item-name">{{item.name}}</text>
         <text class="item-date">{{item.date}} · {{item.repeatLabel}}</text>
         <view class="item-ops">
+          <text class="share-mini" style="color:var(--mp-brand);" catchtap="remindItem" data-name="{{item.name}}" data-date="{{item.date}}">微信提醒</text>
           <button class="share-mini" open-type="share" data-name="{{item.name}}" data-days="{{item.days}}">分享</button>
           <text class="item-del" catchtap="removeItem" data-id="{{item.id}}">删除</text>
         </view>

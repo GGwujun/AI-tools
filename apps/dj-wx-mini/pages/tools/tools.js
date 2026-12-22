@@ -1,5 +1,5 @@
 const storage = require('../../utils/safe-storage');
-const { track, trackPageView } = require('../../utils/track');
+const { track, trackPageView, trackSearch, trackWish } = require('../../utils/track');
 const { jumpToQingshenji } = require('../../utils/growth');
 
 // 工具箱 v1.7.0：真刚需直达 + 音视频/图片/今日数据/生活趣味，低频趣味默认折叠。
@@ -216,6 +216,18 @@ Page({
       .filter((sec) => sec.tools.length > 0);
 
     this.setData({ visibleSections });
+    if (kw) {
+      if (this._searchTrackTimer) clearTimeout(this._searchTrackTimer);
+      const hitCnt = visibleSections.reduce((s, sec) => s + sec.tools.length, 0);
+      this._searchTrackTimer = setTimeout(() => trackSearch(kw, hitCnt), 800);
+    }
+  },
+
+  submitFeatureWish() {
+    const kw = String(this.data.keyword || '').trim();
+    if (!kw) return;
+    trackWish(kw);
+    wx.showToast({ title: '已记录需求，感谢反馈', icon: 'success' });
   },
 
   onToolTap(e) {

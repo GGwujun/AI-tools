@@ -89,6 +89,9 @@
         <view class="ghost-btn" hover-class="press" bindtap="toggleSchedule">
           {{showSchedule ? '收起按年还款计划表' : '展开按年还款计划表'}}
         </view>
+        <picker range="{{repayDays}}" value="{{repayDayIndex}}" bindchange="onRepayDayPick">
+          <view class="ghost-btn" hover-class="press">开启每月还款日微信提醒</view>
+        </picker>
 
         <block wx:if="{{showSchedule}}">
           <view class="seg-row sched-seg">

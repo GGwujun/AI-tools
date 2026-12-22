@@ -308,7 +308,8 @@ async def tool_extract_audio(src: str, params: dict, meta: dict) -> dict:
     end = _clamp(_to_float(raw_end, duration), 0.0, duration) if (raw_end is not None and duration) else duration
     fade = bool(params.get('fade', False))
 
-    out = _out_path('audio', 'mp3')
+    fmt = 'm4a' if str(params.get('format') or '').lower() == 'm4a' else 'mp3'
+    out = _out_path('audio', fmt)
     cmd = FFMPEG_BASE + ['-i', src]
     if start > 0 or (end and duration and end < duration - 0.2):
         if end <= start + 0.5:
@@ -321,9 +322,12 @@ async def tool_extract_audio(src: str, params: dict, meta: dict) -> dict:
         af_parts.append(f'afade=t=in:st=0:d=2,afade=t=out:st={fade_out_start:.2f}:d=2')
     if af_parts:
         cmd += ['-af', ','.join(af_parts)]
-    cmd += ['-vn', '-c:a', 'libmp3lame', '-b:a', '192k', out]
+    if fmt == 'm4a':
+        cmd += ['-vn', '-c:a', 'aac', '-b:a', '192k', out]
+    else:
+        cmd += ['-vn', '-c:a', 'libmp3lame', '-b:a', '192k', out]
     await _run_ffmpeg(cmd)
-    return _file_result('audio', out, {'duration': round(seg_dur if seg_dur else duration, 1)})
+    return _file_result('audio', out, {'duration': round(seg_dur if seg_dur else duration, 1), 'format': fmt})
 
 
 async def tool_clean_subtitle(src: str, params: dict, meta: dict) -> dict:
@@ -506,12 +510,20 @@ async def tool_compress(src: str, params: dict, meta: dict) -> dict:
                                          '-movflags', '+faststart', out])
 
     note = ''
+    out_bytes = os.path.getsize(out)
     # 极端情况：压完反而更大 → 直接返回原片
-    if os.path.getsize(out) >= orig_bytes:
+    if out_bytes >= orig_bytes:
         os.remove(out)
         shutil.copyfile(src, out)
+        out_bytes = orig_bytes
         note = '原视频已经很精简，未再压缩'
-    return _file_result('compressed', out, {'note': note, 'duration': round(meta['duration'], 1)})
+    saved_pct = round(max(0.0, (orig_bytes - out_bytes) / max(orig_bytes, 1)) * 100, 1)
+    return _file_result('compressed', out, {
+        'note': note,
+        'duration': round(meta['duration'], 1),
+        'orig_size': orig_bytes,
+        'saved_pct': saved_pct,
+    })
 
 
 async def tool_convert(src: str, params: dict, meta: dict) -> dict:

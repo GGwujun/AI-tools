@@ -1,6 +1,8 @@
 const storage = require('./utils/safe-storage');
 const auth = require('./utils/auth');
-const { trackError } = require('./utils/track');
+const { trackError, initSession, installAutoPageTrack } = require('./utils/track');
+
+installAutoPageTrack();
 
 // 官方实时日志：后台「开发 → 运维中心 → 实时日志」可查，与自建埋点互为备份
 let realtimeLog = null;
@@ -29,7 +31,8 @@ App({
     wx.switchTab({ url: '/pages/home/home' });
   },
 
-  onLaunch() {
+  onLaunch(options) {
+    initSession(options);
     const logs = storage.get('logs', []);
     logs.unshift(Date.now());
     storage.set('logs', logs);
@@ -39,6 +42,10 @@ App({
     // 静默真实登录：换内容安全检测凭据（msgSecCheck/mediaCheckAsync 要求真实 openid，
     // 且用户需近 2 小时访问过小程序）；失败走本地兜底，下次启动自动重试
     auth.loginWithWechat().catch(() => {});
+  },
+
+  onShow(options) {
+    initSession(options);
   },
   globalData: {
     userInfo: null,

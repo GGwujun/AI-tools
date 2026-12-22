@@ -6,7 +6,7 @@ const {
   findUrls
 } = require('./parse-link');
 const { rankRouteOptions, recordRouteResult } = require('./route-ranker');
-const { track } = require('./track');
+const { track, trackUnsupportedUrl } = require('./track');
 const api = require('../config/api');
 
 const FALLBACK_PARSE_CONFIG = {
@@ -415,7 +415,10 @@ async function parseVideo(input) {
 
   const targetUrl = analysis.supportedLinks[0];
   const platform = analysis.platform;
-  if (!targetUrl || !platform) throw new Error('unsupported platform');
+  if (!targetUrl || !platform) {
+    trackUnsupportedUrl(input);
+    throw new Error('unsupported platform');
+  }
 
   const config = FALLBACK_PARSE_CONFIG;
   const routeSequence = buildRouteOptions(config);

@@ -1,5 +1,6 @@
 const api = require('../../../config/api');
 const storage = require('../../../utils/safe-storage');
+const { parseVideo } = require('../../../utils/parse-runner');
 const { track, trackPageView, trackFail } = require('../../../utils/track');
 
 const WATCHLIST_KEY = 'creatorRadarWatchlist_v1';
@@ -16,7 +17,12 @@ Page({
     items: [],
     selectedCount: 0,
     watchlist: [],
-    isWatched: false
+    isWatched: false,
+    newCount: 0,
+    batchSaving: false,
+    batchQueue: [],
+    batchDone: 0,
+    batchFailed: 0
   },
 
   onShow() {
@@ -137,11 +143,13 @@ Page({
           this.setData({ watchlist: updatedList });
         }
 
+        const newCount = rawItems.filter((x) => x.is_new).length;
         track('tool_use', { tool: 'creator_radar', ok: true });
         this.setData({
           loading: false,
           author,
           avgDigg: d.avg_digg || 0,
+          newCount,
           isWatched: Boolean(existingWatch),
           rawItems
         }, () => this.applySort());
@@ -182,10 +190,83 @@ Page({
   },
 
   batchParseSelected() {
-    const links = this.data.rawItems.filter((it) => it.selected && it.share_url).map((it) => it.share_url);
-    if (!links.length) return;
-    wx.navigateTo({
-      url: `/pages/batch/batch?links=${encodeURIComponent(links.join('\n'))}`
+    const picked = this.data.rawItems.filter((it) => it.selected && it.share_url).slice(0, 10);
+    if (!picked.length || this.data.batchSaving) return;
+    this._runBatchQueue(picked.map((it) => ({
+      id: it.aweme_id,
+      title: (it.desc || '无标题作品').slice(0, 24),
+      url: it.share_url,
+      status: 'pending'
+    })));
+  },
+
+  retryFailedBatch() {
+    const failed = (this.data.batchQueue || []).filter((x) => x.status === 'fail');
+    if (!failed.length || this.data.batchSaving) return;
+    this._runBatchQueue(failed.map((x) => ({ ...x, status: 'pending' })));
+  },
+
+  closeBatchQueue() {
+    if (this.data.batchSaving) return;
+    this.setData({ batchQueue: [], batchDone: 0, batchFailed: 0 });
+  },
+
+  async _runBatchQueue(queue) {
+    this.setData({ batchSaving: true, batchQueue: queue, batchDone: 0, batchFailed: 0 });
+    let okCnt = 0;
+    let failCnt = 0;
+
+    for (let i = 0; i < queue.length; i++) {
+      const nextQ = this.data.batchQueue.slice();
+      nextQ[i] = { ...nextQ[i], status: 'doing' };
+      this.setData({ batchQueue: nextQ });
+
+      try {
+        const parsed = await parseVideo(nextQ[i].url);
+        const mediaUrl = (parsed && (parsed.videourl || parsed.videoUrl || (parsed.pics && parsed.pics[0]))) || '';
+        if (!mediaUrl) throw new Error('empty media');
+        const isVideo = Boolean(parsed && (parsed.videourl || parsed.videoUrl));
+        const proxyUrl = isVideo
+          ? `${api.downloadVideo}?url=${encodeURIComponent(mediaUrl)}`
+          : `${api.downloadImage}?url=${encodeURIComponent(mediaUrl)}`;
+
+        await new Promise((resolve, reject) => {
+          wx.downloadFile({
+            url: proxyUrl,
+            timeout: 90000,
+            success: (dRes) => {
+              if (dRes.statusCode !== 200) {
+                reject(new Error(`http ${dRes.statusCode}`));
+                return;
+              }
+              const saveFn = isVideo ? wx.saveVideoToPhotosAlbum : wx.saveImageToPhotosAlbum;
+              saveFn({
+                filePath: dRes.tempFilePath,
+                success: resolve,
+                fail: reject
+              });
+            },
+            fail: reject
+          });
+        });
+
+        okCnt += 1;
+        const doneQ = this.data.batchQueue.slice();
+        doneQ[i] = { ...doneQ[i], status: 'ok' };
+        this.setData({ batchQueue: doneQ, batchDone: okCnt });
+      } catch (e) {
+        failCnt += 1;
+        const failQ = this.data.batchQueue.slice();
+        failQ[i] = { ...failQ[i], status: 'fail' };
+        this.setData({ batchQueue: failQ, batchFailed: failCnt });
+      }
+    }
+
+    track('radar_batch_save', { tool: 'creator_radar', count: okCnt, ok: okCnt > 0, msg: `ok=${okCnt},fail=${failCnt}` });
+    this.setData({ batchSaving: false });
+    wx.showToast({
+      title: failCnt ? `完成 ${okCnt} 条，失败 ${failCnt} 条` : `已全部保存 ${okCnt} 条到相册`,
+      icon: 'none'
     });
   }
 });

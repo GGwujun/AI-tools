@@ -1,6 +1,6 @@
 // 倒数日：考试、放假、节日倒计时，常用节日一键添加
 const storage = require('../../../utils/safe-storage');
-const { requestSubscribe } = require('../../../utils/growth');
+const { requestSubscribe, subscribeSchedule } = require('../../../utils/growth');
 const { trackPageView } = require('../../../utils/track');
 
 const KEY = 'funCountdowns';
@@ -182,5 +182,18 @@ Page({
 
   subscribeFestival() {
     requestSubscribe('festival');
+  },
+
+  remindItem(e) {
+    const { name, date } = e.currentTarget.dataset;
+    if (!name || !date) return;
+    subscribeSchedule({
+      kind: 'countdown',
+      title: `${name}到期提醒`,
+      target_date: date,
+      remind_before_days: 1,
+      note: `${date} 即将到来，点此查看倒数日`,
+      page: 'pages/fun/countdown/countdown'
+    });
   }
 });

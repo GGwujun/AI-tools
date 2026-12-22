@@ -51,8 +51,11 @@
   <block wx:else>
     <view class="mp-card panel">
       <view class="panel-head">
-        <text class="panel-title">选择身份证 / 执照照片</text>
-        <text class="action-link" bindtap="chooseWmImage">{{wmImage ? '更换照片' : '拍照 / 选图'}}</text>
+        <text class="panel-title">选择身份证 / 执照照片（最多 6 张批量）</text>
+        <text class="action-link" bindtap="chooseWmImage">{{wmImages.length ? '重选(' + wmImages.length + '张)' : '拍照 / 选图'}}</text>
+      </view>
+      <view wx:if="{{wmImages.length > 1}}" class="chip-row" style="margin-bottom:14rpx;">
+        <view wx:for="{{wmImages}}" wx:key="*this" class="chip {{wmIndex === index ? 'active' : ''}}" bindtap="selectWmThumb" data-index="{{index}}">第 {{index + 1}} 张</view>
       </view>
       <view class="chip-row">
         <view
@@ -64,6 +67,15 @@
         >{{item}}</view>
       </view>
       <input class="mp-well wm-input" value="{{wmText}}" placeholder="输入防盗水印文字..." bindinput="onWmTextInput" />
+
+      <view class="chip-row" style="margin-top:14rpx;">
+        <view class="chip {{wmDensity === 'loose' ? 'active' : ''}}" bindtap="setWmDensity" data-val="loose">稀疏</view>
+        <view class="chip {{wmDensity === 'mid' ? 'active' : ''}}" bindtap="setWmDensity" data-val="mid">适中</view>
+        <view class="chip {{wmDensity === 'dense' ? 'active' : ''}}" bindtap="setWmDensity" data-val="dense">密集</view>
+        <view class="chip {{wmSize === 'small' ? 'active' : ''}}" bindtap="setWmSize" data-val="small">小字</view>
+        <view class="chip {{wmSize === 'mid' ? 'active' : ''}}" bindtap="setWmSize" data-val="mid">中字</view>
+        <view class="chip {{wmSize === 'large' ? 'active' : ''}}" bindtap="setWmSize" data-val="large">大字</view>
+      </view>
 
       <view class="slider-row">
         <text class="slider-lbl tnum">透明度 {{wmOpacity}}%</text>
@@ -82,11 +94,14 @@
           style="height: {{wmCanvasH * 660 / wmCanvasW}}rpx;"
         ></canvas>
       </view>
-      <view wx:else class="empty-box" bindtap="chooseWmImage">点此选择证件照片（纯本地加斜向防盗水印）</view>
+      <view wx:else class="empty-box" bindtap="chooseWmImage">点此选择证件照片（支持正反面 1~6 张批量加水印）</view>
     </view>
 
-    <button wx:if="{{wmImage}}" class="mp-btn-primary save-btn" bindtap="saveWmResult">
-      1 秒本地保存防盗图
+    <button wx:if="{{wmImage}}" class="mp-btn-primary save-btn" loading="{{wmExporting}}" bindtap="saveWmResult">
+      {{wmImages.length > 1 ? ('批量保存全部 ' + wmImages.length + ' 张到相册（0 上传）') : '保存防盗图到相册（0 上传）'}}
+    </button>
+    <button wx:if="{{wmImage}}" class="mp-well save-btn" style="margin-top:16rpx;color:var(--mp-brand);font-weight:600;height:84rpx;line-height:84rpx;" loading="{{wmExporting}}" bindtap="exportWmToPdf">
+      加水印并合成 PDF 发微信
     </button>
   </block>
 </view>

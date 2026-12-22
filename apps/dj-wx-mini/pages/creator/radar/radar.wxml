@@ -47,7 +47,7 @@
         <image wx:if="{{author.avatar}}" class="avatar" src="{{author.avatar}}" mode="aspectFill"></image>
         <view class="author-meta">
           <text class="author-name">{{author.nickname || '目标博主'}}</text>
-          <text class="author-sub tnum">近 {{items.length}} 条均值点赞 {{avgDigg}}</text>
+          <text class="author-sub tnum">近 {{items.length}} 条均值点赞 {{avgDigg}}{{newCount > 0 ? ' · 新发 ' + newCount + ' 条' : ''}}</text>
         </view>
         <view class="watch-btn {{isWatched ? 'watched' : ''}}" bindtap="toggleWatchCurrent">
           {{isWatched ? '已关注' : '+ 关注博主'}}
@@ -81,9 +81,22 @@
       </view>
     </view>
 
+    <!-- 批量保存进度队列卡 -->
+    <view wx:if="{{batchQueue && batchQueue.length}}" class="mp-card" style="margin: 20rpx 0; padding: 24rpx;">
+      <view class="card-head">
+        <text class="card-title tnum">批量保存进度（{{batchDone}} / {{batchQueue.length}}）</text>
+        <text wx:if="{{!batchSaving}}" class="paste-link" bindtap="closeBatchQueue">关闭</text>
+      </view>
+      <view wx:for="{{batchQueue}}" wx:key="id" style="display:flex;justify-content:space-between;align-items:center;padding:12rpx 0;border-bottom:1rpx solid var(--mp-divider);font-size:24rpx;">
+        <text style="color:var(--mp-text);max-width:75%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{index + 1}}. {{item.title}}</text>
+        <text style="color:{{item.status === 'ok' ? 'var(--s-ok-fg)' : (item.status === 'fail' ? 'var(--s-err-fg)' : 'var(--mp-brand)')}};font-weight:600;">{{item.status === 'ok' ? '已存相册' : (item.status === 'fail' ? '失败' : (item.status === 'doing' ? '下载中...' : '等待中'))}}</text>
+      </view>
+      <button wx:if="{{!batchSaving && batchFailed > 0}}" class="mp-btn-primary" style="margin-top:16rpx;" bindtap="retryFailedBatch">仅重试失败的 {{batchFailed}} 条</button>
+    </view>
+
     <view wx:if="{{selectedCount}}" class="mp-dock batch-dock">
-      <button class="mp-btn-primary dock-btn" bindtap="batchParseSelected">
-        批量去水印保存已选 {{selectedCount}} 条
+      <button class="mp-btn-primary dock-btn" loading="{{batchSaving}}" disabled="{{batchSaving}}" bindtap="batchParseSelected">
+        {{batchSaving ? ('正在保存 ' + batchDone + '/' + batchQueue.length + '...') : ('批量无水印保存已选 ' + selectedCount + ' 条')}}
       </button>
     </view>
   </block>

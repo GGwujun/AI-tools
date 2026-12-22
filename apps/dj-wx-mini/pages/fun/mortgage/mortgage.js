@@ -1,5 +1,6 @@
 // 房贷计算器 Pro：月供双方式对比（商贷/公积金/组合）+ 3种现状提前还款（等额本息/本金全支持）+ LPR 降息对比
-const { track, trackPageView } = require('../../../utils/track');
+const { track, trackPageView, trackAction } = require('../../../utils/track');
+const { subscribeSchedule } = require('../../../utils/growth');
 
 const STORAGE_KEY = 'mortgageProDraftV2';
 
@@ -87,6 +88,8 @@ Page({
     monthlyResult: null,
     showSchedule: false,
     scheduleMode: 'ep', // ep | pr
+    repayDays: Array.from({ length: 28 }, (_, i) => `每月 ${i + 1} 日`),
+    repayDayIndex: 19,
     // Tab 2: 提前还款
     prepayInputMode: 'rest', // rest(剩余本金+期数) | paid(原贷+已还期数) | amt(原贷+已还金额)
     prepayRepayType: 'ep',   // ep(等额本息) | pr(等额本金)
@@ -165,9 +168,26 @@ Page({
 
   switchTab(e) {
     const tab = e.currentTarget.dataset.tab;
+    trackAction('fun_mortgage', `tab_${tab}`);
     this.setData({ tab });
     if (tab === 'prepay' && !this.data.prepayResult) this.calcPrepay(true);
     if (tab === 'lpr' && !this.data.lprResult) this.calcLpr(true);
+  },
+
+  onRepayDayPick(e) {
+    const idx = Number(e.detail.value);
+    const day = idx + 1;
+    this.setData({ repayDayIndex: idx });
+    const r = this.data.monthlyResult;
+    const note = r ? `月供约 ${r.epMonthly} 元，请检查余额` : '明天是房贷还款日，请检查余额';
+    subscribeSchedule({
+      kind: 'mortgage',
+      title: `房贷每月${day}日还款提醒`,
+      repay_day: day,
+      remind_before_days: 1,
+      note,
+      page: 'pages/fun/mortgage/mortgage'
+    });
   },
 
   onFieldInput(e) {

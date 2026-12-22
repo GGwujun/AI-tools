@@ -1,11 +1,25 @@
+const api = require('../../config/api');
+const auth = require('../../utils/auth');
 const { track, trackPageView, trackFail } = require('../../utils/track');
 
-const WM_PRESETS = [
-  '仅供租房核验使用 他用无效',
-  '仅供公司入职存档 他用无效',
-  '仅供办理银行/政务业务使用',
-  '仅限本人实名认证 禁止复印'
-];
+function todayYmd() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function buildWmPresets() {
+  const d = todayYmd();
+  return [
+    `仅供办理宽带使用 · ${d} · 他用无效`,
+    `仅供租房签约使用 · ${d} · 他用无效`,
+    `仅供公司入职使用 · ${d} · 他用无效`,
+    `仅供银行政务办理 · ${d} · 他用无效`,
+    `仅供驾考报名使用 · ${d} · 他用无效`,
+    `仅限本人实名认证 · ${d} · 禁止复印`
+  ];
+}
+
+const WM_PRESETS = buildWmPresets();
 
 Page({
   data: {
@@ -18,10 +32,15 @@ Page({
     canvasW: 340,
     canvasH: 420,
     wmImage: '',
+    wmImages: [],
+    wmIndex: 0,
     wmText: WM_PRESETS[0],
     wmPresets: WM_PRESETS,
     wmOpacity: 28,
     wmAngle: -28,
+    wmDensity: 'mid',  // loose | mid | dense
+    wmSize: 'mid',     // small | mid | large
+    wmExporting: false,
     wmCanvasW: 340,
     wmCanvasH: 240
   },
@@ -216,18 +235,33 @@ Page({
     });
   },
 
-  // 0上传证件防盗水印
+  // 0上传证件防盗水印（支持 1~6 张批量）
   chooseWmImage() {
     wx.chooseMedia({
-      count: 1,
+      count: 6,
       mediaType: ['image'],
       sourceType: ['album', 'camera'],
       success: (res) => {
-        const f = res.tempFiles && res.tempFiles[0];
-        if (!f || !f.tempFilePath) return;
-        this.setData({ wmImage: f.tempFilePath }, () => this.renderWmCanvas());
+        const paths = (res.tempFiles || []).map((f) => f.tempFilePath).filter(Boolean);
+        if (!paths.length) return;
+        this.setData({ wmImages: paths, wmIndex: 0, wmImage: paths[0] }, () => this.renderWmCanvas());
       }
     });
+  },
+
+  selectWmThumb(e) {
+    const idx = Number(e.currentTarget.dataset.index);
+    const list = this.data.wmImages || [];
+    if (idx < 0 || idx >= list.length) return;
+    this.setData({ wmIndex: idx, wmImage: list[idx] }, () => this.renderWmCanvas());
+  },
+
+  setWmDensity(e) {
+    this.setData({ wmDensity: e.currentTarget.dataset.val || 'mid' }, () => this.renderWmCanvas());
+  },
+
+  setWmSize(e) {
+    this.setData({ wmSize: e.currentTarget.dataset.val || 'mid' }, () => this.renderWmCanvas());
   },
 
   pickWmPreset(e) {
@@ -246,45 +280,58 @@ Page({
     this.setData({ wmAngle: e.detail.value }, () => this.renderWmCanvas());
   },
 
-  async renderWmCanvas() {
-    if (!this.data.wmImage) return;
-    try {
-      const info = await this._loadImageInfo(this.data.wmImage);
-      const maxW = 1080;
-      const scale = Math.min(1, maxW / info.width);
-      const cw = Math.round(info.width * scale);
-      const ch = Math.round(info.height * scale);
-      this.setData({ wmCanvasW: cw, wmCanvasH: ch });
-
-      const query = wx.createSelectorQuery().in(this);
-      query.select('#wmCanvas').fields({ node: true, size: true }).exec(async (res) => {
-        const node = res && res[0] && res[0].node;
-        if (!node) return;
+  _drawWmOnNode(node, srcPath) {
+    return new Promise(async (resolve, reject) => {
+      try {
+        const info = await this._loadImageInfo(srcPath);
+        const maxW = 1080;
+        const scale = Math.min(1, maxW / info.width);
+        const cw = Math.round(info.width * scale);
+        const ch = Math.round(info.height * scale);
         node.width = cw;
         node.height = ch;
         const ctx = node.getContext('2d');
-        this._wmNode = node;
 
-        const img = await this._createCanvasImg(node, this.data.wmImage);
+        const img = await this._createCanvasImg(node, srcPath);
         ctx.drawImage(img, 0, 0, cw, ch);
 
         const txt = (this.data.wmText || '仅供核验使用').trim();
         const op = (Number(this.data.wmOpacity) || 28) / 100;
         const rad = ((Number(this.data.wmAngle) || -28) * Math.PI) / 180;
-        const fontSize = Math.max(20, Math.round(cw * 0.032));
+        const sizeRatio = this.data.wmSize === 'small' ? 0.024 : (this.data.wmSize === 'large' ? 0.042 : 0.032);
+        const fontSize = Math.max(18, Math.round(cw * sizeRatio));
+        const densityFactor = this.data.wmDensity === 'loose' ? 4.6 : (this.data.wmDensity === 'dense' ? 2.4 : 3.4);
+
         ctx.save();
         ctx.translate(cw / 2, ch / 2);
         ctx.rotate(rad);
         ctx.fillStyle = `rgba(37, 99, 235, ${op})`;
         ctx.font = `bold ${fontSize}px sans-serif`;
-        const stepX = Math.max(220, txt.length * fontSize * 1.15);
-        const stepY = fontSize * 3.4;
+        const stepX = Math.max(200, txt.length * fontSize * 1.12);
+        const stepY = fontSize * densityFactor;
         for (let y = -ch; y <= ch; y += stepY) {
           for (let x = -cw; x <= cw; x += stepX) {
             ctx.fillText(txt, x + (((y / stepY) % 2) ? stepX / 2 : 0), y);
           }
         }
         ctx.restore();
+        resolve({ cw, ch });
+      } catch (err) {
+        reject(err);
+      }
+    });
+  },
+
+  async renderWmCanvas() {
+    if (!this.data.wmImage) return;
+    try {
+      const query = wx.createSelectorQuery().in(this);
+      query.select('#wmCanvas').fields({ node: true, size: true }).exec(async (res) => {
+        const node = res && res[0] && res[0].node;
+        if (!node) return;
+        this._wmNode = node;
+        const { cw, ch } = await this._drawWmOnNode(node, this.data.wmImage);
+        this.setData({ wmCanvasW: cw, wmCanvasH: ch });
         track('tool_use', { tool: 'id_watermark', ok: true });
       });
     } catch (e) {
@@ -292,25 +339,120 @@ Page({
     }
   },
 
-  saveWmResult() {
-    if (!this._wmNode) {
-      wx.showToast({ title: '请先选择证件照片', icon: 'none' });
+  async _exportAllWmTempFiles() {
+    const list = (this.data.wmImages && this.data.wmImages.length) ? this.data.wmImages : (this.data.wmImage ? [this.data.wmImage] : []);
+    if (!list.length || !this._wmNode) return [];
+    const outs = [];
+    for (let i = 0; i < list.length; i++) {
+      await this._drawWmOnNode(this._wmNode, list[i]);
+      const tmp = await new Promise((resolve, reject) => {
+        wx.canvasToTempFilePath({
+          canvas: this._wmNode,
+          fileType: 'jpg',
+          quality: 0.92,
+          success: (r) => resolve(r.tempFilePath),
+          fail: reject
+        });
+      });
+      outs.push(tmp);
+    }
+    // 恢复当前预览图
+    await this._drawWmOnNode(this._wmNode, this.data.wmImage);
+    return outs;
+  },
+
+  async saveWmResult() {
+    if (!this._wmNode || this.data.wmExporting) {
+      if (!this._wmNode) wx.showToast({ title: '请先选择证件照片', icon: 'none' });
       return;
     }
-    wx.canvasToTempFilePath({
-      canvas: this._wmNode,
-      fileType: 'jpg',
-      quality: 0.94,
-      success: (res) => {
-        wx.saveImageToPhotosAlbum({
-          filePath: res.tempFilePath,
-          success: () => {
-            track('save_ok', { tool: 'id_watermark', ok: true });
-            wx.showToast({ title: '已本地保存防盗图', icon: 'success' });
-          },
-          fail: (err) => trackFail('save_fail', 'id_watermark', err)
+    this.setData({ wmExporting: true });
+    wx.showLoading({ title: '本地导出中...' });
+    try {
+      const files = await this._exportAllWmTempFiles();
+      for (const fp of files) {
+        await new Promise((resolve, reject) => {
+          wx.saveImageToPhotosAlbum({ filePath: fp, success: resolve, fail: reject });
         });
       }
-    });
+      wx.hideLoading();
+      this.setData({ wmExporting: false });
+      track('id_watermark_batch', { tool: 'id_watermark', action: 'album', count: files.length, ok: true });
+      track('save_ok', { tool: 'id_watermark', ok: true });
+      wx.showToast({ title: files.length > 1 ? `已保存 ${files.length} 张防盗图` : '已本地保存防盗图', icon: 'success' });
+    } catch (err) {
+      wx.hideLoading();
+      this.setData({ wmExporting: false });
+      trackFail('save_fail', 'id_watermark', err);
+      wx.showToast({ title: '保存失败，请检查相册权限', icon: 'none' });
+    }
+  },
+
+  async exportWmToPdf() {
+    if (!this._wmNode || this.data.wmExporting) return;
+    this.setData({ wmExporting: true });
+    wx.showLoading({ title: '合成水印 PDF...' });
+    try {
+      const files = await this._exportAllWmTempFiles();
+      const fileIds = [];
+      for (const fp of files) {
+        const up = await new Promise((resolve, reject) => {
+          wx.uploadFile({
+            url: api.toolsImageUploadApi,
+            filePath: fp,
+            name: 'f',
+            header: auth.getAuthHeader(),
+            success: (r) => {
+              const b = JSON.parse(r.data || '{}');
+              if (r.statusCode >= 400 || b.code !== 200) reject(new Error('upload fail'));
+              else resolve(b.data && (b.data.file_id || b.data.name));
+            },
+            fail: reject
+          });
+        });
+        fileIds.push(up);
+      }
+      const pdfUrl = await new Promise((resolve, reject) => {
+        wx.request({
+          url: api.toolsPdfProcessApi,
+          method: 'POST',
+          timeout: 90000,
+          header: { 'Content-Type': 'application/json' },
+          data: { action: 'images_to_pdf', file_ids: fileIds, enhance: 'raw' },
+          success: (r) => {
+            if (r.statusCode === 200 && r.data && r.data.code === 200 && r.data.data && r.data.data.url) {
+              resolve(`${api.toolsFileBase}${r.data.data.url}`);
+            } else {
+              reject(new Error('pdf fail'));
+            }
+          },
+          fail: reject
+        });
+      });
+      wx.downloadFile({
+        url: pdfUrl,
+        success: (dRes) => {
+          wx.hideLoading();
+          this.setData({ wmExporting: false });
+          if (dRes.statusCode !== 200) return;
+          track('id_watermark_batch', { tool: 'id_watermark', action: 'pdf', count: files.length, ok: true });
+          wx.shareFileMessage({
+            filePath: dRes.tempFilePath,
+            fileName: `证件水印_${todayYmd()}.pdf`,
+            fail: () => wx.openDocument({ filePath: dRes.tempFilePath, showMenu: true })
+          });
+        },
+        fail: () => {
+          wx.hideLoading();
+          this.setData({ wmExporting: false });
+          wx.showToast({ title: 'PDF 下载失败', icon: 'none' });
+        }
+      });
+    } catch (e) {
+      wx.hideLoading();
+      this.setData({ wmExporting: false });
+      trackFail('tool_fail', 'id_watermark_pdf', e);
+      wx.showToast({ title: '合成 PDF 失败，请重试', icon: 'none' });
+    }
   }
 });

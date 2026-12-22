@@ -164,6 +164,7 @@ Page({
   },
 
   subscribeOil() {
-    requestSubscribe('oil');
+    const prov = (this.data.current && this.data.current.prov) || this.data.detectedProv || '';
+    requestSubscribe('oil', { prov });
   }
 });

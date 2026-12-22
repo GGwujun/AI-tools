@@ -26,7 +26,14 @@ ALLOWED_EVENTS = {
     'parse_ok', 'parse_fail',          # 视频解析成功/失败（home/batch/video 共用 parse-runner）
     'tool_use', 'tool_fail',           # ffmpeg/本地小工具成功/失败
     'save_ok', 'save_fail',            # 保存视频/图片/海报到相册成功/失败
-    'page_view',                       # 核心页面/Tab 访问漏斗
+    'page_view', 'page_stay',          # 全页面访问与停留时长
+    'action_click',                    # 结果页按钮与工具内子功能/Tab 点击
+    'tool_search',                     # 工具箱搜索词与命中条数
+    'unsupported_url',                 # 用户粘贴不支持的平台链接（仅记域名）
+    'feature_wish',                    # 用户提交的功能需求愿望
+    'result_copy_link', 'result_favorite',  # 结果页复制直链与收藏
+    'schedule_add', 'subscribe_renew', # 日程提醒订阅与额度续攒
+    'big_video_compress', 'radar_batch_save', 'id_watermark_batch', 'exam_photo_preset',
     'ad_watch',                        # 激励视频观看与拉取情况
     'share_invite',                    # 邀请/分享裂变行为
     'daily_view',                      # 今日数据子页面浏览
@@ -52,9 +59,17 @@ class TrackEvent(BaseModel):
     event: str = Field(max_length=32)
     tool: str = ''
     platform: str = ''
-    reason: str = Field(default='', max_length=32)   # parse_fail 失败短码
-    route: str = ''                                  # 解析线路名
+    action: str = Field(default='', max_length=64)    # 子功能/按钮/搜索词/域名
+    reason: str = Field(default='', max_length=32)    # fail 短码
+    route: str = ''                                   # 解析线路名
     msg: str = ''
+    did: str = Field(default='', max_length=32)       # 匿名随机设备 ID
+    sid: str = Field(default='', max_length=24)       # 会话 ID
+    scene: str = Field(default='', max_length=24)     # 启动来源场景
+    ver: str = Field(default='', max_length=16)       # 小程序版本号
+    is_new: bool = False                              # 首日新用户标记
+    stay_sec: int = 0                                 # 页面停留秒数
+    count: int = -1                                   # 命中数/批量数（-1 表示未传）
     env: str = Field(default='release', max_length=16)  # develop / trial / release
     is_test: bool = False
     ok: bool = True
@@ -116,6 +131,22 @@ async def track_event(body: TrackEvent, request: Request):
         'platform': body.platform[:MAX_STRING_LEN] if body.platform else '',
         'ok': body.ok,
     }
+    if body.did:
+        record['did'] = body.did[:32]
+    if body.sid:
+        record['sid'] = body.sid[:24]
+    if body.scene:
+        record['scene'] = body.scene[:24]
+    if body.ver:
+        record['ver'] = body.ver[:16]
+    if body.is_new:
+        record['is_new'] = True
+    if body.action:
+        record['action'] = body.action[:MAX_STRING_LEN]
+    if body.stay_sec > 0:
+        record['stay_sec'] = min(body.stay_sec, 86400)
+    if body.count >= 0:
+        record['count'] = min(body.count, 100000)
     if body.env and body.env != 'release':
         record['env'] = body.env[:16]
     if body.is_test:

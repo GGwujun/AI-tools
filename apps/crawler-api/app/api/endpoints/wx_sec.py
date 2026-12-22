@@ -477,10 +477,14 @@ def _handle_media_push(body: dict) -> None:
 
 SUBSCRIBE_SEND_URL = 'https://api.weixin.qq.com/cgi-bin/message/subscribe/send'
 SUBSCRIBE_FILE = os.path.join('download', 'wx_subscribes.json')
+SCHEDULES_FILE = os.path.join('download', 'wx_schedules.json')
+USER_PREFS_FILE = os.path.join('download', 'wx_user_prefs.json')
+SCHEDULE_TEMPLATE_ID = 'J_9t6tkb5vR38s78qwABdTYm4YXMLhhIR7zX6GHEWKc'
 ALLOWED_SUBSCRIBE_TEMPLATES = {
     'yW76UF3lj9geE30fP44PwIlNEmQ0xQwafYusuuJ9pmo': 'oil',
     'tyeXXfnhxIY0N5KZqpFjbH4nFk_pKD-NxCz1N2gj23k': 'brief',
     'N0iDipyVyo7cbpLv52QoUnb9o1juexje0J2wLVVSf40': 'festival',
+    SCHEDULE_TEMPLATE_ID: 'schedule',
 }
 _sub_lock = threading.Lock()
 
@@ -507,6 +511,17 @@ def _save_subscribes(data: dict) -> None:
 class SubscribeRequest(BaseModel):
     template_id: str = Field(max_length=128)
     scene: str = Field(default='', max_length=32)
+    prov: str = Field(default='', max_length=16)
+
+
+class ScheduleItemRequest(BaseModel):
+    kind: str = Field(max_length=24)               # countdown | mortgage
+    title: str = Field(max_length=32)
+    note: str = Field(default='', max_length=40)
+    target_date: str = Field(default='', max_length=16)  # YYYY-MM-DD (countdown)
+    repay_day: int = Field(default=0, ge=0, le=28)       # 1~28 (mortgage)
+    remind_before_days: int = Field(default=1, ge=0, le=7)
+    page: str = Field(default='pages/fun/countdown/countdown', max_length=128)
 
 
 class SubscribeSendRequest(BaseModel):
@@ -530,8 +545,58 @@ async def record_subscribe(body: SubscribeRequest, request: Request):
         tpl_bucket[openid] = int(tpl_bucket.get(openid, 0)) + 1
         _save_subscribes(store)
         remaining = tpl_bucket[openid]
+        if body.prov:
+            prefs = _load_json_file(USER_PREFS_FILE, {})
+            prefs.setdefault(openid, {})['prov'] = body.prov[:16]
+            _save_json_file(USER_PREFS_FILE, prefs)
 
     return {'code': 200, 'data': {'template_id': body.template_id, 'remaining': remaining}}
+
+
+def _load_json_file(path: str, default):
+    if not os.path.isfile(path):
+        return default
+    try:
+        with open(path, 'r', encoding='utf-8') as f:
+            return json.load(f)
+    except Exception:
+        return default
+
+
+def _save_json_file(path: str, data) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(data, f, ensure_ascii=False)
+    os.replace(tmp, path)
+
+
+@router.post('/schedule', summary='登记倒数日或房贷还款日提醒（配合日程提醒模板定时推送）')
+async def upsert_schedule(body: ScheduleItemRequest, request: Request):
+    token = request.headers.get('x-auth-token', '').strip()
+    openid = parse_token(token)
+    if not openid:
+        raise HTTPException(status_code=401, detail=NO_AUTH_MSG)
+    if body.kind not in ('countdown', 'mortgage'):
+        raise HTTPException(status_code=400, detail='不支持的提醒类型')
+
+    item_id = f"{body.kind}:{body.title.strip()[:20]}"
+    with _sub_lock:
+        all_sched = _load_json_file(SCHEDULES_FILE, {})
+        user_list = [x for x in (all_sched.get(openid) or []) if x.get('id') != item_id]
+        user_list.append({
+            'id': item_id,
+            'kind': body.kind,
+            'title': body.title.strip()[:20],
+            'note': body.note.strip()[:20],
+            'target_date': body.target_date.strip()[:10],
+            'repay_day': body.repay_day,
+            'remind_before_days': body.remind_before_days,
+            'page': body.page or 'pages/home/home',
+        })
+        all_sched[openid] = user_list[-20:]
+        _save_json_file(SCHEDULES_FILE, all_sched)
+    return {'code': 200, 'data': {'id': item_id, 'count': len(all_sched[openid])}}
 
 
 @router.get('/subscribe/stats', summary='查看各订阅模板当前待推送人数与总额度')
@@ -731,16 +796,22 @@ async def _run_auto_push_tick():
             'thing19': {'value': '每日早报'},
         })
 
-    # 2. 公历重要节日 09:00~09:59（节日祝福模板：thing1 / time2 / thing3）
-    if hh == 9 and md in FIXED_FESTIVALS:
-        fest_name = FIXED_FESTIVALS[md].replace('快乐', '') or FIXED_FESTIVALS[md]
-        await _try_push('festival', 'pages/fun/countdown/countdown', {
-            'thing1': {'value': fest_name[:20]},
-            'time2': {'value': now.strftime('%Y年%m月%d日')},
-            'thing3': {'value': f'{FIXED_FESTIVALS[md]}，祝您万事顺意'[:20]},
-        })
+    # 2. 公历重要节日 & 个人日程提醒（倒数日/房贷还款日） 09:00~09:59
+    if hh == 9:
+        if md in FIXED_FESTIVALS:
+            fest_name = FIXED_FESTIVALS[md].replace('快乐', '') or FIXED_FESTIVALS[md]
+            await _try_push('festival', 'pages/fun/countdown/countdown', {
+                'thing1': {'value': fest_name[:20]},
+                'time2': {'value': now.strftime('%Y年%m月%d日')},
+                'thing3': {'value': f'{FIXED_FESTIVALS[md]}，祝您万事顺意'[:20]},
+            })
+        # 扫描用户登记的倒数日与房贷每月还款日，使用日程提醒模板精准单发
+        try:
+            await _run_personal_schedule_push(now, today, log_data, sent_keys)
+        except Exception as e:
+            logger.warning('personal_schedule_push error: %s', e)
 
-    # 3. 油价调价前夜 18:00~18:59（油价调整模板：amount2 / date3 / thing4 / thing5 / amount6）
+    # 3. 油价调价前夜 18:00~18:59（油价调整模板：按用户所在省份精准推送 92# 油价）
     if hh == 18:
         try:
             async with httpx.AsyncClient(timeout=8) as c:
@@ -750,22 +821,152 @@ async def _run_auto_push_tick():
                 tomorrow = (now + timedelta(days=1)).strftime('%Y-%m-%d')
                 if tomorrow in next_adj or today in next_adj:
                     provs = oil_data.get('provinces') or []
-                    p92_vals = [p.get('p92') for p in provs if isinstance(p, dict) and p.get('p92')]
+                    prov_map = {p.get('prov'): p.get('p92') for p in provs if isinstance(p, dict) and p.get('prov') and p.get('p92')}
+                    p92_vals = list(prov_map.values())
                     avg92 = round(sum(p92_vals) / len(p92_vals), 2) if p92_vals else 8.00
                     adj_date_str = next_adj[:10] if len(next_adj) >= 10 else tomorrow
                     try:
                         adj_dt = datetime.strptime(adj_date_str, '%Y-%m-%d').strftime('%Y年%m月%d日')
                     except Exception:
                         adj_dt = now.strftime('%Y年%m月%d日')
-                    await _try_push('oil', 'pages/daily/oil/oil', {
-                        'amount2': {'value': '0.00元'},
-                        'date3': {'value': adj_dt},
-                        'thing4': {'value': '新一轮调价窗口将启，点此查省价'},
-                        'thing5': {'value': '92#汽油'},
-                        'amount6': {'value': f'{avg92:.2f}元'},
-                    })
+                    await _dispatch_oil_by_province(today, adj_dt, prov_map, avg92, now, log_data, sent_keys)
         except Exception:
             pass
+
+
+async def _send_single_subscribe(client: httpx.AsyncClient, access_token: str, oid: str, tpl_id: str, page: str, data: dict) -> bool:
+    try:
+        resp = await client.post(
+            SUBSCRIBE_SEND_URL,
+            params={'access_token': access_token},
+            json={'touser': oid, 'template_id': tpl_id, 'page': page, 'data': data, 'miniprogram_state': 'formal'},
+        )
+        res_json = resp.json()
+        if res_json.get('errcode') == 0:
+            with _sub_lock:
+                store = _load_subscribes()
+                cur = int((store.get(tpl_id) or {}).get(oid, 0))
+                if cur > 1:
+                    store[tpl_id][oid] = cur - 1
+                elif tpl_id in store:
+                    store[tpl_id].pop(oid, None)
+                _save_subscribes(store)
+            return True
+        logger.warning('subscribe_send fail tpl=%s oid=%s errcode=%s errmsg=%s',
+                       tpl_id[:8], oid[:8], res_json.get('errcode'), res_json.get('errmsg'))
+        if res_json.get('errcode') == 43101:
+            with _sub_lock:
+                store = _load_subscribes()
+                if tpl_id in store:
+                    store[tpl_id].pop(oid, None)
+                    _save_subscribes(store)
+    except Exception:
+        pass
+    return False
+
+
+async def _run_personal_schedule_push(now, today: str, log_data: dict, sent_keys: set):
+    from datetime import timedelta
+    with _sub_lock:
+        store = _load_subscribes()
+        quota_map = dict(store.get(SCHEDULE_TEMPLATE_ID) or {})
+        all_sched = _load_json_file(SCHEDULES_FILE, {})
+    if not quota_map or not all_sched:
+        return
+    tomorrow_dt = now + timedelta(days=1)
+    access_token = None
+    sent_cnt, fail_cnt = 0, 0
+    async with httpx.AsyncClient(timeout=15) as client:
+        for oid, items in all_sched.items():
+            if int(quota_map.get(oid, 0)) <= 0:
+                continue
+            for item in (items or []):
+                sid = item.get('id') or ''
+                dedup_key = f'{today}:sched:{oid[:8]}:{sid}'
+                if dedup_key in sent_keys:
+                    continue
+                hit = False
+                target_dt_str = today
+                if item.get('kind') == 'mortgage':
+                    repay_day = int(item.get('repay_day') or 0)
+                    if repay_day > 0 and tomorrow_dt.day == repay_day:
+                        hit = True
+                        target_dt_str = tomorrow_dt.strftime('%Y年%m月%d日')
+                elif item.get('kind') == 'countdown':
+                    tdate = str(item.get('target_date') or '')
+                    before = int(item.get('remind_before_days') or 0)
+                    expect_day = (now + timedelta(days=before)).strftime('%Y-%m-%d')
+                    if tdate and (tdate == expect_day or tdate == today):
+                        hit = True
+                        target_dt_str = f"{tdate[:4]}年{tdate[5:7]}月{tdate[8:10]}日" if len(tdate) == 10 else today
+                if not hit:
+                    continue
+                if not access_token:
+                    access_token = await _get_access_token()
+                payload = {
+                    'thing1': {'value': (item.get('title') or '日程提醒')[:20]},
+                    'time3': {'value': now.strftime('%Y年%m月%d日 %H:%M')},
+                    'thing5': {'value': (item.get('note') or '点击进入小程序查看详情')[:20]},
+                    'time15': {'value': f'{target_dt_str} 09:00'},
+                    'time17': {'value': f'{target_dt_str} 23:59'},
+                }
+                ok = await _send_single_subscribe(client, access_token, oid, SCHEDULE_TEMPLATE_ID, item.get('page') or 'pages/home/home', payload)
+                if ok:
+                    sent_cnt += 1
+                    sent_keys.add(dedup_key)
+                    log_data.setdefault('sent_keys', []).append(dedup_key)
+                else:
+                    fail_cnt += 1
+    if sent_cnt or fail_cnt:
+        log_data.setdefault('history', []).append({
+            'ts': now.isoformat(timespec='seconds'),
+            'scene': 'schedule',
+            'targets': sent_cnt + fail_cnt,
+            'sent': sent_cnt,
+            'failed': fail_cnt,
+        })
+        _save_push_log(log_data)
+
+
+async def _dispatch_oil_by_province(today: str, adj_dt: str, prov_map: dict, avg92: float, now, log_data: dict, sent_keys: set):
+    key = f'{today}:oil'
+    if key in sent_keys:
+        return
+    tpl_id = SCENE_TO_TEMPLATE['oil']
+    with _sub_lock:
+        store = _load_subscribes()
+        bucket = dict(store.get(tpl_id) or {})
+        prefs = _load_json_file(USER_PREFS_FILE, {})
+    targets = [oid for oid, cnt in bucket.items() if int(cnt) > 0]
+    if not targets:
+        return
+    access_token = await _get_access_token()
+    sent, failed = 0, 0
+    async with httpx.AsyncClient(timeout=15) as client:
+        for oid in targets:
+            prov = (prefs.get(oid) or {}).get('prov') or ''
+            p92 = prov_map.get(prov) or avg92
+            tip_text = f'{prov}油价明晚将调，点此查省价' if prov else '新一轮调价窗口将启，点此查省价'
+            ok = await _send_single_subscribe(client, access_token, oid, tpl_id, 'pages/daily/oil/oil', {
+                'amount2': {'value': '0.00元'},
+                'date3': {'value': adj_dt},
+                'thing4': {'value': tip_text[:20]},
+                'thing5': {'value': f'{prov}92#汽油'[:20] if prov else '92#汽油'},
+                'amount6': {'value': f'{float(p92):.2f}元'},
+            })
+            if ok:
+                sent += 1
+            else:
+                failed += 1
+    log_data.setdefault('sent_keys', []).append(key)
+    log_data.setdefault('history', []).append({
+        'ts': now.isoformat(timespec='seconds'),
+        'scene': 'oil',
+        'targets': len(targets),
+        'sent': sent,
+        'failed': failed,
+    })
+    _save_push_log(log_data)
 
 
 async def auto_subscribe_scheduler_loop():

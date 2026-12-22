@@ -1,19 +1,90 @@
-// 轻量埋点：匿名事件上报（fire-and-forget，失败静默，不影响业务）
-// 事件白名单与后端 track.py ALLOWED_EVENTS 对齐：
-//   parse_ok / parse_fail / tool_use / tool_fail / save_ok / save_fail /
-//   page_view / ad_watch / share_invite / daily_view / draft_done /
-//   ai_tool_use / sec_blocked / js_error
+// 埋点 v2：匿名全链路行为采集（fire-and-forget，不采集 openid，零隐私风险）
 const api = require('../config/api');
 const { getStoredUser } = require('./auth');
 
 const ADMIN_OPENIDS = ['o-Nr70ME9tFgZvHi-uvNz8CiiKwo'];
-const ERROR_THROTTLE_MS = 10 * 1000;  // 同一条错误 10s 内只报一次
-const ERROR_MAX_PER_SESSION = 50;     // 单次会话错误上报上限，防崩溃循环刷屏
+const APP_VERSION = '1.11.0';
+const DID_KEY = 'mp_anon_did_v1';
+const FIRST_DAY_KEY = 'mp_first_day_v1';
+const ERROR_THROTTLE_MS = 10 * 1000;
+const ERROR_MAX_PER_SESSION = 50;
 
 const errorSeen = {};
 let errorCount = 0;
 let warned = false;
 let cachedEnvVersion = '';
+let cachedDid = '';
+let cachedIsNew = null;
+let sessionId = '';
+let launchScene = 'other';
+let autoPageInstalled = false;
+
+function randHex(len) {
+  let out = '';
+  const chars = '0123456789abcdef';
+  for (let i = 0; i < len; i++) {
+    out += chars[Math.floor(Math.random() * 16)];
+  }
+  return out;
+}
+
+function todayStr() {
+  const d = new Date();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${mm}-${dd}`;
+}
+
+function getAnonDid() {
+  if (cachedDid) return cachedDid;
+  try {
+    let did = wx.getStorageSync(DID_KEY);
+    if (!did || typeof did !== 'string') {
+      did = randHex(16);
+      wx.setStorageSync(DID_KEY, did);
+    }
+    cachedDid = did;
+  } catch (e) {
+    cachedDid = randHex(16);
+  }
+  return cachedDid;
+}
+
+function getIsNewUser() {
+  if (cachedIsNew !== null) return cachedIsNew;
+  try {
+    const today = todayStr();
+    let firstDay = wx.getStorageSync(FIRST_DAY_KEY);
+    if (!firstDay) {
+      firstDay = today;
+      wx.setStorageSync(FIRST_DAY_KEY, firstDay);
+    }
+    cachedIsNew = firstDay === today;
+  } catch (e) {
+    cachedIsNew = false;
+  }
+  return cachedIsNew;
+}
+
+function classifyScene(code) {
+  const n = Number(code) || 0;
+  if ([1007, 1008, 1044, 1154, 1155].includes(n)) return 'share_card';
+  if ([1005, 1006, 1027, 1042, 1053, 1054, 1106].includes(n)) return 'search';
+  if ([1035, 1058, 1074, 1082, 1091, 1102].includes(n)) return 'gzh';
+  if ([1011, 1012, 1013, 1047, 1048, 1049].includes(n)) return 'qrcode';
+  if ([1001, 1089, 1090, 1103, 1104].includes(n)) return 'recent';
+  if ([1014, 1107].includes(n)) return 'subscribe_msg';
+  return n ? `scene_${n}` : 'other';
+}
+
+function initSession(options) {
+  sessionId = randHex(8);
+  if (options && options.scene) {
+    launchScene = classifyScene(options.scene);
+  }
+  getAnonDid();
+  getIsNewUser();
+}
 
 function getEnvVersion() {
   if (cachedEnvVersion) return cachedEnvVersion;
@@ -35,22 +106,28 @@ function isExcludedAdmin() {
   }
 }
 
-/**
- * track('parse_ok', { platform: 'douyin' })
- * track('tool_use', { tool: 'clip' })
- */
 function track(event, extra) {
   try {
     if (isExcludedAdmin()) return;
+    if (!sessionId) sessionId = randHex(8);
+    const ex = extra || {};
     const data = {
       event,
-      tool: (extra && extra.tool) || '',
-      platform: (extra && extra.platform) || '',
-      reason: (extra && extra.reason) || '',
-      route: (extra && extra.route) || '',
-      msg: (extra && extra.msg) ? String(extra.msg).slice(0, 200) : '',
+      tool: ex.tool || '',
+      platform: ex.platform || '',
+      action: ex.action ? String(ex.action).slice(0, 64) : '',
+      reason: ex.reason || '',
+      route: ex.route || '',
+      msg: ex.msg ? String(ex.msg).slice(0, 200) : '',
+      did: getAnonDid(),
+      sid: sessionId,
+      scene: launchScene,
+      ver: APP_VERSION,
+      is_new: getIsNewUser(),
+      stay_sec: typeof ex.stay_sec === 'number' ? Math.max(0, Math.round(ex.stay_sec)) : 0,
+      count: typeof ex.count === 'number' ? Math.round(ex.count) : -1,
       env: getEnvVersion(),
-      ok: extra ? extra.ok !== false : true
+      ok: ex.ok !== false
     };
     wx.request({
       url: api.trackApi,
@@ -58,9 +135,7 @@ function track(event, extra) {
       timeout: 5000,
       header: { 'Content-Type': 'application/json' },
       data,
-      fail: () => {
-        // 静默：埋点绝不打扰用户，也不重试刷日志
-      }
+      fail: () => {}
     });
   } catch (e) {
     if (!warned) {
@@ -70,9 +145,6 @@ function track(event, extra) {
   }
 }
 
-/**
- * 运营页面访问埋点（带简单会话去重，避免频繁切回重复刷）
- */
 const viewedPages = {};
 function trackPageView(page) {
   if (!page) return;
@@ -82,9 +154,81 @@ function trackPageView(page) {
   track('page_view', { tool: page, ok: true });
 }
 
-/**
- * 结构化错误详情上报：自动提取 errMsg / statusCode / detail，避免吞掉具体报错
- */
+function trackAction(tool, action, extra) {
+  track('action_click', Object.assign({}, extra || {}, { tool: tool || '', action: action || '', ok: true }));
+}
+
+function trackSearch(keyword, count) {
+  const kw = String(keyword || '').trim().slice(0, 40);
+  if (!kw) return;
+  track('tool_search', { tool: 'tools', action: kw, count: Number(count) || 0, ok: true });
+}
+
+function trackUnsupportedUrl(rawText) {
+  const m = String(rawText || '').match(/https?:\/\/([^/\s?#]+)/i);
+  const host = m ? m[1].toLowerCase().slice(0, 64) : 'unknown';
+  track('unsupported_url', { tool: 'home', action: host, ok: false });
+}
+
+function trackWish(text) {
+  const clean = String(text || '').trim().slice(0, 64);
+  if (!clean) return;
+  track('feature_wish', { tool: 'tools', action: clean, ok: true });
+}
+
+// 统一页面路由转简短页面名（供全 53 页自动 page_view / page_stay 采集）
+function routeToPageName(route) {
+  const r = String(route || '').replace(/^pages\//, '');
+  if (!r) return '';
+  const parts = r.split('/');
+  if (parts.length >= 2 && parts[parts.length - 1] === parts[parts.length - 2]) {
+    parts.pop();
+  }
+  return parts.join('_').slice(0, 48);
+}
+
+function installAutoPageTrack() {
+  if (autoPageInstalled || typeof Page !== 'function') return;
+  autoPageInstalled = true;
+  const origPage = Page;
+  // eslint-disable-next-line no-global-assign
+  Page = function patchedPage(config) {
+    const cfg = Object.assign({}, config);
+    const origShow = cfg.onShow;
+    const origHide = cfg.onHide;
+    const origUnload = cfg.onUnload;
+
+    function reportStay(ctx) {
+      if (!ctx || !ctx.__trackEnterAt) return;
+      const sec = Math.round((Date.now() - ctx.__trackEnterAt) / 1000);
+      ctx.__trackEnterAt = 0;
+      if (sec >= 2 && sec <= 3600) {
+        const name = routeToPageName(ctx.route);
+        if (name) track('page_stay', { tool: name, stay_sec: sec, ok: true });
+      }
+    }
+
+    cfg.onShow = function onShowTracked() {
+      this.__trackEnterAt = Date.now();
+      const name = routeToPageName(this.route);
+      if (name) trackPageView(name);
+      if (typeof origShow === 'function') return origShow.apply(this, arguments);
+    };
+
+    cfg.onHide = function onHideTracked() {
+      reportStay(this);
+      if (typeof origHide === 'function') return origHide.apply(this, arguments);
+    };
+
+    cfg.onUnload = function onUnloadTracked() {
+      reportStay(this);
+      if (typeof origUnload === 'function') return origUnload.apply(this, arguments);
+    };
+
+    return origPage(cfg);
+  };
+}
+
 function classifyClientError(errOrMsg) {
   const s = String((errOrMsg && (errOrMsg.errMsg || errOrMsg.message)) || errOrMsg || '');
   if (/domain list|not in domain/i.test(s)) return 'domain_blocked';
@@ -108,17 +252,11 @@ function trackFail(event, tool, errOrMsg, extra) {
   }));
 }
 
-/**
- * 前端全局错误上报（app.js onError / onUnhandledRejection / onPageNotFound）
- * 自带节流：同文本 10s 去重 + 会话总量封顶。
- */
 function trackError(message) {
   const msg = String(message).slice(0, 200);
   const now = Date.now();
-
   if (errorCount >= ERROR_MAX_PER_SESSION) return;
   if (errorSeen[msg] && now - errorSeen[msg] < ERROR_THROTTLE_MS) return;
-
   errorSeen[msg] = now;
   errorCount += 1;
   track('js_error', { msg, ok: false });
@@ -127,6 +265,13 @@ function trackError(message) {
 module.exports = {
   track,
   trackPageView,
+  trackAction,
+  trackSearch,
+  trackUnsupportedUrl,
+  trackWish,
+  initSession,
+  installAutoPageTrack,
   trackFail,
-  trackError
+  trackError,
+  classifyClientError
 };

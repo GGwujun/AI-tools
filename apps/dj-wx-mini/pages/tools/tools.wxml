@@ -93,7 +93,10 @@
     <view wx:else class="mp-card empty-card">
       <text class="empty-title">没有找到「{{keyword}}」相关工具</text>
       <text class="empty-desc">试试搜：压缩、音频、证件照、油价、房贷</text>
-      <view class="reset-btn" hover-class="press" bindtap="clearKeyword">清空搜索</view>
+      <view style="display:flex;gap:16rpx;justify-content:center;margin-top:16rpx;">
+        <view class="reset-btn" style="margin-top:0;background:var(--mp-brand);color:#fff;" hover-class="press" bindtap="submitFeatureWish">希望上线此功能</view>
+        <view class="reset-btn" style="margin-top:0;" hover-class="press" bindtap="clearKeyword">清空搜索</view>
+      </view>
     </view>
 
     <banner-ad />
