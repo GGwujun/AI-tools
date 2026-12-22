@@ -938,102 +938,91 @@ Page({
     this.saveImageByUrl(current, '当前图片已保存');
   },
 
-  isUrlInDownloadList(url) {
-    return this.data.downloadList.some(validUrl => url.includes(validUrl));
+  isSelfProxyUrl(url) {
+    const value = String(url || '');
+    if (!value) return false;
+    return value.startsWith(api.toolsFileBase)
+      || value.includes('/api/video/download_video')
+      || value.includes('/api/download');
   },
 
-  isDirectMediaUrl(url) {
-    const value = String(url || '').toLowerCase();
-    return /\.mp4(\?|$)/.test(value)
-      || /\.m3u8(\?|$)/.test(value)
-      || /xhscdn\.com\/.*mp4/.test(value);
+  ensureSafeDownloadUrl(url) {
+    const value = String(url || '').trim();
+    if (!value) return '';
+    if (this.isSelfProxyUrl(value)) return value;
+    // 强制走自家合法域名流式代理，彻底规避微信 downloadFile 合法域名白名单拦截（domain_blocked）
+    return `${api.downloadVideo}?url=${encodeURIComponent(value)}`;
   },
 
   onDownloadVideo: function () {
     let url = this.data.resultData.videourl;
-    let downurl = getPreferredVideoDownloadUrl(this.data.resultData);
-    const isInDownloadList = this.isUrlInDownloadList(downurl);
-    const isDirectMedia = this.isDirectMediaUrl(downurl);
-    const isSelfProxy = typeof downurl === 'string' && downurl.includes('/api/video/download_video');
-    if (isSelfProxy || isInDownloadList || isDirectMedia) {
-      // 直接下载
-      this.startVideoDownload(downurl);
-    } else {
-      if (this._probingSize) return;
-      this._probingSize = true;
-      // 先提示用户正在计算视频大小
-      wx.showLoading({
-        title: '计算视频大小...',
-      });
-      const apiUrl = `${api.getVideoSize}?url=${encodeURIComponent(downurl)}`;
-      wx.request({
-        url: apiUrl,
-        method: 'GET', // 使用 GET 请求获取文件大小
-        success: (res) => {
-          // 先隐藏提示框
-          wx.hideLoading();
-
-          if (res.data.error) {
-            trackFail('save_fail', 'video_size', res.data.error);
-            wx.showToast({
-              title: '获取视频大小失败',
-              icon: 'none'
-            });
-            return;
-          }
-
-          const videoSize = parseInt(res.data.content_length, 10); // 获取文件大小
-          console.log(videoSize, '视频大小');
-
-          if (videoSize > 100 * 1024 * 1024) {
-            wx.setClipboardData({
-              data: downurl || url,
-              success: () => {
-                wx.showToast({
-                  title: '视频超过100MB，请使用浏览器下载',
-                  icon: 'none'
-                });
-              }
-            });
-          } else {
-            const downloadTarget = downurl || url;
-            const downloadUrl = this.isDirectMediaUrl(downloadTarget)
-              ? downloadTarget
-              : `${api.downloadApi}?url=${encodeURIComponent(downloadTarget)}&prefix=true&with_watermark=false`;
-            this.startVideoDownload(downloadUrl);
-          }
-        },
-        fail: (err) => {
-          wx.hideLoading(); // 确保在失败时也隐藏提示框
-          trackFail('save_fail', 'video_size', err);
-          wx.showToast({
-            title: '获取视频大小失败',
-            icon: 'none'
-          });
-          console.error('获取视频大小失败:', err);
-        },
-        complete: () => {
-          this._probingSize = false;
-        }
-      });
+    let downurl = getPreferredVideoDownloadUrl(this.data.resultData) || url;
+    if (!downurl) {
+      wx.showToast({ title: '暂无可下载的视频地址', icon: 'none' });
+      return;
     }
+    if (this.isSelfProxyUrl(downurl)) {
+      this.startVideoDownload(downurl);
+      return;
+    }
+    if (this._probingSize) return;
+    this._probingSize = true;
+    wx.showLoading({
+      title: '准备下载...',
+    });
+    const apiUrl = `${api.getVideoSize}?url=${encodeURIComponent(downurl)}`;
+    wx.request({
+      url: apiUrl,
+      method: 'GET',
+      timeout: 12000,
+      success: (res) => {
+        wx.hideLoading();
+        const videoSize = parseInt(res.data && res.data.content_length, 10) || 0;
+        if (videoSize > 100 * 1024 * 1024) {
+          wx.setClipboardData({
+            data: downurl || url,
+            success: () => {
+              wx.showToast({
+                title: '视频超过100MB，已复制链接请用浏览器下载',
+                icon: 'none'
+              });
+            }
+          });
+          return;
+        }
+        // 即使 video_size 探测失败也直接走自家流式代理下载，不再白白中断
+        this.startVideoDownload(this.ensureSafeDownloadUrl(downurl));
+      },
+      fail: () => {
+        wx.hideLoading();
+        // 大小探测超时时直接兜底走自家代理下载
+        this.startVideoDownload(this.ensureSafeDownloadUrl(downurl));
+      },
+      complete: () => {
+        this._probingSize = false;
+      }
+    });
   },
 
   startVideoDownload: function (url) {
+    const safeUrl = this.ensureSafeDownloadUrl(url);
+    if (!safeUrl) {
+      wx.showToast({ title: '暂无可下载的视频地址', icon: 'none' });
+      return;
+    }
     wx.showLoading({
       title: '准备下载...',
     });
 
     var log = wx.getRealtimeLogManager ? wx.getRealtimeLogManager() : null
 
-
     const downloadTask = wx.downloadFile({
-      url: url,
+      url: safeUrl,
       success: (res) => {
         wx.hideLoading(); // 确保成功时隐藏加载动画
 
         if (res.statusCode === 200) {
-          log?.info?.apply(log, ['视频下载成功', res, url])
+          log?.info?.apply(log, ['视频下载成功', res, safeUrl])
           saveVideo(res.tempFilePath);
         } else {
           trackFail('save_fail', 'video_download', `status ${res.statusCode}`);
@@ -1041,7 +1030,7 @@ Page({
             title: '视频下载失败',
             icon: 'none'
           });
-          log?.error?.apply(log, ['视频下载失败', res, url])
+          log?.error?.apply(log, ['视频下载失败', res, safeUrl])
         }
       },
       fail: (err) => {
@@ -1052,7 +1041,7 @@ Page({
           icon: 'none'
         });
         log?.error?.apply(log, ['视频下载失败，错误信息:', err])
-        log?.error?.apply(log, ['视频下载失败,下载失败的 URL:', url])
+        log?.error?.apply(log, ['视频下载失败,下载失败的 URL:', safeUrl])
       }
     });
 
