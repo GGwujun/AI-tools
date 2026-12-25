@@ -1,8 +1,10 @@
 // 今日金价 - 国际/上海实时金价 + 克价换算
 const api = require('../../../config/api');
+const storage = require('../../../utils/safe-storage');
 const { track, trackPageView } = require('../../../utils/track');
 
 const OZ = 31.1035; // 1 金衡盎司 = 31.1035 克
+const GOLD_LEDGER_KEY = 'goldHoldings_v1';
 
 Page({
   data: {
@@ -16,10 +18,16 @@ Page({
     calcUnitLabel: '',
     // 换算器
     grams: '',
-    calcResult: ''
+    calcResult: '',
+    // 我的攒金/金豆盈亏账本
+    buyGrams: '',
+    buyPrice: '',
+    holdings: [],
+    goldSummary: { totalGrams: '0', totalCost: '0', curValue: '0', profit: '0', profitPct: '0.0', isGain: true }
   },
 
   onLoad() {
+    this.loadHoldings();
     this.fetch();
   },
 
@@ -57,7 +65,7 @@ Page({
             convertedGram,
             calcUnitPrice,
             calcUnitLabel
-          });
+          }, () => this.loadHoldings());
         } else {
           this.fail((res.data && res.data.message) || '金价获取失败');
         }
@@ -97,6 +105,65 @@ Page({
       calcResult = (n * unitPrice).toFixed(2);
     }
     this.setData({ grams, calcResult });
+  },
+
+  loadHoldings() {
+    const list = storage.get(GOLD_LEDGER_KEY, []) || [];
+    const curPrice = Number(this.data.calcUnitPrice) || 0;
+    let totalGrams = 0;
+    let totalCost = 0;
+    list.forEach((h) => {
+      totalGrams += Number(h.grams) || 0;
+      totalCost += (Number(h.grams) || 0) * (Number(h.unitPrice) || 0);
+    });
+    const curValue = curPrice > 0 ? totalGrams * curPrice : totalCost;
+    const profit = curValue - totalCost;
+    const profitPct = totalCost > 0 ? ((profit / totalCost) * 100).toFixed(2) : '0.00';
+    this.setData({
+      holdings: list,
+      goldSummary: {
+        totalGrams: totalGrams.toFixed(2),
+        totalCost: totalCost.toFixed(0),
+        curValue: curValue.toFixed(0),
+        profit: (profit >= 0 ? '+' : '') + profit.toFixed(1),
+        profitPct: (profit >= 0 ? '+' : '') + profitPct,
+        isGain: profit >= 0
+      }
+    });
+  },
+
+  onGoldField(e) {
+    const k = e.currentTarget.dataset.key;
+    this.setData({ [k]: e.detail.value || '' });
+  },
+
+  addHolding() {
+    const g = parseFloat(this.data.buyGrams);
+    const p = parseFloat(this.data.buyPrice) || Number(this.data.calcUnitPrice) || 0;
+    if (!g || g <= 0 || !p || p <= 0) {
+      wx.showToast({ title: '请输入买入克数和单价', icon: 'none' });
+      return;
+    }
+    const now = new Date();
+    const item = {
+      id: Date.now(),
+      date: `${now.getMonth() + 1}/${now.getDate()}`,
+      grams: +g.toFixed(2),
+      unitPrice: +p.toFixed(1),
+      cost: +(g * p).toFixed(0)
+    };
+    const next = [item].concat(this.data.holdings).slice(0, 30);
+    storage.set(GOLD_LEDGER_KEY, next);
+    track('tool_use', { tool: 'gold_holding_add', ok: true });
+    this.setData({ buyGrams: '', buyPrice: '' }, () => this.loadHoldings());
+    wx.showToast({ title: '已记入攒金账本', icon: 'success' });
+  },
+
+  removeHolding(e) {
+    const id = Number(e.currentTarget.dataset.id);
+    const next = (this.data.holdings || []).filter((x) => x.id !== id);
+    storage.set(GOLD_LEDGER_KEY, next);
+    this.loadHoldings();
   },
 
   onShareAppMessage() {

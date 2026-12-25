@@ -1,0 +1,29 @@
+.page { padding: 24rpx 24rpx 80rpx; background: var(--mp-bg); min-height: 100vh; box-sizing: border-box; }
+.seg-card { padding: 10rpx; margin-bottom: 24rpx; }
+.seg { display: flex; gap: 10rpx; }
+.seg-btn { flex: 1; text-align: center; padding: 18rpx 8rpx; border-radius: 14rpx; font-size: 24rpx; color: var(--mp-text-2); font-weight: 600; }
+.seg-btn.active { background: var(--mp-brand); color: #fff; }
+.card { padding: 26rpx; margin-bottom: 24rpx; }
+.card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14rpx; }
+.card-title { display: block; font-size: 29rpx; font-weight: 700; color: var(--mp-text); margin-bottom: 12rpx; }
+.link-btn { font-size: 25rpx; color: var(--mp-brand); font-weight: 600; }
+.text-input { width: 100%; min-height: 100rpx; padding: 18rpx; font-size: 25rpx; color: var(--mp-text); box-sizing: border-box; }
+.local-row { display: flex; justify-content: space-between; align-items: center; padding: 18rpx; }
+.local-txt { font-size: 25rpx; color: var(--mp-text); }
+.pick-btn { margin-top: 14rpx; font-size: 25rpx; }
+.row2 { display: flex; gap: 16rpx; margin-bottom: 16rpx; }
+.col { flex: 1; }
+.field { margin-bottom: 16rpx; }
+.lbl { display: block; font-size: 23rpx; color: var(--mp-text-2); margin-bottom: 8rpx; }
+.ipt { width: 100%; height: 76rpx; padding: 0 18rpx; font-size: 26rpx; color: var(--mp-text); box-sizing: border-box; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 12rpx; }
+.chip { padding: 14rpx 22rpx; border-radius: 999rpx; background: var(--mp-well); font-size: 24rpx; color: var(--mp-text-2); }
+.chip.active { background: var(--mp-brand); color: #fff; font-weight: 600; }
+.run-btn { margin: 10rpx 0 24rpx; }
+.err-box { display: block; color: var(--s-err-fg); font-size: 25rpx; margin: 12rpx 8rpx 20rpx; }
+.ok-txt { font-size: 23rpx; color: var(--s-ok-fg); font-weight: 700; }
+.gif-preview { width: 100%; height: 340rpx; border-radius: 14rpx; background: var(--mp-well); margin-bottom: 20rpx; }
+.seg-item { display: flex; justify-content: space-between; align-items: center; padding: 16rpx 0; border-bottom: 1rpx solid var(--mp-divider); }
+.seg-name { display: block; font-size: 26rpx; font-weight: 600; color: var(--mp-text); }
+.seg-size { display: block; font-size: 22rpx; color: var(--mp-text-3); margin-top: 4rpx; }
+.save-sm { padding: 10rpx 24rpx; border-radius: 999rpx; background: var(--mp-brand); color: #fff; font-size: 23rpx; font-weight: 600; }

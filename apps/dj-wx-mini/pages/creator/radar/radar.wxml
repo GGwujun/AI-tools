@@ -59,8 +59,12 @@
         <view class="sort-tab {{sortBy === 'comment' ? 'active' : ''}}" bindtap="changeSort" data-sort="comment">评论热议</view>
         <view class="sort-tab {{onlyHot ? 'active' : ''}}" bindtap="toggleOnlyHot">仅爆款({{hotCount}})</view>
       </view>
-      <view wx:if="{{hotCount > 0}}" style="margin-top:14rpx;display:flex;justify-content:flex-end;">
-        <text class="paste-link" bindtap="selectAllHot">一键勾选全部 {{hotCount}} 条爆款 ›</text>
+      <view style="margin-top:16rpx;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12rpx;">
+        <text class="paste-link" bindtap="enableBurstMonitor">🔔 开启爆款微信监控</text>
+        <view style="display:flex;gap:20rpx;">
+          <text class="paste-link" bindtap="exportTableText">复制表格清单</text>
+          <text wx:if="{{hotCount > 0}}" class="paste-link" bindtap="selectAllHot">勾选全部爆款({{hotCount}})</text>
+        </view>
       </view>
     </view>
 

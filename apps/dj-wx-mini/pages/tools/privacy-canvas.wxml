@@ -102,6 +102,9 @@
     <button wx:if="{{wmImage}}" class="mp-btn-primary save-btn" loading="{{wmExporting}}" bindtap="saveWmResult">
       {{wmImages.length > 1 ? ('批量保存全部 ' + wmImages.length + ' 张到相册（0 上传）') : '保存防盗图到相册（0 上传）'}}
     </button>
+    <button wx:if="{{wmImages.length >= 2}}" class="mp-well save-btn" style="margin-top:16rpx;color:var(--s-ok-fg);font-weight:700;height:84rpx;line-height:84rpx;" loading="{{wmExporting}}" bindtap="exportIdA4Copy">
+      身份证正反面拼 A4 1:1 复印件（0 上传打印）
+    </button>
     <button wx:if="{{wmImage}}" class="mp-well save-btn" style="margin-top:16rpx;color:var(--mp-brand);font-weight:600;height:84rpx;line-height:84rpx;" loading="{{wmExporting}}" bindtap="exportWmToPdf">
       加水印并合成 PDF 发微信
     </button>

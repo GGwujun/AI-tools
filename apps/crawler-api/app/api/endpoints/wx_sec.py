@@ -969,6 +969,119 @@ async def _dispatch_oil_by_province(today: str, adj_dt: str, prov_map: dict, avg
     _save_push_log(log_data)
 
 
+RADAR_WATCH_FILE = os.path.join(DOWNLOAD_DIR, 'radar_watches.json')
+
+
+class RadarWatchBody(BaseModel):
+    profile_url: str = Field(min_length=5, max_length=500)
+    nickname: str = Field(default='对标博主', max_length=40)
+    sec_uid: str = Field(default='', max_length=128)
+    last_aweme_id: str = Field(default='', max_length=64)
+    avg_digg: int = Field(default=0, ge=0)
+
+
+@router.post('/radar_watch', summary='v1.14.0 登记对标博主爆款自动监控（微信主动推送）')
+async def register_radar_watch(body: RadarWatchBody, request: Request):
+    openid = get_openid(request)
+    if not openid:
+        raise HTTPException(status_code=401, detail='请先登录小程序后再开启监控')
+    with _sub_lock:
+        watches = _load_json_file(RADAR_WATCH_FILE, {})
+        bucket = list(watches.get(openid) or [])
+        bucket = [x for x in bucket if x.get('profile_url') != body.profile_url]
+        bucket.insert(0, {
+            'profile_url': body.profile_url,
+            'nickname': body.nickname or '对标博主',
+            'sec_uid': body.sec_uid,
+            'last_aweme_id': body.last_aweme_id,
+            'avg_digg': int(body.avg_digg or 0),
+            'updated_at': int(time.time()),
+        })
+        watches[openid] = bucket[:5]
+        _save_json_file(RADAR_WATCH_FILE, watches)
+    return {'code': 200, 'data': {'count': len(watches[openid])}}
+
+
+async def _dispatch_radar_monitors():
+    """每 6 小时自动巡检用户监控的抖音对标博主，有新爆款则通过 17406 主动微信召回。"""
+    from crawlers.hybrid.hybrid_crawler import HybridCrawler
+    tz8 = timezone(timedelta(hours=8))
+    now = datetime.now(tz8)
+    slot = f"{now.strftime('%Y-%m-%d')}:radar:{now.hour // 6}"
+    log_data = _load_push_log()
+    sent_keys = set(log_data.get('sent_keys') or [])
+    if slot in sent_keys:
+        return
+    with _sub_lock:
+        watches = _load_json_file(RADAR_WATCH_FILE, {})
+        store = _load_subscribes()
+        quota_map = dict(store.get(SCHEDULE_TEMPLATE_ID) or {})
+    if not watches:
+        return
+
+    crawler = HybridCrawler()
+    access_token = ''
+    sent, failed = 0, 0
+    changed = False
+    async with httpx.AsyncClient(timeout=15) as client:
+        for oid, items in list(watches.items()):
+            if int(quota_map.get(oid, 0)) <= 0:
+                continue
+            for item in (items or []):
+                sec_uid = item.get('sec_uid') or ''
+                if not sec_uid:
+                    continue
+                try:
+                    res = await crawler.DouyinWebCrawler.fetch_user_post_videos(sec_uid, 0, 6)
+                    awemes = (res or {}).get('aweme_list') or []
+                    if not awemes:
+                        continue
+                    newest = awemes[0]
+                    newest_id = str(newest.get('aweme_id') or '')
+                    if not newest_id or newest_id == str(item.get('last_aweme_id') or ''):
+                        continue
+                    digg = int(((newest.get('statistics') or {}).get('digg_count')) or 0)
+                    avg_d = max(100, int(item.get('avg_digg') or 0))
+                    is_hot = digg >= avg_d * 2
+                    item['last_aweme_id'] = newest_id
+                    changed = True
+                    if not access_token:
+                        access_token = await _get_access_token()
+                    nick = (item.get('nickname') or '对标博主')[:10]
+                    title_txt = f"{nick}{'出新爆款了' if is_hot else '更新了新作品'}"
+                    note_txt = f"当前赞 {digg}，点击一键拆解台词分镜"
+                    ok = await _send_single_subscribe(
+                        client, access_token, oid, SCHEDULE_TEMPLATE_ID,
+                        'pages/creator/radar/radar',
+                        {
+                            'thing1': {'value': title_txt[:20]},
+                            'time3': {'value': now.strftime('%Y年%m月%d日 %H:%M')},
+                            'thing5': {'value': note_txt[:20]},
+                            'time15': {'value': now.strftime('%Y年%m月%d日 %H:%M')},
+                            'time17': {'value': now.strftime('%Y年%m月%d日 23:59')},
+                        },
+                    )
+                    if ok:
+                        sent += 1
+                    else:
+                        failed += 1
+                except Exception as e:
+                    logger.warning('radar_monitor check err %s: %s', sec_uid[:12], e)
+    if changed:
+        with _sub_lock:
+            _save_json_file(RADAR_WATCH_FILE, watches)
+    if sent or failed:
+        log_data.setdefault('sent_keys', []).append(slot)
+        log_data.setdefault('history', []).append({
+            'ts': now.isoformat(timespec='seconds'),
+            'scene': 'radar_monitor',
+            'targets': sent + failed,
+            'sent': sent,
+            'failed': failed,
+        })
+        _save_push_log(log_data)
+
+
 async def auto_subscribe_scheduler_loop():
     """后台轻量化定时调度协程（每 15 分钟检查一次，无外部依赖）。"""
     await asyncio.sleep(30)
@@ -976,6 +1089,7 @@ async def auto_subscribe_scheduler_loop():
         try:
             if _configured():
                 await _run_auto_push_tick()
+                await _dispatch_radar_monitors()
         except Exception as e:
             logger.warning('auto_subscribe_scheduler error: %s', e)
         await asyncio.sleep(900)

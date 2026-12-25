@@ -1,0 +1,58 @@
+<view class="page">
+  <view class="mp-card card">
+    <view class="card-head">
+      <text class="card-title">1. 选择本地视频并框选水印</text>
+      <text class="link-btn" bindtap="chooseVideo">{{localPath ? '重选视频' : '选相册视频'}}</text>
+    </view>
+
+    <view wx:if="{{localPath}}">
+      <text class="sub-txt">{{localLabel}} · 直接在画面拖拽框住台标/水印（已框 {{boxes.length}}/5）</text>
+      <view
+        id="delogoStage"
+        class="stage"
+        style="height:{{stageH}}rpx;"
+        catchtouchstart="onStageStart"
+        catchtouchmove="onStageMove"
+        catchtouchend="onStageEnd"
+      >
+        <image wx:if="{{thumbPath}}" class="thumb-bg" src="{{thumbPath}}" mode="scaleToFill"></image>
+        <view wx:else class="thumb-placeholder">视频画布（直接拖动框选水印位置）</view>
+        <view
+          wx:for="{{boxes}}"
+          wx:key="index"
+          class="wm-box"
+          style="left:{{item.x}}%;top:{{item.y}}%;width:{{item.w}}%;height:{{item.h}}%;"
+        >
+          <text class="wm-idx">{{index + 1}}</text>
+        </view>
+      </view>
+
+      <view class="preset-row">
+        <text class="p-chip" bindtap="addCornerPreset" data-pos="tl">+左上角</text>
+        <text class="p-chip" bindtap="addCornerPreset" data-pos="tr">+右上角</text>
+        <text class="p-chip" bindtap="addCornerPreset" data-pos="bl">+左下角</text>
+        <text class="p-chip" bindtap="addCornerPreset" data-pos="br">+右下角</text>
+        <text class="p-chip" bindtap="undoBox">撤销</text>
+        <text class="p-chip danger" bindtap="clearBoxes">清空</text>
+      </view>
+    </view>
+    <view wx:else class="empty-box mp-well" bindtap="chooseVideo">
+      点此选择手机相册视频（无原链接的录屏/转发视频也能精准抹除台标与水印）
+    </view>
+  </view>
+
+  <button class="mp-btn-primary run-btn" loading="{{running}}" disabled="{{running}}" bindtap="startRun">
+    {{running ? ('FFmpeg 精准消除水印中 (' + elapsed + 's)...') : '一键消除框选水印'}}
+  </button>
+
+  <text wx:if="{{error}}" class="err-box">{{error}}</text>
+
+  <view wx:if="{{result}}" class="mp-card card">
+    <view class="card-head">
+      <text class="card-title">去水印完成</text>
+      <text class="sub-txt tnum">已抹除 {{result.boxes}} 处 · {{result.sizeText}}</text>
+    </view>
+    <video class="preview-video" src="{{result.fullUrl}}" controls object-fit="contain"></video>
+    <button class="mp-btn-primary" bindtap="saveResult">保存无水印视频到相册</button>
+  </view>
+</view>

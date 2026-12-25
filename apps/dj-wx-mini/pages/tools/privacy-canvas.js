@@ -489,6 +489,89 @@ Page({
     }
   },
 
+  // ===== Tab 2 增强：身份证正反面 A4 1:1 复印件一键排版（含防盗斜向水印） =====
+  exportIdA4Copy() {
+    const imgs = this.data.wmImages || [];
+    if (imgs.length < 2) {
+      wx.showToast({ title: '请先选择身份证正反面 2 张照片', icon: 'none' });
+      return;
+    }
+    if (this.data.wmExporting) return;
+    this.setData({ wmExporting: true });
+    wx.showLoading({ title: '排版 A4 复印件...' });
+    const W = 1240; // A4 150dpi
+    const H = 1754;
+    const canvas = wx.createOffscreenCanvas({ type: '2d', width: W, height: H });
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, W, H);
+
+    const loadImg = (src) => new Promise((resolve, reject) => {
+      const im = canvas.createImage();
+      im.onload = () => resolve(im);
+      im.onerror = reject;
+      im.src = src;
+    });
+
+    Promise.all([loadImg(imgs[0]), loadImg(imgs[1])]).then(([front, back]) => {
+      // 标准二代身份证 85.6mm x 54mm => A4 150dpi 约 506 x 319 px，居中上下排布
+      const cardW = 540;
+      const cardH = 340;
+      const cx = Math.round((W - cardW) / 2);
+      ctx.drawImage(front, cx, 360, cardW, cardH);
+      ctx.drawImage(back, cx, 860, cardW, cardH);
+
+      // 叠加斜向防盗水印
+      const text = (this.data.wmText || '').trim();
+      if (text) {
+        ctx.save();
+        ctx.fillStyle = `rgba(100, 116, 139, ${(this.data.wmOpacity || 28) / 100})`;
+        ctx.font = '600 28px sans-serif';
+        ctx.translate(W / 2, H / 2);
+        ctx.rotate(((this.data.wmAngle || -28) * Math.PI) / 180);
+        for (let y = -800; y <= 800; y += 170) {
+          for (let x = -700; x <= 700; x += 420) {
+            ctx.fillText(text, x, y);
+          }
+        }
+        ctx.restore();
+      }
+
+      wx.canvasToTempFilePath({
+        canvas,
+        fileType: 'jpg',
+        quality: 0.94,
+        success: (out) => {
+          wx.saveImageToPhotosAlbum({
+            filePath: out.tempFilePath,
+            success: () => {
+              wx.hideLoading();
+              this.setData({ wmExporting: false });
+              track('tool_use', { tool: 'id_a4_copy', ok: true });
+              track('save_ok', { tool: 'id_a4_copy', ok: true });
+              wx.showToast({ title: 'A4 复印件已存相册（可直接打印）', icon: 'none', duration: 2400 });
+            },
+            fail: (err) => {
+              wx.hideLoading();
+              this.setData({ wmExporting: false });
+              trackFail('save_fail', 'id_a4_copy', err);
+              wx.showToast({ title: '请开启相册权限', icon: 'none' });
+            }
+          });
+        },
+        fail: () => {
+          wx.hideLoading();
+          this.setData({ wmExporting: false });
+          wx.showToast({ title: 'A4 导出失败', icon: 'none' });
+        }
+      });
+    }).catch(() => {
+      wx.hideLoading();
+      this.setData({ wmExporting: false });
+      wx.showToast({ title: '读取正反面图片失败', icon: 'none' });
+    });
+  },
+
   // ===== Tab 3: 纯本地 EXIF 隐私体检与一键清除 =====
   chooseExifImage() {
     wx.chooseMedia({

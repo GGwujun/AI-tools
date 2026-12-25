@@ -3,7 +3,7 @@ const api = require('../config/api');
 const { getStoredUser } = require('./auth');
 
 const ADMIN_OPENIDS = ['o-Nr70ME9tFgZvHi-uvNz8CiiKwo'];
-const APP_VERSION = '1.13.0';
+const APP_VERSION = '1.14.0';
 const DID_KEY = 'mp_anon_did_v1';
 const FIRST_DAY_KEY = 'mp_first_day_v1';
 const ERROR_THROTTLE_MS = 10 * 1000;

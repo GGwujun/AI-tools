@@ -55,6 +55,30 @@
       <text class="calc-tip">按{{calcUnitLabel}}估算，不含工费与品牌溢价</text>
     </view>
 
+    <!-- 我的攒金 / 金豆盈亏账本（纯本地，按实时金价自动估值） -->
+    <view class="card">
+      <view style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14rpx;">
+        <text class="card-title" style="margin:0;">我的攒金 / 金豆盈亏账本</text>
+        <text class="tnum" style="font-size:24rpx;font-weight:700;color:{{goldSummary.isGain ? 'var(--s-err-fg)' : 'var(--s-ok-fg)'}};">{{goldSummary.profit}}元 ({{goldSummary.profitPct}}%)</text>
+      </view>
+      <view wx:if="{{holdings.length}}" class="tnum" style="display:flex;justify-content:space-between;padding:14rpx 16rpx;border-radius:12rpx;background:var(--mp-well);margin-bottom:14rpx;font-size:23rpx;color:var(--mp-text-2);">
+        <text>总持仓 {{goldSummary.totalGrams}}g</text>
+        <text>成本 ¥{{goldSummary.totalCost}}</text>
+        <text style="color:var(--mp-text);font-weight:700;">现值 ¥{{goldSummary.curValue}}</text>
+      </view>
+      <view style="display:flex;gap:12rpx;margin-bottom:14rpx;">
+        <input class="calc-input tnum" style="flex:1;height:68rpx;" type="digit" value="{{buyGrams}}" data-key="buyGrams" bindinput="onGoldField" placeholder="买入克数(g)" />
+        <input class="calc-input tnum" style="flex:1;height:68rpx;" type="digit" value="{{buyPrice}}" data-key="buyPrice" bindinput="onGoldField" placeholder="买入单价(元/g)" />
+      </view>
+      <button class="mp-btn-primary" style="height:76rpx;line-height:76rpx;font-size:26rpx;" bindtap="addHolding">记一笔买金 / 攒金豆</button>
+      <view wx:if="{{holdings.length}}" style="margin-top:12rpx;">
+        <view wx:for="{{holdings}}" wx:key="id" class="tnum" style="display:flex;justify-content:space-between;align-items:center;padding:10rpx 0;border-bottom:1rpx solid var(--mp-divider);font-size:23rpx;color:var(--mp-text-2);">
+          <text>{{item.date}} · {{item.grams}}g @ ¥{{item.unitPrice}}/g（¥{{item.cost}}）</text>
+          <text style="color:var(--s-err-fg);" bindtap="removeHolding" data-id="{{item.id}}">删</text>
+        </view>
+      </view>
+    </view>
+
     <view class="card loading-card" wx:if="{{loading}}">
       <text class="loading-text">正在获取最新金价…</text>
     </view>

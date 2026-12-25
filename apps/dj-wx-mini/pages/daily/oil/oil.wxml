@@ -99,6 +99,29 @@
       </block>
     </view>
 
+    <!-- 车主加油油耗账本（纯本地持久化，拉复访） -->
+    <view class="card">
+      <view style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14rpx;">
+        <text class="card-title" style="margin:0;">我的爱车加油账本</text>
+        <text class="tnum" style="font-size:22rpx;color:var(--mp-brand);font-weight:600;">{{fuelSummary.avgL100 !== '--' ? ('均值 ' + fuelSummary.avgL100 + 'L/百公里 · ¥' + fuelSummary.avgPerKm + '/km') : ('已记 ' + fuelSummary.count + ' 笔 · 累计 ¥' + fuelSummary.totalMoney)}}</text>
+      </view>
+      <view style="display:flex;gap:12rpx;margin-bottom:14rpx;">
+        <input class="fc-inp tnum" style="flex:1;height:68rpx;" type="digit" value="{{logAmount}}" data-key="logAmount" bindinput="onLogInput" placeholder="金额(元)" />
+        <input class="fc-inp tnum" style="flex:1;height:68rpx;" type="digit" value="{{logLiters}}" data-key="logLiters" bindinput="onLogInput" placeholder="升数(L)" />
+        <input class="fc-inp tnum" style="flex:1;height:68rpx;" type="digit" value="{{logKm}}" data-key="logKm" bindinput="onLogInput" placeholder="跑了(km)" />
+      </view>
+      <button class="mp-btn-primary" style="height:76rpx;line-height:76rpx;font-size:26rpx;" bindtap="addFuelLog">记一笔加油</button>
+      <view wx:if="{{fuelLogs.length}}" style="margin-top:14rpx;">
+        <view wx:for="{{fuelLogs}}" wx:key="id" class="tnum" style="display:flex;justify-content:space-between;align-items:center;padding:10rpx 0;border-bottom:1rpx solid var(--mp-divider);font-size:23rpx;color:var(--mp-text-2);">
+          <text>{{item.date}} · ¥{{item.amount}}{{item.liters ? (' / ' + item.liters + 'L') : ''}}{{item.km ? (' · ' + item.km + 'km') : ''}}</text>
+          <view style="display:flex;gap:16rpx;align-items:center;">
+            <text wx:if="{{item.l100 !== '--'}}" style="color:var(--mp-brand);font-weight:600;">{{item.l100}}L</text>
+            <text style="color:var(--s-err-fg);" bindtap="removeFuelLog" data-id="{{item.id}}">删</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
     <!-- 全国列表 -->
     <view class="card" wx:if="{{provinces.length}}">
       <text class="card-title">全国油价一览</text>

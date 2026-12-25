@@ -1,0 +1,94 @@
+<view class="page">
+  <view class="mp-card seg-card">
+    <view class="seg">
+      <view class="seg-btn {{tab === 'meme' ? 'active' : ''}}" bindtap="switchTab" data-tab="meme">带字斗图表情包(&lt;500KB)</view>
+      <view class="seg-btn {{tab === 'split' ? 'active' : ''}}" bindtap="switchTab" data-tab="split">长视频切片发朋友圈</view>
+    </view>
+  </view>
+
+  <view class="mp-card card">
+    <view class="card-head">
+      <text class="card-title">1. 选择视频或粘贴抖音链接</text>
+      <text class="link-btn" bindtap="pasteUrl">粘贴链接</text>
+    </view>
+    <view wx:if="{{localPath}}" class="mp-well local-row">
+      <text class="local-txt">{{localLabel}}</text>
+      <text class="link-btn" bindtap="clearLocal">移除</text>
+    </view>
+    <textarea
+      wx:else
+      class="mp-well text-input"
+      value="{{sourceUrl}}"
+      data-key="sourceUrl"
+      placeholder="粘贴抖音/小红书/B站视频链接，或点下方选本地视频..."
+      maxlength="500"
+      auto-height
+      bindinput="onField"
+    ></textarea>
+    <button class="mp-btn-secondary pick-btn" bindtap="chooseLocalVideo">从手机相册选择视频</button>
+  </view>
+
+  <block wx:if="{{tab === 'meme'}}">
+    <view class="mp-card card">
+      <text class="card-title">2. 截取秒数 & 搞笑大字</text>
+      <view class="row2">
+        <view class="col">
+          <text class="lbl">开始秒数</text>
+          <input class="mp-well ipt tnum" type="digit" value="{{startSec}}" data-key="startSec" bindinput="onField" />
+        </view>
+        <view class="col">
+          <text class="lbl">时长（1~5 秒）</text>
+          <input class="mp-well ipt tnum" type="digit" value="{{duration}}" data-key="duration" bindinput="onField" />
+        </view>
+      </view>
+      <view class="field">
+        <text class="lbl">顶部配字（可选）</text>
+        <input class="mp-well ipt" value="{{topText}}" data-key="topText" bindinput="onField" maxlength="20" placeholder="留空不显示" />
+      </view>
+      <view class="field">
+        <text class="lbl">底部黄字黑边吐槽</text>
+        <input class="mp-well ipt" value="{{bottomText}}" data-key="bottomText" bindinput="onField" maxlength="20" placeholder="如：这谁顶得住啊" />
+      </view>
+    </view>
+  </block>
+
+  <block wx:else>
+    <view class="mp-card card">
+      <text class="card-title">2. 每段切片时长</text>
+      <view class="chip-row">
+        <view class="chip {{segSec === 15 ? 'active' : ''}}" bindtap="pickSegSec" data-sec="15">15 秒（朋友圈短视频）</view>
+        <view class="chip {{segSec === 30 ? 'active' : ''}}" bindtap="pickSegSec" data-sec="30">30 秒（微信标准段）</view>
+        <view class="chip {{segSec === 60 ? 'active' : ''}}" bindtap="pickSegSec" data-sec="60">60 秒（高画质分段）</view>
+      </view>
+    </view>
+  </block>
+
+  <button class="mp-btn-primary run-btn" loading="{{running}}" disabled="{{running}}" bindtap="startRun">
+    {{running ? ('处理中 (' + elapsed + 's)...') : (tab === 'meme' ? '一键生成 <500KB 微信表情包' : '一键按段切分视频')}}
+  </button>
+
+  <text wx:if="{{error}}" class="err-box">{{error}}</text>
+
+  <view wx:if="{{memeResult}}" class="mp-card card">
+    <view class="card-head">
+      <text class="card-title">表情包已就绪</text>
+      <text class="ok-txt tnum">{{memeResult.size_kb}} KB · 微信直发达标</text>
+    </view>
+    <image class="gif-preview" src="{{memeResult.fullUrl}}" mode="aspectFit"></image>
+    <button class="mp-btn-primary" bindtap="saveMemeGif">存相册（发微信长按添加为表情）</button>
+  </view>
+
+  <view wx:if="{{splitResult}}" class="mp-card card">
+    <view class="card-head">
+      <text class="card-title">已切分为 {{splitResult.count}} 段</text>
+      <text class="lbl tnum">原长 {{splitResult.duration}}s</text>
+    </view>
+    <view wx:for="{{splitResult.segments}}" wx:key="index" class="seg-item">
+      <view>
+        <text class="seg-name tnum">第 {{item.index}} 段（{{item.range}}）</text>
+        <text class="seg-size tnum">{{item.sizeText}}</text>
+      </view>
+      <view class="save-sm" bindtap="saveSegment" data-url="{{item.fullUrl}}">存相册</view>
+    </view>
+  </view>
+</view>

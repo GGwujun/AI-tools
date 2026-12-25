@@ -16,6 +16,9 @@ Page({
     wmPageNum: true,
     protectMode: 'encrypt', // 'encrypt' | 'decrypt'
     protectPwd: '',
+    invoiceLayout: '2in1', // '2in1' | '4in1'
+    rotateAngle: 90,
+    resultExt: 'pdf',
     resultMeta: '',
     running: false,
     resultPdfUrl: '',
@@ -234,12 +237,28 @@ Page({
     this.setData({ protectPwd: e.detail.value || '' });
   },
 
+  setInvoiceLayout(e) {
+    this.setData({ invoiceLayout: e.currentTarget.dataset.val || '2in1' });
+  },
+
+  setRotateAngle(e) {
+    this.setData({ rotateAngle: Number(e.currentTarget.dataset.val) || 90 });
+  },
+
   runPdfProAction() {
+    const tab = this.data.tab;
+    if (tab === 'invoice') {
+      if (this.data.pdfFiles.length < 2 && this.data.scanImages.length < 2) {
+        wx.showToast({ title: '请至少选择 2 张发票（图片或 PDF）', icon: 'none' });
+        return;
+      }
+      this.runInvoiceA4();
+      return;
+    }
     if (!this.data.pdfFiles.length || this.data.running) {
       wx.showToast({ title: '请先从微信聊天选择 PDF', icon: 'none' });
       return;
     }
-    const tab = this.data.tab;
     let payload = { file_ids: [this.data.pdfFiles[0].file_id] };
     if (tab === 'compress') {
       payload.action = 'pdf_compress';
@@ -260,11 +279,16 @@ Page({
       payload.action = 'pdf_protect';
       payload.mode = this.data.protectMode;
       payload.password = this.data.protectPwd.trim();
+    } else if (tab === 'toword') {
+      payload.action = 'pdf_to_docx';
+    } else if (tab === 'rotate') {
+      payload.action = 'pdf_rotate';
+      payload.angle = this.data.rotateAngle;
     } else {
       return;
     }
 
-    this.setData({ running: true, resultPdfUrl: '', resultMeta: '', resultImages: [] });
+    this.setData({ running: true, resultPdfUrl: '', resultMeta: '', resultExt: 'pdf', resultImages: [] });
     wx.request({
       url: api.toolsPdfProcessApi,
       method: 'POST',
@@ -282,17 +306,24 @@ Page({
         const d = res.data.data || {};
         track('tool_use', { tool: payload.action, ok: true });
         let meta = `${d.pages || 0} 页`;
+        let ext = d.ext || 'pdf';
         if (payload.action === 'pdf_compress' && d.orig_size) {
           const origMb = (d.orig_size / (1024 * 1024)).toFixed(2);
           const newMb = ((d.size || 0) / (1024 * 1024)).toFixed(2);
           meta = `${origMb}MB → ${newMb}MB（瘦身 ${d.saved_pct || 0}%）`;
         } else if (payload.action === 'pdf_protect') {
           meta = d.mode === 'decrypt' ? '已解除打开密码' : '已启用 AES-256 加密保护';
+        } else if (payload.action === 'pdf_to_docx') {
+          meta = `可编辑 Word 文档（${d.pages || 0} 页）`;
+          ext = 'docx';
+        } else if (payload.action === 'pdf_rotate') {
+          meta = `已顺时针旋转 ${d.angle || 90}°`;
         }
         this.setData({
           running: false,
           resultPdfUrl: `${api.toolsFileBase}${d.url}`,
-          resultMeta: meta
+          resultMeta: meta,
+          resultExt: ext
         });
       },
       fail: (err) => {
@@ -301,6 +332,51 @@ Page({
         wx.showToast({ title: '处理超时，请重试', icon: 'none' });
       }
     });
+  },
+
+  async runInvoiceA4() {
+    if (this.data.running) return;
+    this.setData({ running: true, resultPdfUrl: '', resultMeta: '', resultExt: 'pdf', resultImages: [] });
+    try {
+      const fileIds = this.data.pdfFiles.map((f) => f.file_id);
+      if (fileIds.length < 2) {
+        for (const p of this.data.scanImages) {
+          const uploaded = await this._uploadOne(api.toolsImageUploadApi, p, 'f');
+          const fid = uploaded && (uploaded.file_id || uploaded.name);
+          if (fid) fileIds.push(fid);
+        }
+      }
+      wx.request({
+        url: api.toolsPdfProcessApi,
+        method: 'POST',
+        timeout: 120000,
+        header: Object.assign({ 'Content-Type': 'application/json' }, auth.getAuthHeader()),
+        data: { action: 'pdf_invoice_a4', file_ids: fileIds, layout: this.data.invoiceLayout },
+        success: (res) => {
+          if (res.statusCode >= 400 || !res.data || res.data.code !== 200) {
+            wx.showToast({ title: this._errText(res.data && res.data.detail, '拼版失败'), icon: 'none' });
+            this.setData({ running: false });
+            return;
+          }
+          const d = res.data.data || {};
+          track('tool_use', { tool: 'pdf_invoice_a4', ok: true });
+          this.setData({
+            running: false,
+            resultPdfUrl: `${api.toolsFileBase}${d.url}`,
+            resultMeta: `${d.count || 0} 张发票已拼成 ${d.pages || 1} 页 A4 报销单`,
+            resultExt: 'pdf'
+          });
+        },
+        fail: (err) => {
+          trackFail('tool_fail', 'pdf_invoice_a4', err);
+          this.setData({ running: false });
+          wx.showToast({ title: '拼版超时', icon: 'none' });
+        }
+      });
+    } catch (e) {
+      this.setData({ running: false });
+      wx.showToast({ title: e.message || '上传失败', icon: 'none' });
+    }
   },
 
   runPdfEdit() {
@@ -357,11 +433,12 @@ Page({
       success: (res) => {
         wx.hideLoading();
         if (res.statusCode !== 200) return;
+        const ext = this.data.resultExt || 'pdf';
         wx.shareFileMessage({
           filePath: res.tempFilePath,
-          fileName: `文档_${Date.now()}.pdf`,
-          success: () => track('save_ok', { tool: 'pdf_share', ok: true }),
-          fail: () => wx.openDocument({ filePath: res.tempFilePath, showMenu: true })
+          fileName: `文档_${Date.now()}.${ext}`,
+          success: () => track('save_ok', { tool: `pdf_share_${ext}`, ok: true }),
+          fail: () => wx.openDocument({ filePath: res.tempFilePath, fileType: ext, showMenu: true })
         });
       },
       fail: () => {

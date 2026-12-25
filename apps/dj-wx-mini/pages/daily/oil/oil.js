@@ -1,7 +1,10 @@
 // 今日油价 - 31 省汽柴油价格 + 调价窗口提醒
 const api = require('../../../config/api');
+const storage = require('../../../utils/safe-storage');
 const { requestSubscribe } = require('../../../utils/growth');
 const { track, trackPageView } = require('../../../utils/track');
+
+const FUEL_LOG_KEY = 'carFuelLogs_v1';
 
 Page({
   data: {
@@ -24,10 +27,17 @@ Page({
     tripConsump: '7.5',
     tankCost: '--',
     tripCost: '--',
-    perKmCost: '--'
+    perKmCost: '--',
+    // 车主加油油耗账本
+    logAmount: '',
+    logLiters: '',
+    logKm: '',
+    fuelLogs: [],
+    fuelSummary: { count: 0, totalMoney: '0', avgL100: '--', avgPerKm: '--' }
   },
 
   onLoad() {
+    this.loadFuelLogs();
     this.fetch();
   },
 
@@ -166,5 +176,62 @@ Page({
   subscribeOil() {
     const prov = (this.data.current && this.data.current.prov) || this.data.detectedProv || '';
     requestSubscribe('oil', { prov });
+  },
+
+  loadFuelLogs() {
+    const logs = storage.get(FUEL_LOG_KEY, []) || [];
+    let totalMoney = 0;
+    let totalLiters = 0;
+    let totalKm = 0;
+    logs.forEach((x) => {
+      totalMoney += Number(x.amount) || 0;
+      if (Number(x.km) > 0 && Number(x.liters) > 0) {
+        totalLiters += Number(x.liters);
+        totalKm += Number(x.km);
+      }
+    });
+    const avgL100 = totalKm > 0 ? ((totalLiters / totalKm) * 100).toFixed(2) : '--';
+    const avgPerKm = totalKm > 0 ? (totalMoney / totalKm).toFixed(2) : '--';
+    this.setData({
+      fuelLogs: logs,
+      fuelSummary: { count: logs.length, totalMoney: totalMoney.toFixed(0), avgL100, avgPerKm }
+    });
+  },
+
+  onLogInput(e) {
+    const k = e.currentTarget.dataset.key;
+    this.setData({ [k]: e.detail.value || '' });
+  },
+
+  addFuelLog() {
+    const amount = parseFloat(this.data.logAmount);
+    const liters = parseFloat(this.data.logLiters) || 0;
+    const km = parseFloat(this.data.logKm) || 0;
+    if (!amount || amount <= 0) {
+      wx.showToast({ title: '请输入本次加油金额', icon: 'none' });
+      return;
+    }
+    const now = new Date();
+    const dateStr = `${now.getMonth() + 1}/${now.getDate()}`;
+    const item = {
+      id: Date.now(),
+      date: dateStr,
+      amount: +amount.toFixed(1),
+      liters: +liters.toFixed(1),
+      km: +km.toFixed(0),
+      l100: (km > 0 && liters > 0) ? ((liters / km) * 100).toFixed(1) : '--'
+    };
+    const next = [item].concat(this.data.fuelLogs).slice(0, 30);
+    storage.set(FUEL_LOG_KEY, next);
+    track('tool_use', { tool: 'oil_fuel_log', ok: true });
+    this.setData({ logAmount: '', logLiters: '', logKm: '' }, () => this.loadFuelLogs());
+    wx.showToast({ title: '已记入爱车账本', icon: 'success' });
+  },
+
+  removeFuelLog(e) {
+    const id = Number(e.currentTarget.dataset.id);
+    const next = (this.data.fuelLogs || []).filter((x) => x.id !== id);
+    storage.set(FUEL_LOG_KEY, next);
+    this.loadFuelLogs();
   }
 });

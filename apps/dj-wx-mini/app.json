@@ -48,6 +48,8 @@
     "pages/tools/images-to-video",
     "pages/tools/trim-silence",
     "pages/tools/audio-concat",
+    "pages/tools/delogo",
+    "pages/tools/meme-gif",
     "pages/tools/esign",
     "pages/tools/cover-maker",
     "pages/tools/annotate",

@@ -66,6 +66,7 @@ module.exports = {
   wxLoginApi: current.wxLoginApi,
   wxSubscribeApi: `${current.toolsFileBase}/api/wx/subscribe`,
   wxScheduleApi: `${current.toolsFileBase}/api/wx/schedule`,
+  wxRadarWatchApi: `${current.toolsFileBase}/api/wx/radar_watch`,
   // 视频小工具（ffmpeg 后端处理）
   toolsProcessApi: current.toolsProcessApi,
   toolsProcessUploadApi: `${current.toolsFileBase}/api/tools/process_upload`,
@@ -78,6 +79,9 @@ module.exports = {
   toolsImagesToVideoApi: `${current.toolsFileBase}/api/tools/images_to_video`,
   toolsTrimSilenceApi: `${current.toolsFileBase}/api/tools/trim_silence`,
   toolsAudioConcatApi: `${current.toolsFileBase}/api/tools/audio_concat`,
+  toolsDelogoApi: `${current.toolsFileBase}/api/tools/delogo`,
+  toolsMemeGifApi: `${current.toolsFileBase}/api/tools/meme_gif`,
+  toolsSplitVideoApi: `${current.toolsFileBase}/api/tools/split_video`,
   toolsFileBase: current.toolsFileBase,
   // 图片小工具（先逐张上传暂存，再提交处理）
   toolsImageUploadApi: `${current.toolsFileBase}/api/tools/image_upload`,

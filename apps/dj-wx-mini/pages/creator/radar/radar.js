@@ -1,5 +1,7 @@
 const api = require('../../../config/api');
+const auth = require('../../../utils/auth');
 const storage = require('../../../utils/safe-storage');
+const { SUBSCRIBE_TEMPLATES } = require('../../../utils/growth');
 const { parseVideo } = require('../../../utils/parse-runner');
 const { track, trackPageView, trackFail } = require('../../../utils/track');
 
@@ -189,6 +191,70 @@ Page({
     }
     this.setData({ rawItems, selectedCount }, () => this.applySort());
     wx.showToast({ title: `已勾选 ${selectedCount} 条爆款`, icon: 'none' });
+  },
+
+  // 一键复制 Excel/飞书可粘贴表格清单
+  exportTableText() {
+    const list = this.data.items || [];
+    if (!list.length) return;
+    const rows = ['序号\t爆款\t点赞\t评论\t标题\t链接'];
+    list.forEach((it, idx) => {
+      const title = String(it.desc || '').replace(/[\t\r\n]+/g, ' ').slice(0, 60);
+      rows.push(`${idx + 1}\t${it.is_hot ? '爆款' : ''}\t${it.digg_count || 0}\t${it.comment_count || 0}\t${title}\t${it.share_url || ''}`);
+    });
+    wx.setClipboardData({
+      data: rows.join('\n'),
+      success: () => {
+        track('tool_use', { tool: 'radar_export_table', ok: true });
+        wx.showToast({ title: '已复制表格，可直接粘进 Excel/飞书', icon: 'none', duration: 2400 });
+      }
+    });
+  },
+
+  // 开启对标博主爆款自动监控（后端每6小时巡检，发新爆款微信主动推送）
+  enableBurstMonitor() {
+    const author = this.data.author;
+    const url = (this.data.profileUrl || '').trim();
+    if (!author || !url) return;
+    const tplId = SUBSCRIBE_TEMPLATES.schedule;
+    if (!tplId || typeof wx.requestSubscribeMessage !== 'function') {
+      wx.showToast({ title: '当前微信版本暂不支持推送监控', icon: 'none' });
+      return;
+    }
+    wx.requestSubscribeMessage({
+      tmplIds: [tplId],
+      success: (res) => {
+        if (!res || res[tplId] !== 'accept') {
+          wx.showToast({ title: '您已取消监控授权', icon: 'none' });
+          return;
+        }
+        const headers = Object.assign({ 'Content-Type': 'application/json' }, auth.getAuthHeader());
+        wx.request({
+          url: api.wxSubscribeApi,
+          method: 'POST',
+          header: headers,
+          data: { template_id: tplId, scene: 'schedule' }
+        });
+        wx.request({
+          url: api.wxRadarWatchApi,
+          method: 'POST',
+          header: headers,
+          data: {
+            profile_url: url,
+            nickname: author.nickname || '对标博主',
+            sec_uid: author.sec_uid || '',
+            last_aweme_id: (this.data.rawItems[0] && this.data.rawItems[0].aweme_id) || '',
+            avg_digg: this.data.avgDigg || 0
+          },
+          success: () => {
+            track('tool_use', { tool: 'radar_burst_monitor', ok: true });
+            wx.showToast({ title: '已开启爆款监控，发新爆款将微信通知您', icon: 'none', duration: 2600 });
+          },
+          fail: () => wx.showToast({ title: '监控登记失败，请稍后重试', icon: 'none' })
+        });
+      },
+      fail: () => wx.showToast({ title: '请在小程序设置中开启订阅消息', icon: 'none' })
+    });
   },
 
   applySort() {

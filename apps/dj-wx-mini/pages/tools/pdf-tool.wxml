@@ -2,9 +2,12 @@
   <view class="mp-card seg-card">
     <view class="seg" style="flex-wrap:wrap;gap:8rpx;">
       <view class="seg-btn {{tab === 'scan' ? 'active' : ''}}" bindtap="switchTab" data-tab="scan">拍图转PDF</view>
+      <view class="seg-btn {{tab === 'toword' ? 'active' : ''}}" bindtap="switchTab" data-tab="toword">PDF转Word</view>
+      <view class="seg-btn {{tab === 'invoice' ? 'active' : ''}}" bindtap="switchTab" data-tab="invoice">发票拼A4</view>
       <view class="seg-btn {{tab === 'edit' ? 'active' : ''}}" bindtap="switchTab" data-tab="edit">合并/删页</view>
       <view class="seg-btn {{tab === 'compress' ? 'active' : ''}}" bindtap="switchTab" data-tab="compress">压缩瘦身</view>
       <view class="seg-btn {{tab === 'watermark' ? 'active' : ''}}" bindtap="switchTab" data-tab="watermark">水印/页码</view>
+      <view class="seg-btn {{tab === 'rotate' ? 'active' : ''}}" bindtap="switchTab" data-tab="rotate">旋转校正</view>
       <view class="seg-btn {{tab === 'protect' ? 'active' : ''}}" bindtap="switchTab" data-tab="protect">加密/解密</view>
     </view>
   </view>
@@ -132,16 +135,43 @@
           <input class="mp-well page-input" value="{{protectPwd}}" maxlength="32" placeholder="输入密码..." bindinput="onProtectPwdInput" />
         </view>
       </block>
+
+      <!-- PDF 转 Word -->
+      <block wx:elif="{{tab === 'toword'}}">
+        <text class="field-lbl" style="display:block;margin-top:14rpx;">免费将微信聊天里的 PDF 转为可编辑 .docx 文档（无页数会员限制）</text>
+      </block>
+
+      <!-- 发票拼 A4 -->
+      <block wx:elif="{{tab === 'invoice'}}">
+        <view style="margin-top:12rpx;display:flex;justify-content:space-between;align-items:center;">
+          <text class="field-lbl">也可直接选相册发票截图（已选 {{scanImages.length}} 张）</text>
+          <text class="action-link" bindtap="chooseScanImages">+ 选发票图片</text>
+        </view>
+        <view class="chip-row" style="margin-top:14rpx;">
+          <view class="chip {{invoiceLayout === '2in1' ? 'active' : ''}}" bindtap="setInvoiceLayout" data-val="2in1">2合1（上下两张，推荐）</view>
+          <view class="chip {{invoiceLayout === '4in1' ? 'active' : ''}}" bindtap="setInvoiceLayout" data-val="4in1">4合1（省75%纸张）</view>
+        </view>
+      </block>
+
+      <!-- PDF 旋转 -->
+      <block wx:elif="{{tab === 'rotate'}}">
+        <text class="field-lbl" style="display:block;margin:14rpx 0 10rpx;">顺时针旋转角度</text>
+        <view class="chip-row">
+          <view class="chip {{rotateAngle === 90 ? 'active' : ''}}" bindtap="setRotateAngle" data-val="90">顺时针 90°</view>
+          <view class="chip {{rotateAngle === 180 ? 'active' : ''}}" bindtap="setRotateAngle" data-val="180">倒置 180°</view>
+          <view class="chip {{rotateAngle === 270 ? 'active' : ''}}" bindtap="setRotateAngle" data-val="270">逆时针 90°</view>
+        </view>
+      </block>
     </view>
 
     <button class="mp-btn-primary main-btn" loading="{{running}}" bindtap="runPdfProAction">
-      {{running ? '正在处理 PDF...' : (tab === 'compress' ? '一键瘦身压缩' : (tab === 'watermark' ? '批量加水印 / 页码' : (protectMode === 'encrypt' ? 'AES-256 加密导出' : '立即解密导出')))}}
+      {{running ? '正在处理文档...' : (tab === 'toword' ? '免费转为可编辑 Word (.docx)' : (tab === 'invoice' ? '一键拼成 A4 报销单 PDF' : (tab === 'rotate' ? '一键旋转校正导出' : (tab === 'compress' ? '一键瘦身压缩' : (tab === 'watermark' ? '批量加水印 / 页码' : (protectMode === 'encrypt' ? 'AES-256 加密导出' : '立即解密导出'))))))}}
     </button>
   </block>
 
   <!-- 结果输出区 -->
   <view wx:if="{{resultPdfUrl}}" class="mp-card result-box">
-    <text class="result-title">PDF 已就绪{{resultMeta ? ' · ' + resultMeta : '（无任何水印）'}}</text>
+    <text class="result-title">{{resultExt === 'docx' ? 'Word 文档已就绪' : 'PDF 已就绪'}}{{resultMeta ? ' · ' + resultMeta : '（无任何水印）'}}</text>
     <button class="mp-btn-primary main-btn" bindtap="sharePdfToWechat">直接发微信好友 / 文件传输助手</button>
   </view>
 

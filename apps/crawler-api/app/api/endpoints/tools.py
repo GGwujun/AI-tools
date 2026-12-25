@@ -2469,6 +2469,122 @@ async def process_pdf_tool(request: Request):
             doc.close()
             return {'code': 200, 'data': _file_result('pdf_encrypt', out, {'pages': pages, 'mode': 'encrypt'})}
 
+    if action == 'pdf_to_docx':
+        from docx import Document
+        from docx.shared import Inches
+        import io
+        file_ids = body.get('file_ids') or []
+        if not file_ids:
+            raise HTTPException(status_code=400, detail='请先选择需要转 Word 的 PDF')
+        src_path = os.path.join(TOOLS_DIR, f'{os.path.basename(str(file_ids[0]))}.pdf')
+        if not os.path.isfile(src_path):
+            raise HTTPException(status_code=400, detail='PDF 缓存已过期，请重新选择')
+        doc = fitz.open(src_path)
+        if doc.is_encrypted:
+            doc.close()
+            raise HTTPException(status_code=400, detail='该 PDF 已加密，请先解密后再转 Word')
+        total = doc.page_count
+        word_doc = Document()
+        for idx in range(min(total, 50)):
+            page = doc[idx]
+            text = (page.get_text('text') or '').strip()
+            if text:
+                for para in text.split('\n'):
+                    p_str = para.strip()
+                    if p_str:
+                        word_doc.add_paragraph(p_str)
+            # 嵌入页面中的主图（若纯扫描页无文本则直接转页图嵌入）
+            if not text:
+                pix = page.get_pixmap(dpi=130)
+                img_bytes = pix.tobytes('png')
+                word_doc.add_picture(io.BytesIO(img_bytes), width=Inches(5.8))
+            if idx < min(total, 50) - 1:
+                word_doc.add_page_break()
+        doc.close()
+        out = _out_path('pdf2word', 'docx')
+        word_doc.save(out)
+        return {'code': 200, 'data': _file_result('pdf2word', out, {'pages': total, 'ext': 'docx'})}
+
+    if action == 'pdf_invoice_a4':
+        # 2合1 / 4合1 电子发票拼 A4 报销单 PDF（支持图片或 PDF 文件）
+        file_ids = body.get('file_ids') or []
+        layout = str(body.get('layout') or '2in1')  # 2in1 | 4in1
+        if len(file_ids) < 2:
+            raise HTTPException(status_code=400, detail='请至少选择 2 张发票（图片或 PDF）')
+        a4_w, a4_h = 595.0, 842.0
+        margin = 24.0
+        out_doc = fitz.open()
+        sources = []
+        for fid in file_ids[:12]:
+            base = os.path.basename(str(fid or '').strip())
+            pdf_p = os.path.join(TOOLS_DIR, f'{base}.pdf')
+            if os.path.isfile(pdf_p):
+                sdoc = fitz.open(pdf_p)
+                if not sdoc.is_encrypted and sdoc.page_count > 0:
+                    pix = sdoc[0].get_pixmap(dpi=160)
+                    sources.append(pix.tobytes('png'))
+                sdoc.close()
+                continue
+            direct = os.path.join(TOOLS_DIR, base)
+            if os.path.isfile(direct):
+                with open(direct, 'rb') as f:
+                    sources.append(f.read())
+                continue
+            matches = glob.glob(os.path.join(TOOLS_DIR, f'{base}.*'))
+            if matches:
+                with open(matches[0], 'rb') as f:
+                    sources.append(f.read())
+        if len(sources) < 2:
+            out_doc.close()
+            raise HTTPException(status_code=400, detail='有效发票不足 2 张，请重新选择')
+
+        per_page = 4 if layout == '4in1' else 2
+        cols = 2 if layout == '4in1' else 1
+        rows = 2
+        cell_w = (a4_w - margin * (cols + 1)) / cols
+        cell_h = (a4_h - margin * (rows + 1)) / rows
+
+        for start in range(0, len(sources), per_page):
+            batch = sources[start:start + per_page]
+            page = out_doc.new_page(width=a4_w, height=a4_h)
+            for idx, img_bytes in enumerate(batch):
+                r = idx // cols
+                c = idx % cols
+                rect = fitz.Rect(
+                    margin + c * (cell_w + margin),
+                    margin + r * (cell_h + margin),
+                    margin + c * (cell_w + margin) + cell_w,
+                    margin + r * (cell_h + margin) + cell_h,
+                )
+                page.insert_image(rect, stream=img_bytes, keep_proportion=True)
+        out = _out_path('invoice_a4', 'pdf')
+        out_doc.save(out, deflate=True)
+        pages = out_doc.page_count
+        out_doc.close()
+        return {'code': 200, 'data': _file_result('invoice_a4', out, {'pages': pages, 'count': len(sources), 'layout': layout})}
+
+    if action == 'pdf_rotate':
+        file_ids = body.get('file_ids') or []
+        angle = int(body.get('angle') or 90)
+        if angle not in (90, 180, 270):
+            angle = 90
+        if not file_ids:
+            raise HTTPException(status_code=400, detail='请先选择需要旋转的 PDF')
+        src_path = os.path.join(TOOLS_DIR, f'{os.path.basename(str(file_ids[0]))}.pdf')
+        if not os.path.isfile(src_path):
+            raise HTTPException(status_code=400, detail='PDF 缓存已过期，请重新选择')
+        doc = fitz.open(src_path)
+        if doc.is_encrypted:
+            doc.close()
+            raise HTTPException(status_code=400, detail='该 PDF 已加密，请先解密')
+        pages = doc.page_count
+        for page in doc:
+            page.set_rotation((page.rotation + angle) % 360)
+        out = _out_path('pdf_rotate', 'pdf')
+        doc.save(out, deflate=True)
+        doc.close()
+        return {'code': 200, 'data': _file_result('pdf_rotate', out, {'pages': pages, 'angle': angle})}
+
     raise HTTPException(status_code=400, detail=f'不支持的操作类型: {action}')
 
 
@@ -2808,3 +2924,141 @@ async def tools_audio_concat(request: Request):
     finally:
         for p in cleanup_paths:
             _quiet_remove(p)
+
+
+@router.post('/delogo', summary='v1.14.0 本地视频手指框选去水印（FFmpeg delogo 精准抹除）')
+async def tools_delogo(request: Request):
+    _cleanup_outputs()
+    src_path, params, cleanup_paths = await _acquire_video_from_request(request)
+    try:
+        boxes = params.get('boxes') or []
+        if not isinstance(boxes, list) or not boxes:
+            raise HTTPException(status_code=400, detail='请先在视频画面上框选水印区域')
+        meta = await _probe(src_path)
+        vw = int(meta.get('width') or 0)
+        vh = int(meta.get('height') or 0)
+        duration = float(meta.get('duration') or 0)
+        if vw < 32 or vh < 32:
+            raise HTTPException(status_code=400, detail='无法识别视频分辨率')
+        if duration > 300:
+            raise HTTPException(status_code=400, detail='单次去水印支持 5 分钟以内的视频')
+
+        filters = []
+        for b in boxes[:5]:
+            rx = _clamp(_to_float(b.get('x'), 0.0), 0.0, 0.96)
+            ry = _clamp(_to_float(b.get('y'), 0.0), 0.0, 0.96)
+            rw = _clamp(_to_float(b.get('w'), 0.15), 0.03, 0.95)
+            rh = _clamp(_to_float(b.get('h'), 0.08), 0.03, 0.95)
+            x = max(2, min(vw - 12, int(rx * vw)))
+            y = max(2, min(vh - 12, int(ry * vh)))
+            w = max(8, min(vw - x - 2, int(rw * vw)))
+            h = max(8, min(vh - y - 2, int(rh * vh)))
+            filters.append(f'delogo=x={x}:y={y}:w={w}:h={h}:show=0')
+
+        out = _out_path('delogo', 'mp4')
+        await _run_ffmpeg([
+            '-y', '-i', src_path,
+            '-vf', ','.join(filters),
+            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22',
+            '-c:a', 'copy', '-movflags', '+faststart', out,
+        ])
+        return {'code': 200, 'data': _file_result('delogo', out, {
+            'boxes': len(filters),
+            'duration': round(duration, 1),
+        })}
+    finally:
+        for p in cleanup_paths:
+            _quiet_remove(p)
+        _quiet_remove(src_path)
+
+
+@router.post('/meme_gif', summary='v1.14.0 3秒视频变带字微信斗图表情包（<500KB GIF）')
+async def tools_meme_gif(request: Request):
+    _cleanup_outputs()
+    src_path, params, cleanup_paths = await _acquire_video_from_request(request)
+    try:
+        start_sec = _clamp(_to_float(params.get('start_sec'), 0.0), 0.0, 300.0)
+        dur_sec = _clamp(_to_float(params.get('duration'), 3.0), 1.0, 5.0)
+        top_text = str(params.get('top_text') or '').strip()[:24]
+        bottom_text = str(params.get('bottom_text') or '').strip()[:24]
+        if top_text:
+            await wx_sec.ensure_text_ok(request, top_text)
+        if bottom_text:
+            await wx_sec.ensure_text_ok(request, bottom_text)
+
+        font_path = _find_font()
+        out = _out_path('meme', 'gif')
+        # 逐档压缩确保 <= 490KB（微信表情包 500KB 红线）
+        for width, fps in ((280, 12), (240, 10), (200, 8)):
+            vf_parts = [f'fps={fps},scale={width}:-1:flags=lanczos']
+            if font_path and os.path.isfile(font_path):
+                fp = font_path.replace('\\', '/').replace(':', '\\:')
+                fsize = max(18, int(width * 0.095))
+                if top_text:
+                    et = _escape_drawtext(top_text)
+                    vf_parts.append(f"drawtext=fontfile='{fp}':text='{et}':fontcolor=white:borderw=3:bordercolor=black:fontsize={fsize}:x=(w-text_w)/2:y=10")
+                if bottom_text:
+                    eb = _escape_drawtext(bottom_text)
+                    vf_parts.append(f"drawtext=fontfile='{fp}':text='{eb}':fontcolor=#FDE047:borderw=3:bordercolor=black:fontsize={fsize}:x=(w-text_w)/2:y=h-text_h-12")
+            base_vf = ','.join(vf_parts)
+            fc = f'[0:v]{base_vf},split[s0][s1];[s0]palettegen=max_colors=96:stats_mode=diff[p];[s1][p]paletteuse=dither=bayer:bayer_scale=3'
+            await _run_ffmpeg([
+                '-y', '-ss', f'{start_sec:.2f}', '-t', f'{dur_sec:.2f}', '-i', src_path,
+                '-filter_complex', fc, '-loop', '0', out,
+            ])
+            if os.path.isfile(out) and os.path.getsize(out) <= 490 * 1024:
+                break
+
+        size = os.path.getsize(out) if os.path.isfile(out) else 0
+        return {'code': 200, 'data': _file_result('meme', out, {
+            'size_kb': round(size / 1024, 1),
+            'wechat_ok': size <= 500 * 1024,
+        })}
+    finally:
+        for p in cleanup_paths:
+            _quiet_remove(p)
+        _quiet_remove(src_path)
+
+
+@router.post('/split_video', summary='v1.14.0 超长视频一键切片发朋友圈（15s/30s/60s 无损分段）')
+async def tools_split_video(request: Request):
+    _cleanup_outputs()
+    src_path, params, cleanup_paths = await _acquire_video_from_request(request)
+    try:
+        seg_sec = int(_clamp(_to_float(params.get('segment_sec'), 30.0), 10.0, 60.0))
+        meta = await _probe(src_path)
+        duration = float(meta.get('duration') or 0)
+        if duration <= 0 or duration > 600:
+            raise HTTPException(status_code=400, detail='仅支持 10 分钟以内的视频切片')
+
+        # 最多切 10 段，避免单次产物过多
+        max_segs = min(10, max(1, int((duration + seg_sec - 0.1) // seg_sec)))
+        outputs = []
+        for idx in range(max_segs):
+            st = idx * seg_sec
+            if st >= duration - 0.5:
+                break
+            out = _out_path('split', 'mp4', index=idx + 1)
+            await _run_ffmpeg([
+                '-y', '-ss', f'{st:.2f}', '-i', src_path, '-t', f'{seg_sec}',
+                '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23',
+                '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out,
+            ])
+            if os.path.isfile(out) and os.path.getsize(out) > 1024:
+                outputs.append({
+                    'index': idx + 1,
+                    'url': f'/api/tools/file/{os.path.basename(out)}',
+                    'filename': os.path.basename(out),
+                    'size': os.path.getsize(out),
+                    'range': f'{int(st)}s - {int(min(duration, st + seg_sec))}s',
+                })
+        return {'code': 200, 'data': {
+            'duration': round(duration, 1),
+            'segment_sec': seg_sec,
+            'count': len(outputs),
+            'segments': outputs,
+        }}
+    finally:
+        for p in cleanup_paths:
+            _quiet_remove(p)
+        _quiet_remove(src_path)
