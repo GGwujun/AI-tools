@@ -106,6 +106,20 @@ Page({
       return;
     }
 
+    if (!this.data.localPath) {
+      const raw = this.data.sourceUrl.trim();
+      const urlMatch = raw.match(/https?:\/\/[^\s]+/i);
+      if (!urlMatch) {
+        wx.showToast({ title: '请粘贴包含有效视频链接的分享文本', icon: 'none' });
+        return;
+      }
+      const supported = /(douyin\.com|iesdouyin\.com|tiktok\.com|bilibili\.com|b23\.tv|xiaohongshu\.com|xhslink\.com|kuaishou\.com|chenzhongtech\.com|weibo\.com|weibo\.cn)/i;
+      if (!supported.test(urlMatch[0])) {
+        wx.showToast({ title: '暂支持抖音/小红书/快手/B站/微博链接', icon: 'none' });
+        return;
+      }
+    }
+
     if (adQuota.hasAvailableQuota() || !api.adUnitId || !wx.createRewardedVideoAd) {
       if (api.adUnitId) adQuota.consumeQuota(1);
       this.executeRequest();
@@ -117,9 +131,8 @@ Page({
       content: '观看一段激励视频即可解锁 +5 次免广额度，继续提取台词字幕',
       confirmText: '看广告解锁',
       success: (res) => {
-        if (res.confirm) this.watchAd(() => {
-          adQuota.grantAdReward(5);
-          adQuota.consumeQuota(1);
+        if (res.confirm) this.watchAd((info) => {
+          if (!info || !info.fallback) adQuota.consumeQuota(1);
           this.executeRequest();
         });
       }
@@ -127,31 +140,14 @@ Page({
   },
 
   watchAd(cb) {
-    wx.showLoading({ title: '加载广告中...' });
-    const ad = wx.createRewardedVideoAd({ adUnitId: api.adUnitId });
-    if (ad.offError) ad.offError();
-    if (ad.offClose) ad.offClose();
-    let reported = false;
-    const onAdErr = (err) => {
-      wx.hideLoading();
-      if (!reported) {
-        reported = true;
-        trackFail('ad_watch', 'subtitle_extract', err);
-      }
-      wx.showToast({ title: '暂无可用广告，请稍后重试', icon: 'none' });
-    };
-    ad.onError(onAdErr);
-    ad.onClose((st) => {
-      if (st && st.isEnded) {
-        track('ad_watch', { tool: 'subtitle_extract', ok: true });
-        cb();
-      } else {
-        wx.showToast({ title: '看完广告即可解锁', icon: 'none' });
-      }
+    adQuota.showRewardedAdWithFallback({
+      adUnitId: api.adUnitId,
+      tool: 'subtitle_extract',
+      rewardCredits: 5,
+      onTrackFail: (err) => trackFail('ad_watch', 'subtitle_extract', err),
+      onTrackOk: () => track('ad_watch', { tool: 'subtitle_extract', ok: true }),
+      onUnlocked: (info) => cb && cb(info)
     });
-    ad.show()
-      .then(() => wx.hideLoading())
-      .catch(() => ad.load().then(() => { wx.hideLoading(); return ad.show(); }).catch(onAdErr));
   },
 
   executeRequest() {

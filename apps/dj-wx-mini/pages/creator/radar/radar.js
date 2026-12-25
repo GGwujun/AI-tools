@@ -13,6 +13,9 @@ Page({
     author: null,
     avgDigg: 0,
     sortBy: 'digg',
+    onlyHot: false,
+    hotCount: 0,
+    resolvedFromVideo: false,
     rawItems: [],
     items: [],
     selectedCount: 0,
@@ -144,12 +147,19 @@ Page({
         }
 
         const newCount = rawItems.filter((x) => x.is_new).length;
+        const hotCount = rawItems.filter((x) => x.is_hot).length;
         track('tool_use', { tool: 'creator_radar', ok: true });
+        if (d.resolved_from_video) {
+          wx.showToast({ title: '已从单条视频自动反查博主主页', icon: 'none', duration: 2200 });
+        }
         this.setData({
           loading: false,
           author,
           avgDigg: d.avg_digg || 0,
           newCount,
+          hotCount,
+          onlyHot: false,
+          resolvedFromVideo: Boolean(d.resolved_from_video),
           isWatched: Boolean(existingWatch),
           rawItems
         }, () => this.applySort());
@@ -166,9 +176,25 @@ Page({
     this.setData({ sortBy }, () => this.applySort());
   },
 
+  toggleOnlyHot() {
+    this.setData({ onlyHot: !this.data.onlyHot }, () => this.applySort());
+  },
+
+  selectAllHot() {
+    const rawItems = this.data.rawItems.map((it) => ({ ...it, selected: Boolean(it.is_hot) }));
+    const selectedCount = rawItems.filter((it) => it.selected).length;
+    if (!selectedCount) {
+      wx.showToast({ title: '当前列表暂无 ≥2x 均赞爆款', icon: 'none' });
+      return;
+    }
+    this.setData({ rawItems, selectedCount }, () => this.applySort());
+    wx.showToast({ title: `已勾选 ${selectedCount} 条爆款`, icon: 'none' });
+  },
+
   applySort() {
-    const { rawItems, sortBy } = this.data;
-    const list = rawItems.slice().sort((a, b) => {
+    const { rawItems, sortBy, onlyHot } = this.data;
+    const base = onlyHot ? rawItems.filter((x) => x.is_hot) : rawItems;
+    const list = base.slice().sort((a, b) => {
       if (sortBy === 'latest') return (b.create_time || 0) - (a.create_time || 0);
       if (sortBy === 'comment') return (b.comment_count || 0) - (a.comment_count || 0);
       return (b.digg_count || 0) - (a.digg_count || 0);

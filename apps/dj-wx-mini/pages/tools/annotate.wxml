@@ -1,0 +1,45 @@
+<view class="page">
+  <view class="mp-card card">
+    <view class="card-head">
+      <text class="card-title">选择截图开始标注</text>
+      <text class="link-btn" bindtap="chooseImage">{{imagePath ? '更换图片' : '选相册图片'}}</text>
+    </view>
+
+    <view class="mode-row">
+      <view class="chip {{mode === 'step' ? 'active' : ''}}" bindtap="pickMode" data-mode="step">①②③ 序号圆点</view>
+      <view class="chip {{mode === 'box' ? 'active' : ''}}" bindtap="pickMode" data-mode="box">拖拽重点红框</view>
+      <view class="chip {{mode === 'loupe' ? 'active' : ''}}" bindtap="pickMode" data-mode="loupe">2x 局部放大镜</view>
+    </view>
+
+    <view class="bar-row">
+      <view class="colors">
+        <view class="dot {{color === '#EF4444' ? 'active' : ''}}" style="background:#EF4444;" bindtap="pickColor" data-color="#EF4444"></view>
+        <view class="dot {{color === '#2563EB' ? 'active' : ''}}" style="background:#2563EB;" bindtap="pickColor" data-color="#2563EB"></view>
+        <view class="dot {{color === '#F59E0B' ? 'active' : ''}}" style="background:#F59E0B;" bindtap="pickColor" data-color="#F59E0B"></view>
+        <view class="dot {{color === '#10B981' ? 'active' : ''}}" style="background:#10B981;" bindtap="pickColor" data-color="#10B981"></view>
+      </view>
+      <view class="ops">
+        <text class="link-btn" bindtap="undoMark">撤销({{markCount}})</text>
+        <text class="link-btn danger" bindtap="clearMarks">清空</text>
+      </view>
+    </view>
+
+    <view wx:if="{{imagePath}}" class="stage">
+      <canvas
+        id="annCanvas"
+        type="2d"
+        class="ann-canvas"
+        style="height:{{canvasH * 660 / canvasW}}rpx;"
+        disable-scroll="true"
+        bindtouchstart="onTouchStart"
+        bindtouchmove="onTouchMove"
+        bindtouchend="onTouchEnd"
+      ></canvas>
+    </view>
+    <view wx:else class="empty-box mp-well" bindtap="chooseImage">点此选图：点击放序号/放大镜，拖拽画重点框（0 上传）</view>
+  </view>
+
+  <button wx:if="{{imagePath}}" class="mp-btn-primary" loading="{{exporting}}" bindtap="exportImage">
+    导出高清标注图到相册
+  </button>
+</view>

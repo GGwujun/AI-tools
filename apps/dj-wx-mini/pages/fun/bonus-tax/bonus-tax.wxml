@@ -1,0 +1,70 @@
+<view class="page">
+  <view wx:if="{{result}}" class="mp-card hero-card">
+    <view class="hero-badge">{{result.recommendText}}</view>
+    <view class="hero-main tnum">
+      <text class="hero-lbl">两种计税方式差额（可立省）</text>
+      <text class="hero-num">¥{{result.saveAmount}}</text>
+    </view>
+    <view wx:if="{{result.trapMsg}}" class="trap-box">
+      <text>{{result.trapMsg}}</text>
+    </view>
+  </view>
+
+  <view class="mp-card card">
+    <text class="card-title">输入年度薪资与年终奖（元）</text>
+    <view class="field">
+      <text class="lbl">税前年终奖</text>
+      <input class="mp-well ipt tnum" type="digit" value="{{bonus}}" data-field="bonus" bindinput="onInput" placeholder="如 50000" />
+    </view>
+    <view class="field">
+      <text class="lbl">全年税前工资（不含年终奖）</text>
+      <input class="mp-well ipt tnum" type="digit" value="{{annualSalary}}" data-field="annualSalary" bindinput="onInput" placeholder="如 180000" />
+    </view>
+    <view class="field">
+      <text class="lbl">全年五险一金个人缴纳</text>
+      <input class="mp-well ipt tnum" type="digit" value="{{socialYear}}" data-field="socialYear" bindinput="onInput" placeholder="如 36000" />
+    </view>
+    <view class="field">
+      <view class="lbl-row">
+        <text class="lbl">全年专项附加扣除</text>
+        <text class="reset-btn" bindtap="resetSpecial">清零</text>
+      </view>
+      <input class="mp-well ipt tnum" type="digit" value="{{specialYear}}" data-field="specialYear" bindinput="onInput" placeholder="租房/房贷/老人/子女等" />
+      <view class="chip-row">
+        <view class="chip" bindtap="addSpecialPreset" data-add="18000">+租房 1.8w</view>
+        <view class="chip" bindtap="addSpecialPreset" data-add="12000">+房贷 1.2w</view>
+        <view class="chip" bindtap="addSpecialPreset" data-add="36000">+赡养独生 3.6w</view>
+        <view class="chip" bindtap="addSpecialPreset" data-add="24000">+子女教育 2.4w</view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{result}}" class="compare-grid">
+    <view class="mp-card cmp-card {{result.recommend === 'separate' ? 'best' : ''}}">
+      <view class="cmp-head">
+        <text class="cmp-title">方案 A：单独计税</text>
+        <text wx:if="{{result.recommend === 'separate'}}" class="best-tag">省税推荐</text>
+      </view>
+      <view class="cmp-line tnum"><text>适用税率</text><text>{{result.sepRate}}%</text></view>
+      <view class="cmp-line tnum"><text>年终奖扣税</text><text class="err-txt">¥{{result.sepTax}}</text></view>
+      <view class="cmp-line tnum"><text>年终奖实到手</text><text class="ok-txt">¥{{result.netBonusA}}</text></view>
+      <view class="cmp-line tnum"><text>全年总个税</text><text>¥{{result.totalTaxA}}</text></view>
+    </view>
+
+    <view class="mp-card cmp-card {{result.recommend === 'merge' ? 'best' : ''}}">
+      <view class="cmp-head">
+        <text class="cmp-title">方案 B：并入综合所得</text>
+        <text wx:if="{{result.recommend === 'merge'}}" class="best-tag">省税推荐</text>
+      </view>
+      <view class="cmp-line tnum"><text>合并计税</text><text>年度汇算</text></view>
+      <view class="cmp-line tnum"><text>年终奖新增税</text><text class="err-txt">¥{{result.bonusAddedTaxB}}</text></view>
+      <view class="cmp-line tnum"><text>年终奖实到手</text><text class="ok-txt">¥{{result.netBonusB}}</text></view>
+      <view class="cmp-line tnum"><text>全年总个税</text><text>¥{{result.totalTaxB}}</text></view>
+    </view>
+  </view>
+
+  <view class="btn-row">
+    <button class="mp-btn-secondary act-btn" bindtap="copySummary">复制省税对比</button>
+    <button class="mp-btn-primary act-btn" open-type="share">发给同事一起算</button>
+  </view>
+</view>

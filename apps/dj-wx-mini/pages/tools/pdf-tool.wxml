@@ -1,8 +1,11 @@
 <view class="page">
   <view class="mp-card seg-card">
-    <view class="seg">
-      <view class="seg-btn {{tab === 'scan' ? 'active' : ''}}" bindtap="switchTab" data-tab="scan">拍图白底转 PDF</view>
-      <view class="seg-btn {{tab === 'edit' ? 'active' : ''}}" bindtap="switchTab" data-tab="edit">聊天 PDF 合并/删页</view>
+    <view class="seg" style="flex-wrap:wrap;gap:8rpx;">
+      <view class="seg-btn {{tab === 'scan' ? 'active' : ''}}" bindtap="switchTab" data-tab="scan">拍图转PDF</view>
+      <view class="seg-btn {{tab === 'edit' ? 'active' : ''}}" bindtap="switchTab" data-tab="edit">合并/删页</view>
+      <view class="seg-btn {{tab === 'compress' ? 'active' : ''}}" bindtap="switchTab" data-tab="compress">压缩瘦身</view>
+      <view class="seg-btn {{tab === 'watermark' ? 'active' : ''}}" bindtap="switchTab" data-tab="watermark">水印/页码</view>
+      <view class="seg-btn {{tab === 'protect' ? 'active' : ''}}" bindtap="switchTab" data-tab="protect">加密/解密</view>
     </view>
   </view>
 
@@ -43,7 +46,7 @@
   </block>
 
   <!-- Tab 2: 微信聊天选 PDF 合并 / 删页 / 转图 -->
-  <block wx:else>
+  <block wx:elif="{{tab === 'edit'}}">
     <view class="mp-card panel">
       <view class="panel-head">
         <text class="panel-title tnum">聊天 PDF（{{pdfFiles.length}}/5{{totalPdfPages ? ' · 共 ' + totalPdfPages + ' 页' : ''}}）</text>
@@ -80,9 +83,65 @@
     </button>
   </block>
 
+  <!-- Tab 3~5: PDF 压缩瘦身 / 批量水印页码 / AES-256 加密解密 -->
+  <block wx:else>
+    <view class="mp-card panel">
+      <view class="panel-head">
+        <text class="panel-title">选择微信聊天中的 PDF</text>
+        <text class="action-link" bindtap="chooseChatPdfs">{{pdfFiles.length ? '重选 PDF' : '选聊天 PDF'}}</text>
+      </view>
+      <view wx:if="{{pdfFiles.length}}" class="mp-well pdf-row" style="margin-bottom:16rpx;">
+        <view class="pdf-main">
+          <text class="pdf-name">{{pdfFiles[0].name}}</text>
+          <text class="pdf-pages tnum">{{pdfFiles[0].is_encrypted ? '已加密' : (pdfFiles[0].pages + ' 页')}}{{pdfFiles[0].sizeText ? ' · ' + pdfFiles[0].sizeText : ''}}</text>
+        </view>
+        <text class="p-op del" bindtap="removePdfFile" data-index="0">移除</text>
+      </view>
+      <view wx:else class="empty-box" bindtap="chooseChatPdfs">点此从微信聊天选择 1 份 PDF</view>
+
+      <!-- 压缩档位 -->
+      <block wx:if="{{tab === 'compress'}}">
+        <text class="field-lbl" style="display:block;margin:16rpx 0 10rpx;">压缩档位</text>
+        <view class="chip-row">
+          <view class="chip {{compressLevel === 'light' ? 'active' : ''}}" bindtap="setCompressLevel" data-val="light">轻度无损</view>
+          <view class="chip {{compressLevel === 'balanced' ? 'active' : ''}}" bindtap="setCompressLevel" data-val="balanced">均衡清晰(推荐)</view>
+          <view class="chip {{compressLevel === 'extreme' ? 'active' : ''}}" bindtap="setCompressLevel" data-val="extreme">极致瘦身</view>
+        </view>
+      </block>
+
+      <!-- 水印与页码 -->
+      <block wx:elif="{{tab === 'watermark'}}">
+        <view class="field-block">
+          <text class="field-lbl">防盗水印文字（留空则仅加页码）</text>
+          <input class="mp-well page-input" value="{{wmText}}" maxlength="40" placeholder="例如：仅供本次合同签署使用，复印无效" bindinput="onWmTextInput" />
+        </view>
+        <view style="display:flex;justify-content:space-between;align-items:center;margin-top:16rpx;">
+          <text class="field-lbl">自动在底部居中插入页码（1 / N）</text>
+          <switch checked="{{wmPageNum}}" color="#2563EB" bindchange="onWmPageNumChange" />
+        </view>
+      </block>
+
+      <!-- 加密与解密 -->
+      <block wx:elif="{{tab === 'protect'}}">
+        <view class="chip-row" style="margin-top:12rpx;">
+          <view class="chip {{protectMode === 'encrypt' ? 'active' : ''}}" bindtap="setProtectMode" data-mode="encrypt">设置打开密码(AES-256)</view>
+          <view class="chip {{protectMode === 'decrypt' ? 'active' : ''}}" bindtap="setProtectMode" data-mode="decrypt">输入原密码解密</view>
+        </view>
+        <view class="field-block">
+          <text class="field-lbl">{{protectMode === 'encrypt' ? '设置打开密码（1~32 位）' : '输入原打开密码'}}</text>
+          <input class="mp-well page-input" value="{{protectPwd}}" maxlength="32" placeholder="输入密码..." bindinput="onProtectPwdInput" />
+        </view>
+      </block>
+    </view>
+
+    <button class="mp-btn-primary main-btn" loading="{{running}}" bindtap="runPdfProAction">
+      {{running ? '正在处理 PDF...' : (tab === 'compress' ? '一键瘦身压缩' : (tab === 'watermark' ? '批量加水印 / 页码' : (protectMode === 'encrypt' ? 'AES-256 加密导出' : '立即解密导出')))}}
+    </button>
+  </block>
+
   <!-- 结果输出区 -->
   <view wx:if="{{resultPdfUrl}}" class="mp-card result-box">
-    <text class="result-title">PDF 已就绪（无任何水印）</text>
+    <text class="result-title">PDF 已就绪{{resultMeta ? ' · ' + resultMeta : '（无任何水印）'}}</text>
     <button class="mp-btn-primary main-btn" bindtap="sharePdfToWechat">直接发微信好友 / 文件传输助手</button>
   </view>
 

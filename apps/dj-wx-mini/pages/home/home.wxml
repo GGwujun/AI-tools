@@ -77,7 +77,7 @@
           <text class="section-title">常用工具</text>
           <text class="section-sub">免费即用</text>
         </view>
-        <text class="link-brand" bindtap="goToTools">全部 60+ ›</text>
+        <text class="link-brand" bindtap="goToTools">全部 67+ ›</text>
       </view>
       <view class="hot-grid">
         <view
@@ -93,6 +93,35 @@
             <image class="hot-icon" src="{{item.icon}}" mode="aspectFit"></image>
           </view>
           <text class="hot-name">{{item.name}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 年底高频直达 & 微信提醒召回条（提升次留与 DAU） -->
+    <view class="mp-card section-card" style="padding:22rpx 24rpx;">
+      <view class="section-head" style="margin-bottom:16rpx;">
+        <view class="section-title-group">
+          <text class="section-title">年底效率精选</text>
+          <text class="section-sub">高频刚需 · 0 上传</text>
+        </view>
+        <text class="link-brand" bindtap="subscribeDailyRemind">开启油价/早报提醒 ›</text>
+      </view>
+      <view style="display:grid;grid-template-columns:repeat(2,1fr);gap:14rpx;">
+        <view class="mp-well" style="padding:16rpx 18rpx;border-radius:14rpx;" hover-class="press" bindtap="openRetentionEntry" data-url="/pages/fun/bonus-tax/bonus-tax" data-key="home_bonus_tax">
+          <text style="display:block;font-size:26rpx;font-weight:700;color:var(--mp-text);">年终奖省税算一算</text>
+          <text style="display:block;font-size:21rpx;color:var(--mp-text-3);margin-top:4rpx;">单独/合并对比 · 盲区预警</text>
+        </view>
+        <view class="mp-well" style="padding:16rpx 18rpx;border-radius:14rpx;" hover-class="press" bindtap="openRetentionEntry" data-url="/pages/daily/holiday/holiday" data-key="home_holiday_2027">
+          <text style="display:block;font-size:26rpx;font-weight:700;color:var(--mp-text);">2027 放假拼假攻略</text>
+          <text style="display:block;font-size:21rpx;color:var(--mp-text-3);margin-top:4rpx;">请 3 休 9 · 设微信提醒</text>
+        </view>
+        <view class="mp-well" style="padding:16rpx 18rpx;border-radius:14rpx;" hover-class="press" bindtap="openRetentionEntry" data-url="/pages/fun/aa-split/aa-split" data-key="home_aa_split">
+          <text style="display:block;font-size:26rpx;font-weight:700;color:var(--mp-text);">聚会/旅行 AA 分账</text>
+          <text style="display:block;font-size:21rpx;color:var(--mp-text-3);margin-top:4rpx;">算最少转账 · 一键发群</text>
+        </view>
+        <view class="mp-well" style="padding:16rpx 18rpx;border-radius:14rpx;" hover-class="press" bindtap="openRetentionEntry" data-url="/pages/tools/esign" data-key="home_esign">
+          <text style="display:block;font-size:26rpx;font-weight:700;color:var(--mp-text);">0上传电子签名</text>
+          <text style="display:block;font-size:21rpx;color:var(--mp-text-3);margin-top:4rpx;">透明手写 · 直接签合同</text>
         </view>
       </view>
     </view>

@@ -1,0 +1,75 @@
+<view class="page">
+  <view class="tip-bar">纯本地 Canvas 2D 离线签字 · 笔迹与合同绝不上传服务器</view>
+
+  <view class="mp-card card">
+    <view class="card-head">
+      <text class="card-title">1. 手写电子签名</text>
+      <view class="ops">
+        <text class="op-btn" bindtap="undoStroke">撤销</text>
+        <text class="op-btn danger" bindtap="clearPad">清空</text>
+      </view>
+    </view>
+
+    <view class="pad-wrap">
+      <canvas
+        id="signPad"
+        type="2d"
+        class="sign-pad"
+        disable-scroll="true"
+        bindtouchstart="onPadStart"
+        bindtouchmove="onPadMove"
+        bindtouchend="onPadEnd"
+      ></canvas>
+      <text wx:if="{{!hasStroke}}" class="pad-placeholder">请在此处用手指书写签名</text>
+    </view>
+
+    <view class="tool-row">
+      <view class="colors">
+        <view class="dot {{inkColor === '#111827' ? 'active' : ''}}" style="background:#111827;" bindtap="pickColor" data-color="#111827"></view>
+        <view class="dot {{inkColor === '#1D4ED8' ? 'active' : ''}}" style="background:#1D4ED8;" bindtap="pickColor" data-color="#1D4ED8"></view>
+        <view class="dot {{inkColor === '#DC2626' ? 'active' : ''}}" style="background:#DC2626;" bindtap="pickColor" data-color="#DC2626"></view>
+      </view>
+      <view class="widths">
+        <view class="w-chip {{lineWidth === 3 ? 'active' : ''}}" bindtap="pickWidth" data-w="3">细笔</view>
+        <view class="w-chip {{lineWidth === 5 ? 'active' : ''}}" bindtap="pickWidth" data-w="5">标准</view>
+        <view class="w-chip {{lineWidth === 8 ? 'active' : ''}}" bindtap="pickWidth" data-w="8">粗笔</view>
+      </view>
+    </view>
+
+    <view class="btn-row">
+      <button class="mp-btn-secondary half-btn" bindtap="saveTransparentSign">导出透明底 PNG</button>
+      <button class="mp-btn-primary half-btn" bindtap="chooseContractImage">签在合同照片上</button>
+    </view>
+  </view>
+
+  <view wx:if="{{docImage && signPngPath}}" class="mp-card card">
+    <view class="card-head">
+      <text class="card-title">2. 调整签名在合同上的位置</text>
+      <text class="op-btn" bindtap="chooseContractImage">换一张合同</text>
+    </view>
+    <view class="doc-stage">
+      <image class="doc-bg" src="{{docImage}}" mode="widthFix"></image>
+      <image
+        class="doc-sign"
+        src="{{signPngPath}}"
+        mode="widthFix"
+        style="left:{{signX}}%;top:{{signY}}%;width:{{signScale}}%;"
+      ></image>
+    </view>
+    <view class="slider-item">
+      <text class="s-lbl tnum">左右位置 {{signX}}%</text>
+      <slider min="10" max="90" value="{{signX}}" data-key="signX" bindchange="onSliderChange" />
+    </view>
+    <view class="slider-item">
+      <text class="s-lbl tnum">上下位置 {{signY}}%</text>
+      <slider min="10" max="95" value="{{signY}}" data-key="signY" bindchange="onSliderChange" />
+    </view>
+    <view class="slider-item">
+      <text class="s-lbl tnum">签名大小 {{signScale}}%</text>
+      <slider min="15" max="60" value="{{signScale}}" data-key="signScale" bindchange="onSliderChange" />
+    </view>
+    <button class="mp-btn-primary" style="margin-top:16rpx;" loading="{{exporting}}" bindtap="exportSignedContract">
+      导出已签字合同到相册（0 上传）
+    </button>
+  </view>
+</view>

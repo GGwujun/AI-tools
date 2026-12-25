@@ -1,0 +1,31 @@
+<view class="page">
+  <view wx:if="{{nextHoliday}}" class="mp-card hero-card">
+    <text class="hero-sub">距离下一个法定假期</text>
+    <view class="hero-row">
+      <text class="hero-name">{{nextHoliday.name}}</text>
+      <text class="hero-days tnum">{{nextHoliday.diffDays}} 天</text>
+    </view>
+    <text class="hero-range">{{nextHoliday.range}} · 共 {{nextHoliday.days}} 天</text>
+    <view class="hero-hack">拼假攻略：{{nextHoliday.hack}}</view>
+  </view>
+
+  <view class="list">
+    <view wx:for="{{holidays}}" wx:key="id" class="mp-card h-card {{item.passed ? 'passed' : ''}}">
+      <view class="h-top">
+        <view>
+          <text class="h-name">{{item.name}}</text>
+          <text class="h-range">{{item.range}}（{{item.days}}天 · {{item.makeup}}）</text>
+        </view>
+        <text class="h-badge tnum {{item.passed ? 'muted' : ''}}">{{item.statusText}}</text>
+      </view>
+      <view class="mp-well h-hack">{{item.hack}}</view>
+      <view class="h-foot">
+        <text class="h-tip">到期当天微信准时提醒</text>
+        <view class="remind-btn" bindtap="remindHoliday" data-idx="{{index}}">开启微信提醒</view>
+      </view>
+    </view>
+  </view>
+
+  <button class="mp-btn-primary share-btn" open-type="share">分享 2027 拼假攻略给好友</button>
+  <text class="note">注：具体调休安排以国务院办公厅最终发布为准。</text>
+</view>

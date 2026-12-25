@@ -431,6 +431,7 @@ Page({
     const pics = resultData.pics || [];
     const quickTools = pics.length
       ? [
+          { id: 'images_to_video', name: '图集转视频', page: 'images-to-video' },
           { id: 'grid', name: '九宫格切图', page: 'video-tool' },
           { id: 'image_stitch', name: '拼长图', page: 'image-tool' },
           { id: 'image_collage', name: '模板拼贴', page: 'image-tool' },
@@ -438,9 +439,10 @@ Page({
         ]
       : [
           { id: 'subtitle_extract', name: '提取台词字幕', page: 'subtitle-extract' },
+          { id: 'remix_bgm', name: '换配乐 BGM', page: 'remix-bgm' },
           { id: 'storyboard', name: '分镜拉片图', page: 'storyboard' },
           { id: 'dedup', name: '五维二创优化', page: 'dedup' },
-          { id: 'compress', name: '视频压缩', page: 'video-tool' },
+          { id: 'compress', name: '24MB 压缩', page: 'video-tool' },
           { id: 'clip', name: '裁剪片段', page: 'video-tool' },
           { id: 'gif', name: '转 GIF', page: 'video-tool' }
         ];
@@ -545,6 +547,21 @@ Page({
 
     const toolId = e.currentTarget.dataset.id;
     const targetPage = e.currentTarget.dataset.page || 'video-tool';
+    if (targetPage === 'images-to-video') {
+      const pics = resultData.pics || [];
+      if (pics.length < 2) {
+        wx.showToast({ title: '图集需至少 2 张图片', icon: 'none' });
+        return;
+      }
+      try { wx.setStorageSync('pendingAlbumToVideoUrls', pics.slice(0, 9)); } catch (err) {}
+      wx.navigateTo({ url: '/pages/tools/images-to-video?from=parse_album' });
+      return;
+    }
+    if (targetPage === 'remix-bgm') {
+      const rawUrl = resultData.videourl || '';
+      wx.navigateTo({ url: `/pages/tools/remix-bgm?url=${encodeURIComponent(rawUrl)}` });
+      return;
+    }
     if (targetPage === 'image-tool') {
       wx.navigateTo({ url: `/pages/tools/image-tool?tool=${toolId}` });
       return;
@@ -956,6 +973,7 @@ Page({
   },
 
   onDownloadVideo: function () {
+    tryRenewSubscribe('video_save_tap');
     let url = this.data.resultData.videourl;
     let downurl = getPreferredVideoDownloadUrl(this.data.resultData) || url;
     if (!downurl) {
@@ -1030,13 +1048,13 @@ Page({
 
     const downloadTask = wx.downloadFile({
       url: safeUrl,
+      timeout: 180000,
       success: (res) => {
         wx.hideLoading(); // 确保成功时隐藏加载动画
 
         if (res.statusCode === 200) {
           log?.info?.apply(log, ['视频下载成功', res, safeUrl])
           saveVideo(res.tempFilePath);
-          tryRenewSubscribe('video_save');
         } else {
           trackFail('save_fail', 'video_download', `status ${res.statusCode}`);
           wx.showToast({
@@ -1049,10 +1067,33 @@ Page({
       fail: (err) => {
         wx.hideLoading(); // 在失败时也确保隐藏加载动画
         trackFail('save_fail', 'video_download', err);
-        wx.showToast({
-          title: '下载失败，请点击左侧复制链接打开浏览器下载',
-          icon: 'none'
-        });
+        const rawUrl = (this.data.resultData && (getPreferredVideoDownloadUrl(this.data.resultData) || this.data.resultData.videourl)) || '';
+        const errText = String((err && err.errMsg) || '');
+        if (/time\s*out/i.test(errText) && rawUrl) {
+          wx.showModal({
+            title: '原片较大下载超时',
+            content: '该视频体积较大或当前网络较慢，可一键压缩至 ≤24MB 极速保存，或复制直链到手机浏览器下载原片。',
+            confirmText: '压缩保存',
+            cancelText: '复制直链',
+            success: (mRes) => {
+              if (mRes.confirm) {
+                wx.navigateTo({
+                  url: `/pages/tools/video-tool?tool=compress&quality=wx_25mb&url=${encodeURIComponent(rawUrl)}`
+                });
+              } else {
+                wx.setClipboardData({
+                  data: rawUrl,
+                  success: () => wx.showToast({ title: '已复制原片直链', icon: 'none' })
+                });
+              }
+            }
+          });
+        } else {
+          wx.showToast({
+            title: '下载失败，请点击左侧复制链接打开浏览器下载',
+            icon: 'none'
+          });
+        }
         log?.error?.apply(log, ['视频下载失败，错误信息:', err])
         log?.error?.apply(log, ['视频下载失败,下载失败的 URL:', safeUrl])
       }

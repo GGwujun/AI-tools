@@ -1,0 +1,23 @@
+.page { padding: 24rpx 24rpx 80rpx; background: var(--mp-bg); min-height: 100vh; box-sizing: border-box; }
+.card { padding: 26rpx; margin-bottom: 24rpx; }
+.card-title { display: block; font-size: 29rpx; font-weight: 700; color: var(--mp-text); margin-bottom: 14rpx; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 12rpx; margin-bottom: 20rpx; }
+.chip { padding: 12rpx 20rpx; border-radius: 999rpx; background: var(--mp-well); font-size: 23rpx; color: var(--mp-text-2); }
+.chip.active { background: var(--mp-brand); color: #fff; font-weight: 600; }
+.preview-box { padding: 34rpx; border-radius: 18rpx; transition: all 0.2s; }
+.p-bar { width: 52rpx; height: 6rpx; border-radius: 4rpx; margin-bottom: 20rpx; }
+.p-title { display: block; font-size: 34rpx; font-weight: 800; line-height: 1.4; margin-bottom: 18rpx; }
+.p-body { display: block; font-size: 26rpx; line-height: 1.75; white-space: pre-wrap; }
+.p-foot { display: block; font-size: 22rpx; margin-top: 26rpx; }
+.t-memo { background: #FFFDF8; border: 2rpx solid #EADCC6; }
+.t-memo .p-bar { background: #D97706; } .t-memo .p-title { color: #3E2F1C; } .t-memo .p-body { color: #5A4A36; } .t-memo .p-foot { color: #A08C72; }
+.t-minimal { background: #FFFFFF; border: 2rpx solid #E5E7EB; }
+.t-minimal .p-bar { background: #2563EB; } .t-minimal .p-title { color: #111827; } .t-minimal .p-body { color: #374151; } .t-minimal .p-foot { color: #9CA3AF; }
+.t-dark { background: #111827; border: 2rpx solid #1E293B; }
+.t-dark .p-bar { background: #FACC15; } .t-dark .p-title { color: #F8FAFC; } .t-dark .p-body { color: #CBD5E1; } .t-dark .p-foot { color: #64748B; }
+.t-aurora { background: linear-gradient(135deg, #2563EB, #7C3AED); color: #fff; }
+.t-aurora .p-bar { background: #FDE047; } .t-aurora .p-title { color: #FFFFFF; } .t-aurora .p-body { color: rgba(255,255,255,0.92); } .t-aurora .p-foot { color: rgba(255,255,255,0.72); }
+.field { margin-bottom: 18rpx; }
+.lbl { display: block; font-size: 24rpx; color: var(--mp-text-2); margin-bottom: 8rpx; }
+.ipt { width: 100%; height: 78rpx; padding: 0 18rpx; font-size: 26rpx; color: var(--mp-text); box-sizing: border-box; }
+.area { width: 100%; min-height: 160rpx; padding: 16rpx 18rpx; font-size: 26rpx; color: var(--mp-text); box-sizing: border-box; }

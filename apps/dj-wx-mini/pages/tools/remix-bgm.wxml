@@ -1,0 +1,75 @@
+<view class="page">
+  <view class="mp-card card">
+    <view class="card-head">
+      <text class="card-title">1. 选择原视频</text>
+      <text class="link-btn" bindtap="pasteSource">粘贴链接</text>
+    </view>
+    <view wx:if="{{localPath}}" class="mp-well local-row">
+      <text class="local-txt">{{localLabel}}</text>
+      <text class="link-btn" bindtap="clearLocal">移除</text>
+    </view>
+    <textarea
+      wx:else
+      class="mp-well text-input"
+      value="{{sourceUrl}}"
+      placeholder="粘贴抖音/小红书/快手/B站视频链接，或点击下方选本地视频..."
+      maxlength="500"
+      auto-height
+      bindinput="onSourceInput"
+    ></textarea>
+    <button class="mp-btn-secondary pick-btn" bindtap="chooseLocalVideo">从手机相册选择视频</button>
+  </view>
+
+  <view class="mp-card card">
+    <view class="card-head">
+      <text class="card-title">2. 选择新配乐 / BGM</text>
+      <text class="link-btn" bindtap="pasteBgm">粘贴链接</text>
+    </view>
+    <textarea
+      class="mp-well text-input"
+      value="{{bgmUrl}}"
+      placeholder="直接粘贴任意抖音/小红书视频链接（自动提取背景音乐），或音频直链..."
+      maxlength="500"
+      auto-height
+      bindinput="onBgmInput"
+    ></textarea>
+    <text class="hint">小技巧：想用某条爆款视频的 BGM，直接把那条视频的分享链接贴这里即可。</text>
+  </view>
+
+  <view class="mp-card card">
+    <text class="card-title">3. 混音比例设置</text>
+    <view class="slider-row">
+      <view class="slider-label">
+        <text>原声音量（0% 为纯替换 BGM）</text>
+        <text class="tnum">{{origVolume}}%</text>
+      </view>
+      <slider min="0" max="150" step="5" value="{{origVolume}}" activeColor="var(--mp-brand)" bindchange="onOrigVolChange" />
+    </view>
+    <view class="slider-row">
+      <view class="slider-label">
+        <text>新配乐音量</text>
+        <text class="tnum">{{bgmVolume}}%</text>
+      </view>
+      <slider min="10" max="180" step="5" value="{{bgmVolume}}" activeColor="var(--mp-brand)" bindchange="onBgmVolChange" />
+    </view>
+    <view class="switch-row">
+      <text class="switch-txt">结尾 1.5 秒平滑淡出</text>
+      <switch checked="{{fadeOut}}" color="#2563EB" bindchange="onFadeToggle" />
+    </view>
+  </view>
+
+  <button class="mp-btn-primary run-btn" loading="{{running}}" disabled="{{running}}" bindtap="startRun">
+    {{running ? ('正在混音合成 (' + elapsed + 's)...') : '一键换配乐 / 混音导出'}}
+  </button>
+
+  <text wx:if="{{error}}" class="err-box">{{error}}</text>
+
+  <view wx:if="{{result}}" class="mp-card card result-card">
+    <view class="card-head">
+      <text class="card-title">合成结果</text>
+      <text class="hint tnum">{{result.duration}}s · {{result.sizeText}}</text>
+    </view>
+    <video class="preview-video" src="{{result.fullUrl}}" controls object-fit="contain"></video>
+    <button class="mp-btn-primary save-btn" bindtap="saveResult">保存到手机相册</button>
+  </view>
+</view>

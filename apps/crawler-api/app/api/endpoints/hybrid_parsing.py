@@ -71,9 +71,26 @@ async def hybrid_user_posts(
     try:
         raw_url = str(url or "").strip()
         items = []
-        author_info = {"nickname": "", "avatar": ""}
+        author_info = {"nickname": "", "avatar": "", "sec_uid": ""}
+        resolved_from_video = False
         if "douyin" in raw_url:
-            sec_uid = await HybridCrawler.DouyinWebCrawler.get_sec_user_id(raw_url)
+            sec_uid = ""
+            try:
+                sec_uid = await HybridCrawler.DouyinWebCrawler.get_sec_user_id(raw_url)
+            except Exception:
+                sec_uid = ""
+            if not sec_uid:
+                # 兜底：若用户粘贴的是单条抖音视频链接，反查视频作者 sec_uid
+                video_data = await HybridCrawler.hybrid_parsing_single_video(raw_url, minimal=False)
+                au = (video_data or {}).get("author") or {}
+                sec_uid = au.get("sec_uid") or au.get("sec_user_id") or ""
+                if sec_uid:
+                    resolved_from_video = True
+                    author_info["nickname"] = au.get("nickname") or ""
+                    author_info["avatar"] = ((au.get("avatar_thumb") or {}).get("url_list") or [""])[0]
+            if not sec_uid:
+                raise ValueError("未能识别抖音博主信息，请粘贴博主主页链接或单条抖音视频链接")
+            author_info["sec_uid"] = sec_uid
             res = await HybridCrawler.DouyinWebCrawler.fetch_user_post_videos(sec_uid, 0, count)
             aweme_list = res.get("aweme_list") or []
             for a in aweme_list[:count]:
@@ -127,7 +144,13 @@ async def hybrid_user_posts(
         return ResponseModel(
             code=200,
             router=request.url.path,
-            data={"author": author_info, "avg_digg": avg_digg, "count": len(items), "items": items},
+            data={
+                "author": author_info,
+                "avg_digg": avg_digg,
+                "count": len(items),
+                "resolved_from_video": resolved_from_video,
+                "items": items,
+            },
         )
     except Exception as e:
         raise HTTPException(

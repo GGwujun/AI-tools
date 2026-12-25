@@ -108,19 +108,19 @@ function subscribeSchedule(payload) {
   });
 }
 
-// 高频点击动作静默续攒订阅额度（仅对已订阅过且超过 24 小时冷却的用户生效）
+// 高频点击动作静默续攒订阅额度（必须在用户 tap 同步调用栈内触发，仅对已订阅过且超过 24 小时冷却的用户生效）
 function tryRenewSubscribe(source) {
   try {
     const scene = wx.getStorageSync(RENEW_FLAG_KEY);
     if (!scene || !SUBSCRIBE_TEMPLATES[scene]) return;
     const lastTs = Number(wx.getStorageSync(RENEW_TS_KEY) || 0);
     if (Date.now() - lastTs < 24 * 3600 * 1000) return;
-    wx.setStorageSync(RENEW_TS_KEY, Date.now());
     const tplId = SUBSCRIBE_TEMPLATES[scene];
     if (typeof wx.requestSubscribeMessage !== 'function') return;
     wx.requestSubscribeMessage({
       tmplIds: [tplId],
       success: (res) => {
+        try { wx.setStorageSync(RENEW_TS_KEY, Date.now()); } catch (e) {}
         if (res && res[tplId] === 'accept') {
           track('subscribe_renew', { tool: scene, action: source || '', ok: true });
           wx.request({

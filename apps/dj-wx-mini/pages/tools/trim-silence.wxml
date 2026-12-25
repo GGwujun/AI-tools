@@ -1,0 +1,60 @@
+<view class="page">
+  <view class="mp-card card">
+    <view class="card-head">
+      <text class="card-title">1. 导入待剪辑口播视频</text>
+      <text class="link-btn" bindtap="pasteUrl">粘贴链接</text>
+    </view>
+    <view wx:if="{{localPath}}" class="mp-well local-row">
+      <text class="local-txt">{{localLabel}}</text>
+      <text class="link-btn" bindtap="clearLocal">移除</text>
+    </view>
+    <textarea
+      wx:else
+      class="mp-well text-input"
+      value="{{sourceUrl}}"
+      placeholder="粘贴视频链接，或直接点击下方选择手机相册口播素材..."
+      maxlength="500"
+      auto-height
+      bindinput="onUrlInput"
+    ></textarea>
+    <button class="mp-btn-secondary pick-btn" bindtap="chooseLocalVideo">从手机相册选择口播视频</button>
+  </view>
+
+  <view class="mp-card card">
+    <text class="card-title">2. 气口检测与音量设置</text>
+    <view class="slider-row">
+      <view class="slider-label">
+        <text>静音判定阈值（越高越激进）</text>
+        <text class="tnum">{{noiseDb}} dB</text>
+      </view>
+      <slider min="-45" max="-20" step="2" value="{{noiseDb}}" activeColor="var(--mp-brand)" bindchange="onNoiseChange" />
+    </view>
+    <view class="slider-row">
+      <view class="slider-label">
+        <text>超过多长的停顿会被切除</text>
+        <text class="tnum">{{minSilence / 100}} 秒</text>
+      </view>
+      <slider min="25" max="120" step="5" value="{{minSilence}}" activeColor="var(--mp-brand)" bindchange="onMinSilenceChange" />
+    </view>
+    <view class="switch-row">
+      <text class="switch-txt">同步执行专业响度标准化（-16 LUFS）</text>
+      <switch checked="{{normalize}}" color="#2563EB" bindchange="onNormToggle" />
+    </view>
+  </view>
+
+  <button class="mp-btn-primary run-btn" loading="{{running}}" disabled="{{running}}" bindtap="startRun">
+    {{running ? ('音画同步去气口中 (' + elapsed + 's)...') : '一键去气口 + 音量标准化'}}
+  </button>
+
+  <text wx:if="{{error}}" class="err-box">{{error}}</text>
+
+  <view wx:if="{{result}}" class="mp-card card">
+    <view class="card-head">
+      <text class="card-title">剪辑完成</text>
+      <text class="ok-badge tnum">省掉 {{result.saved_sec}} 秒（{{result.cuts}} 处气口）</text>
+    </view>
+    <text class="hint tnum" style="margin-bottom:16rpx;">原时长 {{result.orig_duration}}s → 成片 {{result.new_duration}}s · {{result.sizeText}}</text>
+    <video class="preview-video" src="{{result.fullUrl}}" controls object-fit="contain"></video>
+    <button class="mp-btn-primary" bindtap="saveResult">保存到手机相册</button>
+  </view>
+</view>

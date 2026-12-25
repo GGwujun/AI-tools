@@ -17,6 +17,16 @@
 
 ## 版本历史记录
 
+### v1.13.0（开发完成待提审 · 2026-12-25）
+- **状态**：前后端开发与自检完成（后端向后兼容，待提审小程序）
+- **继承基线**：`v1.12.0`（2026-12-22 线上正式版）
+- **核心变更（P0 止血 × 创作者配乐/图文转视频 × 博主雷达/PDF/隐私 Pro × 年终奖与 2027 拼假）**：
+  1. **P0 线上止血与底层稳健**：`app.json` + `video.js` 等下载点 `downloadFile` 超时提升至 `180s` 并补齐超时转「24MB 压缩保存」引导；`ad-quota.js` 统一封装激励广告 `no advertisement (1004)` 每日限 2 次降级放行与邀请好友入口（覆盖 `subtitle-extract` / `dedup` / `storyboard` 及新工坊）；`subtitle-extract` 增加前置 URL/平台校验；修复 `tryRenewSubscribe` 必须在同步 tap 手势内触发的隐蔽缺陷；`track.js` 修正 `time out` / `no_ad_fill` 归类，三端版本号对齐 `v1.13.0`。
+  2. **创作者二创重磅新功能**：后端新增 `POST /api/tools/remix_bgm`（视频换 BGM / 混音配乐）、`POST /api/tools/images_to_video`（2~9 图毛玻璃补边 + 转场 + 配乐合成 MP4）、`POST /api/tools/trim_silence`（口播一键音画同步去气口 + `-16 LUFS` 响度标准化）与 `POST /api/tools/audio_concat`（1~5 段视频/音频抽音淡入淡出拼接 + 精准剪裁导出 MP3/M4A）；前端新增 `remix-bgm`、`images-to-video`、`trim-silence`、`audio-concat` 与纯本地 `cover-maker`（4 套抖音/小红书爆款封面大字模板），并在 `video.js` 结果页打通一键接力。
+  3. **博主雷达 Pro（`creator_radar` v2）**：后端 `/api/hybrid/user_posts` 支持粘贴单条抖音视频自动反查作者 `sec_uid` 并拉取主页作品；前端新增「仅看爆款」筛选与「一键勾选全部 ≥2x 均赞爆款」。
+  4. **办公与隐私急救 Pro**：`pdf-tool` 新增「PDF 瘦身压缩（轻度/均衡/极致）」「PDF 批量防盗水印 & 页码」「PDF AES-256 加密 / 密码解密」；`privacy-canvas` 新增「一键微信聊天头像+昵称打码」与「0上传图片 EXIF 隐私体检与清除」；新增纯本地 `esign`（0上传透明底手写电子签名 + 合同照片签字）、`annotate`（干货教程 2x 局部放大镜 + 序号①②③ + 重点红框）与 `text-card`（文字/清单转 4 套小红书风高清卡片长图）。
+  5. **年底裂变新工具 & 留存召回深化**：新增 `pages/fun/bonus-tax`（年终奖单独/合并计税对比 + 6 大缩水盲区预警）、`pages/fun/salary-tax`（标准财务发票中文大写 + 税后月薪五险一金速算）、`pages/fun/aa-split`（聚会/旅行 AA 分账器，多笔账本本地持久化 + 贪心最少转账次数结账单）、`pages/daily/holiday`（2027 全年放假拼假攻略 + 一键接入 `17406` 微信提醒）；首页新增「年底效率精选 + 一键开启油价/早报提醒」留存条；`tools.js` 动态统计分类数量（工具总数升至 **67+ 款**）；`scripts/ops_report.py` 新增 `--ver` 过滤与报错 `msg` 摘要。
+
 ### v1.12.0（已上线 · 2026-12-22）
 - **状态**：已过审发布上线（Git Tag `v1.12.0`，后端已上线阿里云）
 - **继承基线**：`v1.7.0`（线上正式版，期间 `v1.8.0` ~ `v1.11.0` 增量演进已合并至本版统一提审）

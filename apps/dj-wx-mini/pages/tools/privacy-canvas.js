@@ -23,7 +23,7 @@ const WM_PRESETS = buildWmPresets();
 
 Page({
   data: {
-    tab: 'stitch', // 'stitch' | 'watermark'
+    tab: 'stitch', // 'stitch' | 'watermark' | 'exif'
     stitchStep: 'pick', // 'pick' | 'mosaic'
     images: [],
     autoOverlap: true,
@@ -42,22 +42,26 @@ Page({
     wmSize: 'mid',     // small | mid | large
     wmExporting: false,
     wmCanvasW: 340,
-    wmCanvasH: 240
+    wmCanvasH: 240,
+    exifImage: '',
+    exifReport: null,
+    exifCleaning: false
   },
 
   onLoad(options) {
-    const tab = (options && options.tab === 'watermark') ? 'watermark' : 'stitch';
+    const rawTab = options && options.tab;
+    const tab = (rawTab === 'watermark' || rawTab === 'exif') ? rawTab : 'stitch';
     this.setData({ tab });
   },
 
   onShow() {
-    trackPageView(this.data.tab === 'watermark' ? 'id_watermark' : 'smart_stitch');
+    trackPageView(this.data.tab === 'watermark' ? 'id_watermark' : (this.data.tab === 'exif' ? 'exif_clean' : 'smart_stitch'));
   },
 
   switchTab(e) {
     const tab = e.currentTarget.dataset.tab || 'stitch';
     this.setData({ tab });
-    trackPageView(tab === 'watermark' ? 'id_watermark' : 'smart_stitch');
+    trackPageView(tab === 'watermark' ? 'id_watermark' : (tab === 'exif' ? 'exif_clean' : 'smart_stitch'));
   },
 
   chooseStitchImages() {
@@ -98,6 +102,35 @@ Page({
 
   resetStitchCanvas() {
     this.renderStitchedCanvas();
+  },
+
+  // 一键微信聊天快捷打码：遮挡顶部昵称区 + 左右两侧头像列
+  quickWechatMosaic() {
+    if (!this._stitchCtx || !this._stitchCanvas) {
+      wx.showToast({ title: '请先选择截图', icon: 'none' });
+      return;
+    }
+    const ctx = this._stitchCtx;
+    const w = this._stitchCanvas.width;
+    const h = this._stitchCanvas.height;
+    const drawMask = (rx, ry, rw, rh) => {
+      const cell = 14;
+      for (let y = ry; y < ry + rh; y += cell) {
+        for (let x = rx; x < rx + rw; x += cell) {
+          const shade = 155 + (((x + y) * 17) % 60);
+          ctx.fillStyle = `rgb(${shade},${shade},${shade + 6})`;
+          ctx.fillRect(x, y, Math.min(cell, rx + rw - x), Math.min(cell, ry + rh - y));
+        }
+      }
+    };
+    // 顶部昵称栏
+    drawMask(Math.round(w * 0.22), 0, Math.round(w * 0.56), Math.round(Math.min(96, h * 0.08)));
+    // 左侧与右侧头像列
+    const avatarW = Math.round(w * 0.145);
+    drawMask(Math.round(w * 0.02), Math.round(Math.min(96, h * 0.08)), avatarW, h);
+    drawMask(w - avatarW - Math.round(w * 0.02), Math.round(Math.min(96, h * 0.08)), avatarW, h);
+    track('tool_use', { tool: 'quick_wechat_mosaic', ok: true });
+    wx.showToast({ title: '已一键打码昵称与头像列', icon: 'none' });
   },
 
   _loadImageInfo(src) {
@@ -453,6 +486,114 @@ Page({
       this.setData({ wmExporting: false });
       trackFail('tool_fail', 'id_watermark_pdf', e);
       wx.showToast({ title: '合成 PDF 失败，请重试', icon: 'none' });
+    }
+  },
+
+  // ===== Tab 3: 纯本地 EXIF 隐私体检与一键清除 =====
+  chooseExifImage() {
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ['image'],
+      sourceType: ['album'],
+      sizeType: ['original'],
+      success: (res) => {
+        const file = res.tempFiles && res.tempFiles[0];
+        if (!file || !file.tempFilePath) return;
+        const path = file.tempFilePath;
+        const sizeKb = Math.round((file.size || 0) / 1024);
+        wx.getImageInfo({
+          src: path,
+          success: (info) => {
+            let hasExif = false;
+            let hasGps = false;
+            try {
+              const fs = wx.getFileSystemManager();
+              const buf = fs.readFileSync(path, undefined, 0, 65536);
+              const bytes = new Uint8Array(buf);
+              // 检测 JPEG APP1 (0xFF 0xE1) 与 ASCII "Exif" / "GPS"
+              let str = '';
+              const limit = Math.min(bytes.length, 32768);
+              for (let i = 0; i < limit; i += 1) {
+                if (i + 1 < limit && bytes[i] === 0xFF && bytes[i + 1] === 0xE1) hasExif = true;
+                if (bytes[i] >= 32 && bytes[i] <= 126) str += String.fromCharCode(bytes[i]);
+              }
+              if (/Exif/i.test(str)) hasExif = true;
+              if (/GPS/i.test(str)) hasGps = true;
+            } catch (e) {}
+
+            this.setData({
+              exifImage: path,
+              exifReport: {
+                width: info.width,
+                height: info.height,
+                sizeText: sizeKb >= 1024 ? `${(sizeKb / 1024).toFixed(2)} MB` : `${sizeKb} KB`,
+                type: (info.type || 'jpg').toUpperCase(),
+                hasExif,
+                hasGps,
+                riskLevel: hasGps ? '高风险（检测到 GPS/EXIF 元数据）' : (hasExif ? '中风险（检测到拍摄设备/时间 EXIF）' : '低风险（可重绘二次剥离元数据）')
+              }
+            });
+          }
+        });
+      }
+    });
+  },
+
+  cleanAndSaveExif() {
+    const { exifImage, exifReport, exifCleaning } = this.data;
+    if (!exifImage || !exifReport || exifCleaning) return;
+    this.setData({ exifCleaning: true });
+    wx.showLoading({ title: '本地剥离 EXIF...' });
+    try {
+      const w = Math.min(exifReport.width || 1200, 2400);
+      const scale = w / Math.max(1, exifReport.width || w);
+      const h = Math.max(1, Math.round((exifReport.height || 1200) * scale));
+      const canvas = wx.createOffscreenCanvas({ type: '2d', width: w, height: h });
+      const ctx = canvas.getContext('2d');
+      const img = canvas.createImage();
+      img.onload = () => {
+        ctx.drawImage(img, 0, 0, w, h);
+        wx.canvasToTempFilePath({
+          canvas,
+          fileType: 'jpg',
+          quality: 0.94,
+          success: (out) => {
+            wx.saveImageToPhotosAlbum({
+              filePath: out.tempFilePath,
+              success: () => {
+                wx.hideLoading();
+                this.setData({ exifCleaning: false });
+                track('tool_use', { tool: 'exif_clean', ok: true });
+                track('save_ok', { tool: 'exif_clean', ok: true });
+                wx.showToast({ title: '已剥离 EXIF 并存相册', icon: 'success' });
+              },
+              fail: (err) => {
+                wx.hideLoading();
+                this.setData({ exifCleaning: false });
+                trackFail('save_fail', 'exif_clean', err);
+                wx.showToast({ title: '保存失败，请检查相册权限', icon: 'none' });
+              }
+            });
+          },
+          fail: (err) => {
+            wx.hideLoading();
+            this.setData({ exifCleaning: false });
+            trackFail('tool_fail', 'exif_clean', err);
+            wx.showToast({ title: '导出失败，请重试', icon: 'none' });
+          }
+        });
+      };
+      img.onerror = () => {
+        wx.hideLoading();
+        this.setData({ exifCleaning: false });
+        wx.showToast({ title: '图片读取失败', icon: 'none' });
+      };
+      img.src = exifImage;
+    } catch (e) {
+      wx.hideLoading();
+      this.setData({ exifCleaning: false });
+      trackFail('tool_fail', 'exif_clean', e);
+      wx.showToast({ title: '当前微信版本暂不支持离屏清除', icon: 'none' });
     }
   }
 });

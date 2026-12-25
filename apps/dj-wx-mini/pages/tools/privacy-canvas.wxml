@@ -1,8 +1,9 @@
 <view class="page">
   <view class="mp-card seg-card">
     <view class="seg">
-      <view class="seg-btn {{tab === 'stitch' ? 'active' : ''}}" bindtap="switchTab" data-tab="stitch">拼长图 × 涂抹打码</view>
-      <view class="seg-btn {{tab === 'watermark' ? 'active' : ''}}" bindtap="switchTab" data-tab="watermark">0上传证件水印</view>
+      <view class="seg-btn {{tab === 'stitch' ? 'active' : ''}}" bindtap="switchTab" data-tab="stitch">拼长图打码</view>
+      <view class="seg-btn {{tab === 'watermark' ? 'active' : ''}}" bindtap="switchTab" data-tab="watermark">证件水印</view>
+      <view class="seg-btn {{tab === 'exif' ? 'active' : ''}}" bindtap="switchTab" data-tab="exif">EXIF清除</view>
     </view>
   </view>
 
@@ -18,7 +19,8 @@
       <view class="chip-row">
         <view class="chip {{autoOverlap ? 'active' : ''}}" bindtap="toggleAutoOverlap">自动裁重叠区</view>
         <view class="chip {{trimStatusBar ? 'active' : ''}}" bindtap="toggleTrimStatus">裁顶部状态栏</view>
-        <view class="chip {{stitchStep === 'mosaic' ? 'active' : ''}}" bindtap="enterMosaicMode">当场涂抹打码</view>
+        <view class="chip {{stitchStep === 'mosaic' ? 'active' : ''}}" bindtap="enterMosaicMode">涂抹打码</view>
+        <view class="chip" bindtap="quickWechatMosaic">一键聊天打码</view>
       </view>
 
       <view wx:if="{{stitchStep === 'mosaic'}}" class="chip-row" style="margin-top:16rpx;">
@@ -48,7 +50,7 @@
   </block>
 
   <!-- Tab 2: 0上传证件防盗水印 -->
-  <block wx:else>
+  <block wx:elif="{{tab === 'watermark'}}">
     <view class="mp-card panel">
       <view class="panel-head">
         <text class="panel-title">选择身份证 / 执照照片（最多 6 张批量）</text>
@@ -102,6 +104,29 @@
     </button>
     <button wx:if="{{wmImage}}" class="mp-well save-btn" style="margin-top:16rpx;color:var(--mp-brand);font-weight:600;height:84rpx;line-height:84rpx;" loading="{{wmExporting}}" bindtap="exportWmToPdf">
       加水印并合成 PDF 发微信
+    </button>
+  </block>
+
+  <!-- Tab 3: 0上传 EXIF 隐私体检与一键清除 -->
+  <block wx:else>
+    <view class="mp-card panel">
+      <view class="panel-head">
+        <text class="panel-title">图片 EXIF 隐私体检与清除</text>
+        <text class="action-link" bindtap="chooseExifImage">{{exifImage ? '重新选图' : '选相册原图'}}</text>
+      </view>
+      <view wx:if="{{exifImage}}" style="margin-top:12rpx;">
+        <image src="{{exifImage}}" mode="aspectFit" style="width:100%;height:340rpx;border-radius:14rpx;background:var(--mp-well);"></image>
+        <view wx:if="{{exifReport}}" class="mp-well" style="margin-top:16rpx;padding:20rpx;font-size:24rpx;line-height:1.8;color:var(--mp-text-2);">
+          <view class="tnum">尺寸与体积：{{exifReport.width}} × {{exifReport.height}} · {{exifReport.sizeText}} ({{exifReport.type}})</view>
+          <view style="color:{{exifReport.hasExif ? 'var(--s-err-fg)' : 'var(--s-ok-fg)'}};font-weight:600;">体检结果：{{exifReport.riskLevel}}</view>
+          <view style="font-size:22rpx;color:var(--mp-text-3);">发朋友圈、闲鱼、论坛前一键剥离 GPS 经纬度、拍摄机型与拍摄时间，全程 0 上传。</view>
+        </view>
+      </view>
+      <view wx:else class="empty-box" bindtap="chooseExifImage">点此选择原图，本地检测并清除 GPS/机型等 EXIF 隐私</view>
+    </view>
+
+    <button wx:if="{{exifImage}}" class="mp-btn-primary save-btn" loading="{{exifCleaning}}" bindtap="cleanAndSaveExif">
+      {{exifCleaning ? '正在剥离元数据...' : '一键清除 EXIF 并存相册（0 上传）'}}
     </button>
   </block>
 </view>

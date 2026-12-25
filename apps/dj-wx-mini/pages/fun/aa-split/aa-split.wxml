@@ -1,0 +1,76 @@
+<view class="page">
+  <view class="mp-card hero">
+    <view class="hero-top">
+      <input class="book-ipt" value="{{bookName}}" data-key="bookName" bindinput="onField" maxlength="20" />
+      <text class="hero-sub tnum">{{members.length}} 人 · {{expenses.length}} 笔</text>
+    </view>
+    <view class="hero-nums tnum">
+      <view><text class="h-lbl">总支出</text><text class="h-val">¥{{summary.total}}</text></view>
+      <view><text class="h-lbl">参考人均</text><text class="h-val">¥{{summary.perCapita}}</text></view>
+    </view>
+  </view>
+
+  <view class="mp-card card">
+    <text class="card-title">1. 参与成员（点 × 移除）</text>
+    <view class="chip-row">
+      <view wx:for="{{members}}" wx:key="*this" class="m-chip">
+        <text>{{item}}</text>
+        <text class="m-del" bindtap="removeMember" data-name="{{item}}">×</text>
+      </view>
+    </view>
+    <view class="add-row">
+      <input class="mp-well ipt" value="{{newMember}}" data-key="newMember" bindinput="onField" placeholder="输入成员昵称..." maxlength="10" />
+      <button class="mp-btn-secondary add-btn" bindtap="addMember">+ 添加</button>
+    </view>
+  </view>
+
+  <view class="mp-card card">
+    <text class="card-title">2. 记一笔垫付支出</text>
+    <view class="row2">
+      <input class="mp-well ipt" style="flex:1.4;" value="{{expTitle}}" data-key="expTitle" bindinput="onField" placeholder="项目（如 火锅/打车）" maxlength="16" />
+      <input class="mp-well ipt tnum" style="flex:1;" type="digit" value="{{expAmount}}" data-key="expAmount" bindinput="onField" placeholder="金额(元)" />
+    </view>
+    <view class="picker-row">
+      <text class="lbl">谁先垫付的：</text>
+      <picker range="{{members}}" value="{{payerIndex}}" bindchange="onPayerChange">
+        <view class="mp-well pick-val">{{members[payerIndex]}} ▾</view>
+      </picker>
+    </view>
+    <text class="lbl" style="margin-top:14rpx;">参与分摊的人（点击勾选）：</text>
+    <view class="chip-row">
+      <view wx:for="{{members}}" wx:key="*this" class="p-chip {{checkedMap[item] ? 'active' : ''}}" bindtap="togglePart" data-name="{{item}}">{{item}}</view>
+    </view>
+    <button class="mp-btn-primary" style="margin-top:18rpx;" bindtap="addExpense">记入账本</button>
+  </view>
+
+  <view class="mp-card card">
+    <view class="card-head">
+      <text class="card-title">3. 最优结账方案（最少转账次数）</text>
+    </view>
+    <view wx:if="{{summary.transfers.length}}">
+      <view wx:for="{{summary.transfers}}" wx:key="index" class="trans-row tnum">
+        <text class="trans-txt">{{item.from}} → 转给 {{item.to}}</text>
+        <text class="trans-amt">¥{{item.amount}}</text>
+      </view>
+    </view>
+    <text wx:else class="empty-txt">记入消费后自动生成最少转账方案</text>
+    <view class="btn-row">
+      <button class="mp-btn-secondary half-btn" bindtap="copyBill">复制账单发群</button>
+      <button class="mp-btn-primary half-btn" open-type="share">分享给群友</button>
+    </view>
+  </view>
+
+  <view wx:if="{{expenses.length}}" class="mp-card card">
+    <view class="card-head">
+      <text class="card-title">消费明细（自动本地保存）</text>
+      <text class="danger-link" bindtap="clearExpenses">清空</text>
+    </view>
+    <view wx:for="{{expenses}}" wx:key="id" class="exp-row">
+      <view>
+        <text class="exp-title">{{item.title}} · ¥{{item.amount}}</text>
+        <text class="exp-sub">{{item.payer}} 垫付 · {{item.partText}}</text>
+      </view>
+      <text class="danger-link" bindtap="removeExpense" data-id="{{item.id}}">删</text>
+    </view>
+  </view>
+</view>

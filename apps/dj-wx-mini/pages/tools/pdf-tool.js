@@ -4,13 +4,19 @@ const { track, trackPageView, trackFail } = require('../../utils/track');
 
 Page({
   data: {
-    tab: 'scan', // 'scan' | 'edit'
+    tab: 'scan', // 'scan' | 'edit' | 'compress' | 'watermark' | 'protect'
     scanImages: [],
     enhance: 'white_stamp', // 'white_stamp' | 'bw_sharp' | 'raw'
     pdfFiles: [],
     totalPdfPages: 0,
     keepPages: '',
     outputMode: 'pdf', // 'pdf' | 'images'
+    compressLevel: 'balanced', // 'light' | 'balanced' | 'extreme'
+    wmText: '仅供本次业务使用，复印无效',
+    wmPageNum: true,
+    protectMode: 'encrypt', // 'encrypt' | 'decrypt'
+    protectPwd: '',
+    resultMeta: '',
     running: false,
     resultPdfUrl: '',
     resultImages: []
@@ -24,6 +30,7 @@ Page({
     this.setData({
       tab: e.currentTarget.dataset.tab || 'scan',
       resultPdfUrl: '',
+      resultMeta: '',
       resultImages: []
     });
   },
@@ -162,7 +169,9 @@ Page({
             uploadedList.push({
               file_id: d.file_id,
               name: f.name || d.filename,
-              pages: d.page_count
+              pages: d.page_count,
+              is_encrypted: Boolean(d.is_encrypted),
+              sizeText: d.size ? `${(d.size / (1024 * 1024)).toFixed(2)} MB` : ''
             });
           }
           const finalList = uploadedList.slice(0, 5);
@@ -203,6 +212,95 @@ Page({
 
   setOutputMode(e) {
     this.setData({ outputMode: e.currentTarget.dataset.mode || 'pdf' });
+  },
+
+  setCompressLevel(e) {
+    this.setData({ compressLevel: e.currentTarget.dataset.val || 'balanced' });
+  },
+
+  onWmTextInput(e) {
+    this.setData({ wmText: e.detail.value || '' });
+  },
+
+  onWmPageNumChange(e) {
+    this.setData({ wmPageNum: Boolean(e.detail.value) });
+  },
+
+  setProtectMode(e) {
+    this.setData({ protectMode: e.currentTarget.dataset.mode || 'encrypt' });
+  },
+
+  onProtectPwdInput(e) {
+    this.setData({ protectPwd: e.detail.value || '' });
+  },
+
+  runPdfProAction() {
+    if (!this.data.pdfFiles.length || this.data.running) {
+      wx.showToast({ title: '请先从微信聊天选择 PDF', icon: 'none' });
+      return;
+    }
+    const tab = this.data.tab;
+    let payload = { file_ids: [this.data.pdfFiles[0].file_id] };
+    if (tab === 'compress') {
+      payload.action = 'pdf_compress';
+      payload.level = this.data.compressLevel;
+    } else if (tab === 'watermark') {
+      if (!this.data.wmText.trim() && !this.data.wmPageNum) {
+        wx.showToast({ title: '请输入水印文字或勾选页码', icon: 'none' });
+        return;
+      }
+      payload.action = 'pdf_watermark';
+      payload.text = this.data.wmText.trim();
+      payload.page_num = this.data.wmPageNum;
+    } else if (tab === 'protect') {
+      if (!this.data.protectPwd.trim()) {
+        wx.showToast({ title: '请输入 PDF 密码', icon: 'none' });
+        return;
+      }
+      payload.action = 'pdf_protect';
+      payload.mode = this.data.protectMode;
+      payload.password = this.data.protectPwd.trim();
+    } else {
+      return;
+    }
+
+    this.setData({ running: true, resultPdfUrl: '', resultMeta: '', resultImages: [] });
+    wx.request({
+      url: api.toolsPdfProcessApi,
+      method: 'POST',
+      timeout: 120000,
+      header: Object.assign({ 'Content-Type': 'application/json' }, auth.getAuthHeader()),
+      data: payload,
+      success: (res) => {
+        if (res.statusCode >= 400 || !res.data || res.data.code !== 200) {
+          const errMsg = this._errText(res.data && (res.data.detail || res.data.message), '处理失败');
+          trackFail('tool_fail', payload.action, errMsg);
+          wx.showToast({ title: errMsg, icon: 'none' });
+          this.setData({ running: false });
+          return;
+        }
+        const d = res.data.data || {};
+        track('tool_use', { tool: payload.action, ok: true });
+        let meta = `${d.pages || 0} 页`;
+        if (payload.action === 'pdf_compress' && d.orig_size) {
+          const origMb = (d.orig_size / (1024 * 1024)).toFixed(2);
+          const newMb = ((d.size || 0) / (1024 * 1024)).toFixed(2);
+          meta = `${origMb}MB → ${newMb}MB（瘦身 ${d.saved_pct || 0}%）`;
+        } else if (payload.action === 'pdf_protect') {
+          meta = d.mode === 'decrypt' ? '已解除打开密码' : '已启用 AES-256 加密保护';
+        }
+        this.setData({
+          running: false,
+          resultPdfUrl: `${api.toolsFileBase}${d.url}`,
+          resultMeta: meta
+        });
+      },
+      fail: (err) => {
+        trackFail('tool_fail', payload.action, err);
+        this.setData({ running: false });
+        wx.showToast({ title: '处理超时，请重试', icon: 'none' });
+      }
+    });
   },
 
   runPdfEdit() {
@@ -255,6 +353,7 @@ Page({
     wx.showLoading({ title: '准备发送...' });
     wx.downloadFile({
       url: this.data.resultPdfUrl,
+      timeout: 180000,
       success: (res) => {
         wx.hideLoading();
         if (res.statusCode !== 200) return;

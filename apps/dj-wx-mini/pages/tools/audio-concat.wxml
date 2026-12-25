@@ -1,0 +1,57 @@
+<view class="page">
+  <view class="mp-card card">
+    <view class="card-head">
+      <text class="card-title">1. 添加音频来源（1~5 段）</text>
+      <text class="link-btn" bindtap="addTrack">+ 添加一段</text>
+    </view>
+    <view wx:for="{{tracks}}" wx:key="index" class="track-item">
+      <view class="track-top">
+        <text class="t-lbl">第 {{index + 1}} 段（支持抖音/小红书链接自动抽音）</text>
+        <view class="ops">
+          <text class="link-btn" bindtap="pasteTrack" data-idx="{{index}}">粘贴</text>
+          <text wx:if="{{tracks.length > 1}}" class="link-btn danger" bindtap="removeTrack" data-idx="{{index}}">删除</text>
+        </view>
+      </view>
+      <input class="mp-well ipt" value="{{item}}" data-idx="{{index}}" bindinput="onTrackInput" placeholder="粘贴视频或音频链接..." />
+    </view>
+  </view>
+
+  <view class="mp-card card">
+    <text class="card-title">2. 拼接过渡与精准剪裁</text>
+    <view class="slider-row">
+      <view class="slider-label">
+        <text>段间交叉淡入淡出时长</text>
+        <text class="tnum">{{crossfade / 10}} 秒</text>
+      </view>
+      <slider min="0" max="25" step="2" value="{{crossfade}}" activeColor="var(--mp-brand)" bindchange="onCrossfadeChange" />
+    </view>
+    <view class="trim-row">
+      <view class="trim-col">
+        <text class="t-lbl">截取起点（秒，留空不裁）</text>
+        <input class="mp-well ipt tnum" type="digit" value="{{startSec}}" data-key="startSec" bindinput="onField" placeholder="如 0" />
+      </view>
+      <view class="trim-col">
+        <text class="t-lbl">截取终点（秒，留空到末尾）</text>
+        <input class="mp-well ipt tnum" type="digit" value="{{endSec}}" data-key="endSec" bindinput="onField" placeholder="如 30" />
+      </view>
+    </view>
+    <view class="fmt-row">
+      <view class="chip {{format === 'mp3' ? 'active' : ''}}" bindtap="pickFormat" data-fmt="mp3">导出 MP3（通用）</view>
+      <view class="chip {{format === 'm4a' ? 'active' : ''}}" bindtap="pickFormat" data-fmt="m4a">导出 M4A（苹果铃声）</view>
+    </view>
+  </view>
+
+  <button class="mp-btn-primary run-btn" loading="{{running}}" disabled="{{running}}" bindtap="startRun">
+    {{running ? ('正在提取并合成音频 (' + elapsed + 's)...') : '一键拼接 / 剪裁导出'}}
+  </button>
+
+  <text wx:if="{{error}}" class="err-box">{{error}}</text>
+
+  <view wx:if="{{result}}" class="mp-card card">
+    <view class="card-head">
+      <text class="card-title">音频已就绪</text>
+      <text class="t-lbl tnum">{{result.tracks}} 段 · {{result.duration}}s · {{result.sizeText}}</text>
+    </view>
+    <button class="mp-btn-primary" bindtap="shareAudioFile">直发微信好友 / 文件传输助手</button>
+  </view>
+</view>

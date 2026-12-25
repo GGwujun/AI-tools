@@ -3,7 +3,7 @@ const api = require('../config/api');
 const { getStoredUser } = require('./auth');
 
 const ADMIN_OPENIDS = ['o-Nr70ME9tFgZvHi-uvNz8CiiKwo'];
-const APP_VERSION = '1.12.0';
+const APP_VERSION = '1.13.0';
 const DID_KEY = 'mp_anon_did_v1';
 const FIRST_DAY_KEY = 'mp_first_day_v1';
 const ERROR_THROTTLE_MS = 10 * 1000;
@@ -232,7 +232,8 @@ function installAutoPageTrack() {
 function classifyClientError(errOrMsg) {
   const s = String((errOrMsg && (errOrMsg.errMsg || errOrMsg.message)) || errOrMsg || '');
   if (/domain list|not in domain/i.test(s)) return 'domain_blocked';
-  if (/timeout/i.test(s)) return 'timeout';
+  if (/time\s*out/i.test(s)) return 'timeout';
+  if (/no advertisement|1004/i.test(s)) return 'no_ad_fill';
   if (/auth|permission|deny|scope/i.test(s)) return 'auth_denied';
   if (/413|too large|超过/i.test(s)) return 'too_large';
   if (/422|400/i.test(s)) return 'bad_request';

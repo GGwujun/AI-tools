@@ -1,0 +1,35 @@
+<view class="page">
+  <view class="mp-card card">
+    <text class="card-title">选择卡片排版风格</text>
+    <view class="chip-row">
+      <view class="chip {{theme === 'memo' ? 'active' : ''}}" bindtap="pickTheme" data-val="memo">暖纸备忘录</view>
+      <view class="chip {{theme === 'minimal' ? 'active' : ''}}" bindtap="pickTheme" data-val="minimal">极简白纸</view>
+      <view class="chip {{theme === 'dark' ? 'active' : ''}}" bindtap="pickTheme" data-val="dark">暗夜金句</view>
+      <view class="chip {{theme === 'aurora' ? 'active' : ''}}" bindtap="pickTheme" data-val="aurora">极光渐变</view>
+    </view>
+
+    <view class="preview-box t-{{theme}}">
+      <view class="p-bar"></view>
+      <text wx:if="{{title}}" class="p-title">{{title}}</text>
+      <text class="p-body">{{body}}</text>
+      <text wx:if="{{footer}}" class="p-foot">{{footer}}</text>
+    </view>
+  </view>
+
+  <view class="mp-card card">
+    <view class="field">
+      <text class="lbl">卡片标题（可选）</text>
+      <input class="mp-well ipt" value="{{title}}" data-key="title" bindinput="onField" maxlength="40" placeholder="输入标题..." />
+    </view>
+    <view class="field">
+      <text class="lbl">正文内容（支持换行与清单编号）</text>
+      <textarea class="mp-well area" value="{{body}}" data-key="body" bindinput="onField" maxlength="800" auto-height placeholder="粘贴小红书笔记、语录、周报或待办清单..."></textarea>
+    </view>
+    <view class="field">
+      <text class="lbl">底部署名（可选）</text>
+      <input class="mp-well ipt" value="{{footer}}" data-key="footer" bindinput="onField" maxlength="32" placeholder="如：— 某某笔记" />
+    </view>
+  </view>
+
+  <button class="mp-btn-primary" loading="{{exporting}}" bindtap="exportCard">导出高清卡片长图到相册（0 上传）</button>
+</view>

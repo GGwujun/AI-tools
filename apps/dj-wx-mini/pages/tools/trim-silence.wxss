@@ -1,0 +1,18 @@
+.page { padding: 24rpx 24rpx 80rpx; background: var(--mp-bg); min-height: 100vh; box-sizing: border-box; }
+.card { padding: 28rpx; margin-bottom: 24rpx; }
+.card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18rpx; }
+.card-title { font-size: 30rpx; font-weight: 700; color: var(--mp-text); }
+.link-btn { font-size: 26rpx; color: var(--mp-brand); font-weight: 600; }
+.text-input { width: 100%; min-height: 110rpx; padding: 20rpx; font-size: 26rpx; color: var(--mp-text); box-sizing: border-box; }
+.local-row { display: flex; justify-content: space-between; align-items: center; padding: 20rpx; margin-bottom: 12rpx; }
+.local-txt { font-size: 26rpx; color: var(--mp-text); }
+.pick-btn { margin-top: 16rpx; font-size: 26rpx; }
+.slider-row { margin-top: 20rpx; }
+.slider-label { display: flex; justify-content: space-between; font-size: 25rpx; color: var(--mp-text-2); }
+.switch-row { display: flex; justify-content: space-between; align-items: center; margin-top: 20rpx; padding-top: 16rpx; border-top: 1rpx solid var(--mp-divider); }
+.switch-txt { font-size: 25rpx; color: var(--mp-text); }
+.run-btn { margin: 12rpx 0 24rpx; }
+.err-box { display: block; color: var(--s-err-fg); font-size: 25rpx; margin: 12rpx 8rpx 20rpx; }
+.ok-badge { font-size: 23rpx; color: var(--s-ok-fg); font-weight: 700; }
+.hint { display: block; font-size: 23rpx; color: var(--mp-text-3); }
+.preview-video { width: 100%; height: 420rpx; border-radius: 16rpx; background: #000; margin-bottom: 20rpx; }

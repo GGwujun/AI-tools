@@ -37,6 +37,7 @@ def fetch_remote_lines(host: str, key_path: str) -> tuple:
 def main():
     parser = argparse.ArgumentParser(description='jiu9-toolbox 命令行运营日报')
     parser.add_argument('--days', type=int, default=7, help='统计天数（默认 7 天）')
+    parser.add_argument('--ver', type=str, default='', help='仅统计指定小程序版本（如 1.13.0）')
     parser.add_argument('--file', type=str, default='', help='本地 track.ndjson 路径')
     parser.add_argument('--host', type=str, default='root@47.115.144.24')
     parser.add_argument('--key', type=str, default=os.path.expanduser('~/.ssh/ai_auto_deploy_47_115_144_24.pem'))
@@ -90,6 +91,8 @@ def main():
                 did_first_day[did] = day
         if day < start_day:
             continue
+        if args.ver and str(ev.get('ver') or '') != args.ver:
+            continue
 
         name = ev.get('event') or 'unknown'
         daily_events[day] += 1
@@ -126,10 +129,13 @@ def main():
             action_cnt[f'{tool}:{action}'] += 1
 
         if 'fail' in name or name == 'js_error' or ev.get('ok') is False:
-            reason = ev.get('reason') or ev.get('msg') or tool or name
-            err_cnt[f'{name}:{str(reason)[:40]}'] += 1
+            reason = ev.get('reason') or tool or name
+            msg = str(ev.get('msg') or '').strip()[:48]
+            label = f'{name}:{reason}' + (f' ({msg})' if msg else '')
+            err_cnt[label] += 1
 
-    print(f'================ jiu9-toolbox 运营日报（近 {args.days} 天，排除管理员）================')
+    ver_tag = f' · ver={args.ver}' if args.ver else ''
+    print(f'================ jiu9-toolbox 运营日报（近 {args.days} 天{ver_tag}，排除管理员）================')
     print('\n[1] 每日事件与 DAU（基于匿名 did）')
     for d in sorted(daily_events.keys()):
         print(f'  {d} | Events={daily_events[d]:4d} | DAU(did)={len(daily_dids[d]):3d}')

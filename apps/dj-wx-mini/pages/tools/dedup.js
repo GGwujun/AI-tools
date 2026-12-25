@@ -142,9 +142,8 @@ Page({
       content: '观看一段激励视频即可解锁 +5 次免广额度，继续执行五维优化',
       confirmText: '看广告解锁',
       success: (res) => {
-        if (res.confirm) this.watchAd(() => {
-          adQuota.grantAdReward(5);
-          adQuota.consumeQuota(1);
+        if (res.confirm) this.watchAd((info) => {
+          if (!info || !info.fallback) adQuota.consumeQuota(1);
           this.executeRequest();
         });
       }
@@ -152,31 +151,14 @@ Page({
   },
 
   watchAd(cb) {
-    wx.showLoading({ title: '加载广告中...' });
-    const ad = wx.createRewardedVideoAd({ adUnitId: api.adUnitId });
-    if (ad.offError) ad.offError();
-    if (ad.offClose) ad.offClose();
-    let reported = false;
-    const onAdErr = (err) => {
-      wx.hideLoading();
-      if (!reported) {
-        reported = true;
-        trackFail('ad_watch', 'dedup', err);
-      }
-      wx.showToast({ title: '暂无可用广告，请稍后重试', icon: 'none' });
-    };
-    ad.onError(onAdErr);
-    ad.onClose((st) => {
-      if (st && st.isEnded) {
-        track('ad_watch', { tool: 'dedup', ok: true });
-        cb();
-      } else {
-        wx.showToast({ title: '看完广告即可解锁', icon: 'none' });
-      }
+    adQuota.showRewardedAdWithFallback({
+      adUnitId: api.adUnitId,
+      tool: 'dedup',
+      rewardCredits: 5,
+      onTrackFail: (err) => trackFail('ad_watch', 'dedup', err),
+      onTrackOk: () => track('ad_watch', { tool: 'dedup', ok: true }),
+      onUnlocked: (info) => cb && cb(info)
     });
-    ad.show()
-      .then(() => wx.hideLoading())
-      .catch(() => ad.load().then(() => { wx.hideLoading(); return ad.show(); }).catch(onAdErr));
   },
 
   executeRequest() {

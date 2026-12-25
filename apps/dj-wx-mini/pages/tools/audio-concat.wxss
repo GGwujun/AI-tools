@@ -1,0 +1,20 @@
+.page { padding: 24rpx 24rpx 80rpx; background: var(--mp-bg); min-height: 100vh; box-sizing: border-box; }
+.card { padding: 26rpx; margin-bottom: 24rpx; }
+.card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16rpx; }
+.card-title { font-size: 29rpx; font-weight: 700; color: var(--mp-text); }
+.link-btn { font-size: 25rpx; color: var(--mp-brand); font-weight: 600; }
+.link-btn.danger { color: var(--s-err-fg); }
+.track-item { margin-bottom: 18rpx; }
+.track-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8rpx; }
+.ops { display: flex; gap: 20rpx; }
+.t-lbl { display: block; font-size: 23rpx; color: var(--mp-text-2); }
+.ipt { width: 100%; height: 78rpx; padding: 0 18rpx; font-size: 25rpx; color: var(--mp-text); box-sizing: border-box; }
+.slider-row { margin-top: 12rpx; }
+.slider-label { display: flex; justify-content: space-between; font-size: 24rpx; color: var(--mp-text-2); }
+.trim-row { display: flex; gap: 16rpx; margin-top: 16rpx; }
+.trim-col { flex: 1; }
+.fmt-row { display: flex; gap: 14rpx; margin-top: 20rpx; }
+.chip { flex: 1; text-align: center; padding: 14rpx 10rpx; border-radius: 999rpx; background: var(--mp-well); font-size: 23rpx; color: var(--mp-text-2); }
+.chip.active { background: var(--mp-brand); color: #fff; font-weight: 600; }
+.run-btn { margin: 12rpx 0 24rpx; }
+.err-box { display: block; color: var(--s-err-fg); font-size: 25rpx; margin: 12rpx 8rpx 20rpx; }

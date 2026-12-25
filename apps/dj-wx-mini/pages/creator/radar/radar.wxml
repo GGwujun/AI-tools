@@ -24,13 +24,13 @@
 
   <view class="mp-card input-card">
     <view class="card-head">
-      <text class="card-title">粘贴抖音 / TikTok 博主主页链接</text>
+      <text class="card-title">粘贴抖音博主主页 或 单条视频链接</text>
       <text class="paste-link" bindtap="pasteUrl">粘贴</text>
     </view>
     <textarea
       class="mp-well url-input"
       value="{{profileUrl}}"
-      placeholder="粘贴博主主页分享链接，获取最近 20 条作品..."
+      placeholder="支持抖音/TikTok 主页链接，或任意单条抖音视频链接（自动反查作者）..."
       maxlength="500"
       auto-height
       bindinput="onInput"
@@ -57,6 +57,10 @@
         <view class="sort-tab {{sortBy === 'digg' ? 'active' : ''}}" bindtap="changeSort" data-sort="digg">点赞最高</view>
         <view class="sort-tab {{sortBy === 'latest' ? 'active' : ''}}" bindtap="changeSort" data-sort="latest">最新发布</view>
         <view class="sort-tab {{sortBy === 'comment' ? 'active' : ''}}" bindtap="changeSort" data-sort="comment">评论热议</view>
+        <view class="sort-tab {{onlyHot ? 'active' : ''}}" bindtap="toggleOnlyHot">仅爆款({{hotCount}})</view>
+      </view>
+      <view wx:if="{{hotCount > 0}}" style="margin-top:14rpx;display:flex;justify-content:flex-end;">
+        <text class="paste-link" bindtap="selectAllHot">一键勾选全部 {{hotCount}} 条爆款 ›</text>
       </view>
     </view>
 

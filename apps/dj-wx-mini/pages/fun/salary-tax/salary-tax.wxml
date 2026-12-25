@@ -1,0 +1,63 @@
+<view class="page">
+  <view class="mp-card seg-card">
+    <view class="seg">
+      <view class="seg-btn {{tab === 'rmb' ? 'active' : ''}}" bindtap="switchTab" data-tab="rmb">发票金额大写</view>
+      <view class="seg-btn {{tab === 'salary' ? 'active' : ''}}" bindtap="switchTab" data-tab="salary">税后月薪 / 五险一金</view>
+    </view>
+  </view>
+
+  <block wx:if="{{tab === 'rmb'}}">
+    <view class="mp-card hero-rmb">
+      <text class="h-lbl">标准财务中文大写（合同 / 报销 / 发票）</text>
+      <text class="rmb-res" selectable="true">{{rmbUpper}}</text>
+      <button class="mp-btn-primary copy-btn" bindtap="copyRmb">一键复制大写金额</button>
+    </view>
+
+    <view class="mp-card card">
+      <text class="lbl">输入小写数字金额（元）</text>
+      <input class="mp-well big-ipt tnum" type="digit" value="{{rmbInput}}" bindinput="onRmbInput" placeholder="如 12850.50" />
+      <view class="chip-row">
+        <view class="chip tnum" bindtap="pickRmbPreset" data-val="1000">1,000</view>
+        <view class="chip tnum" bindtap="pickRmbPreset" data-val="5800">5,800</view>
+        <view class="chip tnum" bindtap="pickRmbPreset" data-val="12850.50">12,850.50</view>
+        <view class="chip tnum" bindtap="pickRmbPreset" data-val="100000">100,000</view>
+      </view>
+    </view>
+  </block>
+
+  <block wx:else>
+    <view wx:if="{{salaryResult}}" class="mp-card hero-sal tnum">
+      <text class="h-lbl">预估每月税后到手工资</text>
+      <text class="sal-num">¥{{salaryResult.net}}</text>
+      <text class="sal-sub">12 个月预计到手 ¥{{salaryResult.annualNet}} · 企业用人成本约 ¥{{salaryResult.companyCost}}/月</text>
+    </view>
+
+    <view class="mp-card card">
+      <view class="field">
+        <text class="lbl">税前月薪（元）</text>
+        <input class="mp-well ipt tnum" type="digit" value="{{grossSalary}}" data-key="grossSalary" bindinput="onSalaryField" />
+      </view>
+      <view class="field">
+        <text class="lbl">每月专项附加扣除（租房/房贷/赡养等）</text>
+        <input class="mp-well ipt tnum" type="digit" value="{{specialMonth}}" data-key="specialMonth" bindinput="onSalaryField" />
+      </view>
+      <text class="lbl">公积金个人缴纳比例</text>
+      <view class="chip-row">
+        <view class="chip {{fundRate === 5 ? 'active' : ''}}" bindtap="pickFundRate" data-rate="5">5%</view>
+        <view class="chip {{fundRate === 7 ? 'active' : ''}}" bindtap="pickFundRate" data-rate="7">7%</view>
+        <view class="chip {{fundRate === 8 ? 'active' : ''}}" bindtap="pickFundRate" data-rate="8">8%</view>
+        <view class="chip {{fundRate === 10 ? 'active' : ''}}" bindtap="pickFundRate" data-rate="10">10%</view>
+        <view class="chip {{fundRate === 12 ? 'active' : ''}}" bindtap="pickFundRate" data-rate="12">12%</view>
+      </view>
+    </view>
+
+    <view wx:if="{{salaryResult}}" class="mp-card card tnum">
+      <view class="line"><text>养老保险 (8%)</text><text>-¥{{salaryResult.pension}}</text></view>
+      <view class="line"><text>医疗保险 (2%)</text><text>-¥{{salaryResult.medical}}</text></view>
+      <view class="line"><text>失业保险 (0.5%)</text><text>-¥{{salaryResult.unemp}}</text></view>
+      <view class="line"><text>住房公积金 ({{fundRate}}%)</text><text>-¥{{salaryResult.fund}} (双边共 ¥{{salaryResult.fund * 2}})</text></view>
+      <view class="line"><text>预估个人所得税</text><text class="err">-¥{{salaryResult.tax}}</text></view>
+      <button class="mp-btn-secondary" style="margin-top:20rpx;" bindtap="goBonusTax">顺便算一下年终奖怎么计税最省 ›</button>
+    </view>
+  </block>
+</view>

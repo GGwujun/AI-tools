@@ -1,0 +1,63 @@
+<view class="page">
+  <view class="mp-card card">
+    <view class="card-head">
+      <text class="card-title">1. 选择图片（{{images.length}} / 9）</text>
+      <text class="link-btn" bindtap="chooseImages">+ 添加图片</text>
+    </view>
+    <view class="img-grid">
+      <view wx:for="{{images}}" wx:key="index" class="img-item">
+        <image class="thumb" src="{{item.path}}" mode="aspectFill"></image>
+        <view class="del-badge" bindtap="removeImage" data-idx="{{index}}">×</view>
+        <text class="idx-badge tnum">{{index + 1}}</text>
+      </view>
+      <view wx:if="{{images.length < 9}}" class="img-add mp-well" bindtap="chooseImages">
+        <text class="add-plus">+</text>
+        <text class="add-txt">选图</text>
+      </view>
+    </view>
+    <text class="hint">自动毛玻璃补边，横竖图混拼不变形，支持 2~9 张。</text>
+  </view>
+
+  <view class="mp-card card">
+    <view class="card-head">
+      <text class="card-title">2. 配乐链接（可选）</text>
+      <text class="link-btn" bindtap="pasteBgm">粘贴</text>
+    </view>
+    <input class="mp-well line-input" value="{{bgmUrl}}" placeholder="粘贴抖音/小红书视频链接自动取 BGM，留空生成纯画面..." bindinput="onBgmInput" />
+  </view>
+
+  <view class="mp-card card">
+    <text class="card-title">3. 画幅与节奏</text>
+    <view class="ratio-row">
+      <view class="ratio-chip {{ratio === '9:16' ? 'active' : ''}}" bindtap="pickRatio" data-ratio="9:16">9:16 竖屏抖音</view>
+      <view class="ratio-chip {{ratio === '1:1' ? 'active' : ''}}" bindtap="pickRatio" data-ratio="1:1">1:1 方形</view>
+      <view class="ratio-chip {{ratio === '16:9' ? 'active' : ''}}" bindtap="pickRatio" data-ratio="16:9">16:9 横屏</view>
+    </view>
+    <view class="slider-row">
+      <view class="slider-label">
+        <text>每张停留时长</text>
+        <text class="tnum">{{secPerImg}} 秒</text>
+      </view>
+      <slider min="12" max="45" step="2" value="{{secPerImg * 10}}" activeColor="var(--mp-brand)" bindchange="onSecChange" />
+    </view>
+    <view class="switch-row">
+      <text class="switch-txt">图片间淡入淡出平滑转场</text>
+      <switch checked="{{useFade}}" color="#2563EB" bindchange="onFadeToggle" />
+    </view>
+  </view>
+
+  <button class="mp-btn-primary run-btn" loading="{{running}}" disabled="{{running}}" bindtap="startRun">
+    {{running ? ('正在合成视频 (' + elapsed + 's)...') : '一键生成高清卡点视频'}}
+  </button>
+
+  <text wx:if="{{error}}" class="err-box">{{error}}</text>
+
+  <view wx:if="{{result}}" class="mp-card card">
+    <view class="card-head">
+      <text class="card-title">生成完成</text>
+      <text class="hint tnum">{{result.count}} 图 · {{result.duration}}s · {{result.sizeText}}</text>
+    </view>
+    <video class="preview-video" src="{{result.fullUrl}}" controls object-fit="contain"></video>
+    <button class="mp-btn-primary" bindtap="saveResult">保存到手机相册</button>
+  </view>
+</view>

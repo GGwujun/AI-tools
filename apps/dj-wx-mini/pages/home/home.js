@@ -7,6 +7,7 @@ const {
 const { getParseTasks, getParseTaskResult } = require('../../utils/task-store');
 const storage = require('../../utils/safe-storage');
 const adQuota = require('../../utils/ad-quota');
+const { requestSubscribe } = require('../../utils/growth');
 const { track, trackPageView } = require('../../utils/track');
 
 function formatRecentTime(dateString) {
@@ -276,6 +277,18 @@ Page({
     const input = (this.data.draftInput || '').trim();
     const query = input ? `?input=${encodeURIComponent(input)}` : '';
     wx.navigateTo({ url: `/pages/batch/batch${query}` });
+  },
+
+  openRetentionEntry(e) {
+    const url = e.currentTarget.dataset.url;
+    const key = e.currentTarget.dataset.key || 'home_retention';
+    if (!url) return;
+    track('tool_use', { tool: key, route: 'home_retention', ok: true });
+    wx.navigateTo({ url });
+  },
+
+  subscribeDailyRemind() {
+    requestSubscribe('brief');
   },
 
   goToParse() {

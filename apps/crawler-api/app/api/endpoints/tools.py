@@ -2205,7 +2205,7 @@ async def tools_extract_subtitles(request: Request):
         _quiet_remove(src_path)
 
 
-@router.post('/pdf_upload', summary='上传 PDF 文件供合并/删页/转图')
+@router.post('/pdf_upload', summary='上传 PDF 文件供合并/删页/转图/压缩/水印/加解密')
 async def upload_pdf_file(request: Request, file: UploadFile = File(...)):
     import fitz
     raw = await file.read()
@@ -2217,12 +2217,22 @@ async def upload_pdf_file(request: Request, file: UploadFile = File(...)):
         f.write(raw)
     try:
         doc = fitz.open(path)
-        page_count = doc.page_count
+        is_encrypted = bool(doc.is_encrypted)
+        page_count = 0 if is_encrypted else doc.page_count
         doc.close()
     except Exception:
         _quiet_remove(path)
-        raise HTTPException(status_code=400, detail='无法解析该 PDF 文件（可能已加密或损坏）')
-    return {'code': 200, 'data': {'file_id': file_id, 'page_count': page_count, 'filename': file.filename or 'doc.pdf'}}
+        raise HTTPException(status_code=400, detail='无法解析该 PDF 文件（文件可能已损坏）')
+    return {
+        'code': 200,
+        'data': {
+            'file_id': file_id,
+            'page_count': page_count,
+            'is_encrypted': is_encrypted,
+            'size': len(raw),
+            'filename': file.filename or 'doc.pdf',
+        },
+    }
 
 
 @router.post('/pdf_process', summary='免费 PDF 急救站（拍图白底转 PDF / PDF 合并删页转图）')
@@ -2335,4 +2345,466 @@ async def process_pdf_tool(request: Request):
         final_doc.close()
         return {'code': 200, 'data': _file_result('pdf_merged', out, {'pages': len(keep_indices)})}
 
+    if action == 'pdf_compress':
+        from PIL import Image
+        import io
+        file_ids = body.get('file_ids') or []
+        level = str(body.get('level') or 'balanced')  # light | balanced | extreme
+        if not file_ids:
+            raise HTTPException(status_code=400, detail='请先选择需要压缩的 PDF')
+        src_path = os.path.join(TOOLS_DIR, f'{os.path.basename(str(file_ids[0]))}.pdf')
+        if not os.path.isfile(src_path):
+            raise HTTPException(status_code=400, detail='PDF 缓存已过期，请重新选择')
+        orig_size = os.path.getsize(src_path)
+        doc = fitz.open(src_path)
+        if doc.is_encrypted:
+            doc.close()
+            raise HTTPException(status_code=400, detail='该 PDF 已加密，请先使用「加密/解密」解除密码')
+
+        out = _out_path('pdf_compress', 'pdf')
+        pages = doc.page_count
+        if level == 'light':
+            doc.save(out, garbage=4, deflate=True, clean=True)
+            doc.close()
+        else:
+            dpi = 115 if level == 'balanced' else 88
+            quality = 68 if level == 'balanced' else 48
+            imgs = []
+            for idx in range(min(pages, 40)):
+                pix = doc[idx].get_pixmap(dpi=dpi)
+                im = Image.frombytes('RGB', [pix.width, pix.height], pix.samples)
+                buf = io.BytesIO()
+                im.save(buf, format='JPEG', quality=quality, optimize=True)
+                buf.seek(0)
+                imgs.append(Image.open(buf).convert('RGB'))
+            doc.close()
+            if not imgs:
+                raise HTTPException(status_code=400, detail='PDF 页面为空')
+            imgs[0].save(out, format='PDF', save_all=True, append_images=imgs[1:], resolution=float(dpi))
+        new_size = os.path.getsize(out)
+        ratio = round((1 - new_size / max(1, orig_size)) * 100, 1)
+        return {'code': 200, 'data': _file_result('pdf_compress', out, {
+            'pages': pages,
+            'orig_size': orig_size,
+            'saved_pct': max(0.0, ratio),
+        })}
+
+    if action == 'pdf_watermark':
+        file_ids = body.get('file_ids') or []
+        wm_text = str(body.get('text') or '').strip()[:40]
+        add_page_num = bool(body.get('page_num', True))
+        if not file_ids:
+            raise HTTPException(status_code=400, detail='请先选择需要处理的 PDF')
+        if not wm_text and not add_page_num:
+            raise HTTPException(status_code=400, detail='请输入水印文字或勾选添加页码')
+        if wm_text:
+            await wx_sec.ensure_text_ok(request, wm_text)
+        src_path = os.path.join(TOOLS_DIR, f'{os.path.basename(str(file_ids[0]))}.pdf')
+        if not os.path.isfile(src_path):
+            raise HTTPException(status_code=400, detail='PDF 缓存已过期，请重新选择')
+        doc = fitz.open(src_path)
+        if doc.is_encrypted:
+            doc.close()
+            raise HTTPException(status_code=400, detail='该 PDF 已加密，请先解除密码')
+        total = doc.page_count
+        font_path = _find_font()
+        for idx, page in enumerate(doc):
+            rect = page.rect
+            w, h = rect.width, rect.height
+            if wm_text:
+                # 3x3 铺排水印，低饱和灰半透明感
+                for r in range(3):
+                    for c in range(2):
+                        x = w * (0.14 + c * 0.45)
+                        y = h * (0.22 + r * 0.30)
+                        try:
+                            if font_path and os.path.isfile(font_path):
+                                page.insert_text((x, y), wm_text, fontsize=22, fontname='wmfont', fontfile=font_path, color=(0.72, 0.72, 0.76), rotate=0)
+                            else:
+                                page.insert_text((x, y), wm_text, fontsize=22, fontname='china-ss', color=(0.72, 0.72, 0.76), rotate=0)
+                        except Exception:
+                            page.insert_text((x, y), wm_text, fontsize=20, fontname='china-ss', color=(0.72, 0.72, 0.76))
+            if add_page_num:
+                p_label = f'{idx + 1} / {total}'
+                page.insert_text((w / 2 - 18, h - 18), p_label, fontsize=10, color=(0.45, 0.45, 0.5))
+        out = _out_path('pdf_wm', 'pdf')
+        doc.save(out, deflate=True)
+        doc.close()
+        return {'code': 200, 'data': _file_result('pdf_wm', out, {'pages': total})}
+
+    if action == 'pdf_protect':
+        file_ids = body.get('file_ids') or []
+        mode = str(body.get('mode') or 'encrypt')  # encrypt | decrypt
+        password = str(body.get('password') or '').strip()
+        if not file_ids:
+            raise HTTPException(status_code=400, detail='请先选择需要处理的 PDF')
+        if not password or len(password) > 32:
+            raise HTTPException(status_code=400, detail='请输入 1~32 位密码')
+        src_path = os.path.join(TOOLS_DIR, f'{os.path.basename(str(file_ids[0]))}.pdf')
+        if not os.path.isfile(src_path):
+            raise HTTPException(status_code=400, detail='PDF 缓存已过期，请重新选择')
+        doc = fitz.open(src_path)
+        if mode == 'decrypt':
+            if doc.is_encrypted and not doc.authenticate(password):
+                doc.close()
+                raise HTTPException(status_code=400, detail='密码错误，无法解密该 PDF')
+            pages = doc.page_count
+            out = _out_path('pdf_decrypt', 'pdf')
+            doc.save(out, encryption=fitz.PDF_ENCRYPT_NONE)
+            doc.close()
+            return {'code': 200, 'data': _file_result('pdf_decrypt', out, {'pages': pages, 'mode': 'decrypt'})}
+        else:
+            if doc.is_encrypted:
+                doc.close()
+                raise HTTPException(status_code=400, detail='该 PDF 已处于加密状态，如需修改请先解密')
+            pages = doc.page_count
+            out = _out_path('pdf_encrypt', 'pdf')
+            doc.save(
+                out,
+                encryption=fitz.PDF_ENCRYPT_AES_256,
+                user_pw=password,
+                owner_pw=password,
+                permissions=int(fitz.PDF_PERM_PRINT | fitz.PDF_PERM_ACCESSIBILITY),
+            )
+            doc.close()
+            return {'code': 200, 'data': _file_result('pdf_encrypt', out, {'pages': pages, 'mode': 'encrypt'})}
+
     raise HTTPException(status_code=400, detail=f'不支持的操作类型: {action}')
+
+
+@router.post('/remix_bgm', summary='v1.13.0 视频换 BGM / 混音配乐工坊')
+async def tools_remix_bgm(request: Request):
+    _cleanup_outputs()
+    src_path, params, cleanup_paths = await _acquire_video_from_request(request)
+    bgm_tmp = ''
+    try:
+        bgm_url = str(params.get('bgm_url') or '').strip()
+        if not bgm_url:
+            raise HTTPException(status_code=400, detail='请提供配乐链接（支持直接粘贴抖音/小红书视频链接自动提取 BGM）')
+        orig_vol = _clamp(_to_float(params.get('orig_volume'), 0.25), 0.0, 2.0)
+        bgm_vol = _clamp(_to_float(params.get('bgm_volume'), 1.0), 0.1, 2.0)
+        fade_out = bool(params.get('fade_out', True))
+
+        meta = await _probe(src_path)
+        duration = float(meta.get('duration') or 0)
+        if duration <= 0 or duration > 600:
+            raise HTTPException(status_code=400, detail='仅支持 10 分钟以内的视频配乐')
+
+        # 解析 BGM 源（支持抖音等视频链接或直链音频）
+        resolved_bgm, bgm_headers = await _resolve_direct_url(bgm_url, direct=False)
+        bgm_tmp = os.path.join(TOOLS_DIR, f'bgm_{secrets.token_hex(8)}.media')
+        await _download_source(resolved_bgm, bgm_headers, bgm_tmp)
+        cleanup_paths.append(bgm_tmp)
+
+        has_orig_audio = bool(meta.get('has_audio', True))
+        out = _out_path('remix_bgm', 'mp4')
+        fade_filter = f',afade=t=out:st={max(0.0, duration - 1.5):.2f}:d=1.5' if (fade_out and duration > 2.5) else ''
+
+        if orig_vol <= 0.01 or not has_orig_audio:
+            filter_complex = f'[1:a]aloop=loop=-1:size=2e+09,atrim=0:{duration:.2f},volume={bgm_vol:.2f}{fade_filter}[aout]'
+        else:
+            filter_complex = (
+                f'[0:a]volume={orig_vol:.2f}[a0];'
+                f'[1:a]aloop=loop=-1:size=2e+09,atrim=0:{duration:.2f},volume={bgm_vol:.2f}{fade_filter}[a1];'
+                f'[a0][a1]amix=inputs=2:duration=first:dropout_transition=2[aout]'
+            )
+
+        await _run_ffmpeg([
+            '-y', '-i', src_path, '-i', bgm_tmp,
+            '-filter_complex', filter_complex,
+            '-map', '0:v:0', '-map', '[aout]',
+            '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k',
+            '-shortest', '-movflags', '+faststart', out,
+        ])
+        return {'code': 200, 'data': _file_result('remix_bgm', out, {
+            'duration': round(duration, 1),
+            'orig_volume': orig_vol,
+            'bgm_volume': bgm_vol,
+        })}
+    finally:
+        for p in cleanup_paths:
+            _quiet_remove(p)
+        _quiet_remove(src_path)
+
+
+@router.post('/images_to_video', summary='v1.13.0 图文一键转卡点视频（图集 -> MP4）')
+async def tools_images_to_video(request: Request):
+    _cleanup_outputs()
+    body = await request.json()
+    file_ids = body.get('file_ids') or []
+    image_urls = body.get('image_urls') or []
+    bgm_url = str(body.get('bgm_url') or '').strip()
+    ratio = str(body.get('ratio') or '9:16')
+    sec_per_img = _clamp(_to_float(body.get('duration_per_img'), 2.2), 1.0, 5.0)
+    use_fade = bool(body.get('fade', True))
+
+    size_map = {'9:16': (720, 1280), '1:1': (720, 720), '16:9': (1280, 720)}
+    tw, th = size_map.get(ratio, (720, 1280))
+
+    cleanup_paths = []
+    img_paths = []
+    try:
+        for fid in file_ids[:9]:
+            base = os.path.basename(str(fid or '').strip())
+            if not base:
+                continue
+            direct = os.path.join(TOOLS_DIR, base)
+            if os.path.isfile(direct):
+                img_paths.append(direct)
+                continue
+            matches = glob.glob(os.path.join(TOOLS_DIR, f'{base}.*'))
+            if matches:
+                img_paths.append(matches[0])
+
+        if not img_paths and image_urls:
+            async with httpx.AsyncClient(timeout=20.0, follow_redirects=True) as client:
+                for idx, u in enumerate(image_urls[:9]):
+                    u_str = str(u or '').strip()
+                    if not u_str.startswith('http'):
+                        continue
+                    r = await client.get(u_str, headers={'User-Agent': 'Mozilla/5.0'})
+                    if r.status_code == 200 and r.content:
+                        p = os.path.join(TOOLS_DIR, f'i2v_dl_{secrets.token_hex(6)}_{idx}.jpg')
+                        with open(p, 'wb') as f:
+                            f.write(r.content)
+                        img_paths.append(p)
+                        cleanup_paths.append(p)
+
+        if len(img_paths) < 2:
+            raise HTTPException(status_code=400, detail='请至少提供 2 张图片（最多 9 张）')
+
+        # 逐张用 Pillow 规范化为统一分辨率（毛玻璃背景+居中前景），避免 FFmpeg 复杂滤镜出错
+        from PIL import Image, ImageFilter, ImageOps
+        norm_paths = []
+        for idx, p in enumerate(img_paths):
+            im = ImageOps.exif_transpose(Image.open(p)).convert('RGB')
+            bg = ImageOps.fit(im, (tw, th), method=Image.Resampling.BILINEAR).filter(ImageFilter.GaussianBlur(radius=24))
+            fg = ImageOps.contain(im, (tw, th), method=Image.Resampling.LANCZOS)
+            bg.paste(fg, ((tw - fg.width) // 2, (th - fg.height) // 2))
+            np_path = os.path.join(TOOLS_DIR, f'i2v_norm_{secrets.token_hex(6)}_{idx}.jpg')
+            bg.save(np_path, format='JPEG', quality=90)
+            norm_paths.append(np_path)
+            cleanup_paths.append(np_path)
+
+        bgm_tmp = ''
+        if bgm_url:
+            resolved_bgm, bgm_headers = await _resolve_direct_url(bgm_url, direct=False)
+            bgm_tmp = os.path.join(TOOLS_DIR, f'i2v_bgm_{secrets.token_hex(6)}.media')
+            await _download_source(resolved_bgm, bgm_headers, bgm_tmp)
+            cleanup_paths.append(bgm_tmp)
+
+        out = _out_path('img2vid', 'mp4')
+        n = len(norm_paths)
+        fade_dur = 0.4 if (use_fade and sec_per_img >= 1.5) else 0.0
+        total_dur = n * sec_per_img - (n - 1) * fade_dur if fade_dur > 0 else n * sec_per_img
+
+        args = ['-y']
+        for p in norm_paths:
+            args += ['-loop', '1', '-t', f'{sec_per_img:.2f}', '-i', p]
+        if bgm_tmp:
+            args += ['-i', bgm_tmp]
+
+        fc = []
+        for i in range(n):
+            fc.append(f'[{i}:v]fps=25,format=yuv420p,setsar=1[v{i}]')
+        if fade_dur > 0 and n > 1:
+            prev = 'v0'
+            offset = sec_per_img - fade_dur
+            for i in range(1, n):
+                nxt = f'xf{i}'
+                fc.append(f'[{prev}][v{i}]xfade=transition=fade:duration={fade_dur:.2f}:offset={offset:.2f}[{nxt}]')
+                prev = nxt
+                offset += (sec_per_img - fade_dur)
+            v_out = prev
+        else:
+            concat_in = ''.join(f'[v{i}]' for i in range(n))
+            fc.append(f'{concat_in}concat=n={n}:v=1:a=0[vout]')
+            v_out = 'vout'
+
+        if bgm_tmp:
+            fc.append(f'[{n}:a]aloop=loop=-1:size=2e+09,atrim=0:{total_dur:.2f},afade=t=out:st={max(0.0, total_dur - 1.2):.2f}:d=1.2[aout]')
+            args += ['-filter_complex', ';'.join(fc), '-map', f'[{v_out}]', '-map', '[aout]', '-c:a', 'aac', '-b:a', '128k']
+        else:
+            args += ['-filter_complex', ';'.join(fc), '-map', f'[{v_out}]']
+
+        args += ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-t', f'{total_dur:.2f}', out]
+        await _run_ffmpeg(args)
+        return {'code': 200, 'data': _file_result('img2vid', out, {
+            'duration': round(total_dur, 1),
+            'count': n,
+            'ratio': ratio,
+        })}
+    finally:
+        for p in cleanup_paths:
+            _quiet_remove(p)
+
+
+@router.post('/trim_silence', summary='v1.13.0 口播视频一键去气口（音画同步切除静音 + 响度标准化）')
+async def tools_trim_silence(request: Request):
+    import re
+    _cleanup_outputs()
+    src_path, params, cleanup_paths = await _acquire_video_from_request(request)
+    try:
+        noise_db = _clamp(_to_float(params.get('noise_db'), -30.0), -50.0, -15.0)
+        min_silence = _clamp(_to_float(params.get('min_silence'), 0.45), 0.2, 2.0)
+        pad_sec = _clamp(_to_float(params.get('pad_sec'), 0.08), 0.0, 0.25)
+        normalize = bool(params.get('normalize', True))
+
+        meta = await _probe(src_path)
+        duration = float(meta.get('duration') or 0)
+        if duration <= 0 or duration > 600:
+            raise HTTPException(status_code=400, detail='仅支持 10 分钟以内的口播视频')
+        if not meta.get('has_audio', True):
+            raise HTTPException(status_code=400, detail='该视频没有音轨，无法检测静音气口')
+
+        # Step 1: 使用 silencedetect 精准扫描静音区间
+        proc = await asyncio.create_subprocess_exec(
+            FFMPEG_BIN, '-hide_banner', '-i', src_path,
+            '-af', f'silencedetect=n={noise_db:.0f}dB:d={min_silence:.2f}',
+            '-f', 'null', '-',
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        _, err_bytes = await asyncio.wait_for(proc.communicate(), timeout=60)
+        log_txt = err_bytes.decode('utf-8', errors='ignore')
+
+        silences = []
+        cur_start = None
+        for line in log_txt.splitlines():
+            m_s = re.search(r'silence_start:\s*([0-9.]+)', line)
+            if m_s:
+                cur_start = float(m_s.group(1))
+            m_e = re.search(r'silence_end:\s*([0-9.]+)', line)
+            if m_e and cur_start is not None:
+                silences.append((cur_start, float(m_e.group(1))))
+                cur_start = None
+        if cur_start is not None:
+            silences.append((cur_start, duration))
+
+        # 计算保留的有声片段（带前后留白，防止切字）
+        keep = []
+        cursor = 0.0
+        for s_start, s_end in silences:
+            seg_end = min(duration, s_start + pad_sec)
+            if seg_end - cursor >= 0.12:
+                keep.append((cursor, seg_end))
+            cursor = max(cursor, s_end - pad_sec)
+        if duration - cursor >= 0.12:
+            keep.append((cursor, duration))
+
+        # 防止片段过多导致 filter_complex 过长，最多保留前 45 段
+        if not keep:
+            keep = [(0.0, duration)]
+        elif len(keep) > 45:
+            keep = keep[:45]
+
+        out = _out_path('trim_silence', 'mp4')
+        fc = []
+        concat_in = []
+        kept_total = 0.0
+        for idx, (st, ed) in enumerate(keep):
+            kept_total += (ed - st)
+            fc.append(f'[0:v]trim=start={st:.3f}:end={ed:.3f},setpts=PTS-STARTPTS[v{idx}]')
+            fc.append(f'[0:a]atrim=start={st:.3f}:end={ed:.3f},asetpts=PTS-STARTPTS[a{idx}]')
+            concat_in.append(f'[v{idx}][a{idx}]')
+
+        fc.append(f'{"".join(concat_in)}concat=n={len(keep)}:v=1:a=1[vout][a_raw]')
+        if normalize:
+            fc.append('[a_raw]loudnorm=I=-16:TP=-1.5:LRA=11[aout]')
+            a_map = '[aout]'
+        else:
+            a_map = '[a_raw]'
+
+        await _run_ffmpeg([
+            '-y', '-i', src_path,
+            '-filter_complex', ';'.join(fc),
+            '-map', '[vout]', '-map', a_map,
+            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22',
+            '-c:a', 'aac', '-b:a', '128k',
+            '-movflags', '+faststart', out,
+        ])
+        saved_sec = max(0.0, round(duration - kept_total, 1))
+        return {'code': 200, 'data': _file_result('trim_silence', out, {
+            'orig_duration': round(duration, 1),
+            'new_duration': round(kept_total, 1),
+            'saved_sec': saved_sec,
+            'cuts': len(silences),
+            'normalized': normalize,
+        })}
+    finally:
+        for p in cleanup_paths:
+            _quiet_remove(p)
+        _quiet_remove(src_path)
+
+
+@router.post('/audio_concat', summary='v1.13.0 多段音频拼接 & 精准剪裁（支持视频链接自动抽音频）')
+async def tools_audio_concat(request: Request):
+    _cleanup_outputs()
+    body = await request.json()
+    urls = [str(u or '').strip() for u in (body.get('urls') or []) if str(u or '').strip()][:5]
+    fmt = str(body.get('format') or 'mp3').lower()
+    if fmt not in ('mp3', 'm4a'):
+        fmt = 'mp3'
+    crossfade = _clamp(_to_float(body.get('crossfade'), 0.8), 0.0, 3.0)
+    trim_start = _clamp(_to_float(body.get('start_sec'), 0.0), 0.0, 600.0)
+    trim_end = _clamp(_to_float(body.get('end_sec'), 0.0), 0.0, 600.0)
+
+    if not urls:
+        raise HTTPException(status_code=400, detail='请至少提供 1 条音频或视频链接（最多 5 条）')
+
+    cleanup_paths = []
+    audio_files = []
+    try:
+        for idx, u in enumerate(urls):
+            resolved, headers = await _resolve_direct_url(u, direct=False)
+            raw_p = os.path.join(TOOLS_DIR, f'aconcat_raw_{secrets.token_hex(6)}_{idx}.media')
+            await _download_source(resolved, headers, raw_p)
+            cleanup_paths.append(raw_p)
+            wav_p = os.path.join(TOOLS_DIR, f'aconcat_wav_{secrets.token_hex(6)}_{idx}.wav')
+            await _run_ffmpeg(['-y', '-i', raw_p, '-vn', '-ar', '44100', '-ac', '2', '-f', 'wav', wav_p])
+            audio_files.append(wav_p)
+            cleanup_paths.append(wav_p)
+
+        out = _out_path('audio_mix', fmt)
+        codec_args = ['-c:a', 'libmp3lame', '-b:a', '192k'] if fmt == 'mp3' else ['-c:a', 'aac', '-b:a', '160k']
+
+        args = ['-y']
+        for p in audio_files:
+            args += ['-i', p]
+
+        fc = []
+        n = len(audio_files)
+        if n == 1:
+            a_chain = '[0:a]anull[amix]'
+            fc.append(a_chain)
+        elif crossfade > 0.05:
+            prev = '0:a'
+            for i in range(1, n):
+                nxt = f'cf{i}'
+                fc.append(f'[{prev}][{i}:a]acrossfade=d={crossfade:.2f}:c1=tri:c2=tri[{nxt}]')
+                prev = nxt
+            fc.append(f'[{prev}]anull[amix]')
+        else:
+            ins = ''.join(f'[{i}:a]' for i in range(n))
+            fc.append(f'{ins}concat=n={n}:v=0:a=1[amix]')
+
+        if trim_end > trim_start and trim_end > 0:
+            fc.append(f'[amix]atrim=start={trim_start:.2f}:end={trim_end:.2f},asetpts=PTS-STARTPTS[aout]')
+            a_map = '[aout]'
+        elif trim_start > 0:
+            fc.append(f'[amix]atrim=start={trim_start:.2f},asetpts=PTS-STARTPTS[aout]')
+            a_map = '[aout]'
+        else:
+            a_map = '[amix]'
+
+        args += ['-filter_complex', ';'.join(fc), '-map', a_map] + codec_args + [out]
+        await _run_ffmpeg(args)
+        meta = await _probe(out)
+        return {'code': 200, 'data': _file_result('audio_mix', out, {
+            'duration': round(float(meta.get('duration') or 0), 1),
+            'tracks': n,
+            'format': fmt,
+        })}
+    finally:
+        for p in cleanup_paths:
+            _quiet_remove(p)

@@ -74,6 +74,10 @@ module.exports = {
   toolsDedupApi: `${current.toolsFileBase}/api/tools/dedup`,
   toolsExtractSubtitlesApi: `${current.toolsFileBase}/api/tools/extract_subtitles`,
   toolsMergeApi: `${current.toolsFileBase}/api/tools/merge`,
+  toolsRemixBgmApi: `${current.toolsFileBase}/api/tools/remix_bgm`,
+  toolsImagesToVideoApi: `${current.toolsFileBase}/api/tools/images_to_video`,
+  toolsTrimSilenceApi: `${current.toolsFileBase}/api/tools/trim_silence`,
+  toolsAudioConcatApi: `${current.toolsFileBase}/api/tools/audio_concat`,
   toolsFileBase: current.toolsFileBase,
   // 图片小工具（先逐张上传暂存，再提交处理）
   toolsImageUploadApi: `${current.toolsFileBase}/api/tools/image_upload`,
