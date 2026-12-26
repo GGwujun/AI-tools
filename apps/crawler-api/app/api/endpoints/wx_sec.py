@@ -969,7 +969,7 @@ async def _dispatch_oil_by_province(today: str, adj_dt: str, prov_map: dict, avg
     _save_push_log(log_data)
 
 
-RADAR_WATCH_FILE = os.path.join(DOWNLOAD_DIR, 'radar_watches.json')
+RADAR_WATCH_FILE = os.path.join('download', 'radar_watches.json')
 
 
 class RadarWatchBody(BaseModel):
