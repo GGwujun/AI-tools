@@ -214,7 +214,7 @@ async def download_video(
 
         client = httpx.AsyncClient(
             cookies=req_cookies,
-            timeout=httpx.Timeout(connect=15.0, read=120.0, write=30.0, pool=15.0),
+            timeout=httpx.Timeout(connect=15.0, read=300.0, write=60.0, pool=15.0),
             follow_redirects=True,
         )
         req = client.build_request("GET", url, headers=req_headers)
@@ -225,14 +225,17 @@ async def download_video(
             resp.raise_for_status()
 
         content_type = resp.headers.get("Content-Type", "video/mp4")
-        out_headers = {}
+        out_headers = {
+            "X-Accel-Buffering": "no",
+            "Cache-Control": "no-store",
+        }
         for h in ("Content-Length", "Content-Range", "Accept-Ranges"):
             if resp.headers.get(h):
                 out_headers[h] = resp.headers[h]
 
         async def iterator():
             try:
-                async for chunk in resp.aiter_bytes(chunk_size=65536):
+                async for chunk in resp.aiter_bytes(chunk_size=262144):
                     yield chunk
             finally:
                 await resp.aclose()

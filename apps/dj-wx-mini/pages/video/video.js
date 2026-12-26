@@ -1020,13 +1020,12 @@ Page({
           });
           return;
         }
-        // 即使 video_size 探测失败也直接走自家流式代理下载，不再白白中断
-        this.startVideoDownload(this.ensureSafeDownloadUrl(downurl));
+        // 直连优先，失败自动静默降级自家流式代理（兼顾 CDN 满速与 0 domain_blocked）
+        this.startVideoDownload(downurl);
       },
       fail: () => {
         wx.hideLoading();
-        // 大小探测超时时直接兜底走自家代理下载
-        this.startVideoDownload(this.ensureSafeDownloadUrl(downurl));
+        this.startVideoDownload(downurl);
       },
       complete: () => {
         this._probingSize = false;
@@ -1034,40 +1033,64 @@ Page({
     });
   },
 
-  startVideoDownload: function (url) {
-    const safeUrl = this.ensureSafeDownloadUrl(url);
-    if (!safeUrl) {
+  startVideoDownload: function (url, opts) {
+    const rawInput = String(url || '').trim();
+    if (!rawInput) {
       wx.showToast({ title: '暂无可下载的视频地址', icon: 'none' });
       return;
     }
+    // 下载前先暂停页面内预览播放器，避免和 downloadFile 抢占带宽
+    try {
+      const vCtx = wx.createVideoContext('resultVideo', this);
+      if (vCtx && vCtx.pause) vCtx.pause();
+    } catch (e) {}
+
+    const forceProxy = Boolean(opts && opts.forceProxy);
+    const mustProxy = this.isSelfProxyUrl(rawInput)
+      || !/^https:\/\//i.test(rawInput)
+      || /bilivideo\.com|hdslb\.com|tiktok|muscdn|byteoversea/i.test(rawInput);
+    const useDirect = !forceProxy && !mustProxy;
+    const targetUrl = useDirect ? rawInput : this.ensureSafeDownloadUrl(rawInput);
+
     wx.showLoading({
-      title: '准备下载...',
+      title: useDirect ? '极速下载中...' : '线路加速下载中...',
     });
 
     var log = wx.getRealtimeLogManager ? wx.getRealtimeLogManager() : null
 
-    const downloadTask = wx.downloadFile({
-      url: safeUrl,
-      timeout: 180000,
-      success: (res) => {
-        wx.hideLoading(); // 确保成功时隐藏加载动画
+    const fallbackToProxy = (reasonTag) => {
+      log?.info?.apply(log, ['直连降级走自家代理', reasonTag, rawInput]);
+      this.startVideoDownload(rawInput, { forceProxy: true });
+    };
 
+    const downloadTask = wx.downloadFile({
+      url: targetUrl,
+      timeout: useDirect ? 60000 : 180000,
+      success: (res) => {
         if (res.statusCode === 200) {
-          log?.info?.apply(log, ['视频下载成功', res, safeUrl])
+          wx.hideLoading();
+          log?.info?.apply(log, ['视频下载成功', useDirect ? 'direct' : 'proxy', res, targetUrl])
           saveVideo(res.tempFilePath);
+        } else if (useDirect) {
+          fallbackToProxy(`status_${res.statusCode}`);
         } else {
+          wx.hideLoading();
           trackFail('save_fail', 'video_download', `status ${res.statusCode}`);
           wx.showToast({
             title: '视频下载失败',
             icon: 'none'
           });
-          log?.error?.apply(log, ['视频下载失败', res, safeUrl])
+          log?.error?.apply(log, ['视频下载失败', res, targetUrl])
         }
       },
       fail: (err) => {
+        if (useDirect) {
+          fallbackToProxy((err && err.errMsg) || 'direct_fail');
+          return;
+        }
         wx.hideLoading(); // 在失败时也确保隐藏加载动画
         trackFail('save_fail', 'video_download', err);
-        const rawUrl = (this.data.resultData && (getPreferredVideoDownloadUrl(this.data.resultData) || this.data.resultData.videourl)) || '';
+        const rawUrl = (this.data.resultData && (getPreferredVideoDownloadUrl(this.data.resultData) || this.data.resultData.videourl)) || rawInput;
         const errText = String((err && err.errMsg) || '');
         if (/time\s*out/i.test(errText) && rawUrl) {
           wx.showModal({
@@ -1095,7 +1118,7 @@ Page({
           });
         }
         log?.error?.apply(log, ['视频下载失败，错误信息:', err])
-        log?.error?.apply(log, ['视频下载失败,下载失败的 URL:', safeUrl])
+        log?.error?.apply(log, ['视频下载失败,下载失败的 URL:', targetUrl])
       }
     });
 
