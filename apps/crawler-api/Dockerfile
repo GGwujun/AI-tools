@@ -17,6 +17,10 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -i https://mirrors.aliyun.com/pypi/simple/ \
     -r requirements.txt
 
+# 增量小依赖单独分层，避免破坏基础 200MB pip 缓存层导致跨洋推 ACR 超时
+RUN pip install --no-cache-dir -i https://mirrors.aliyun.com/pypi/simple/ \
+    "python-docx>=1.1.0"
+
 COPY app/ ./app/
 COPY crawlers/ ./crawlers/
 COPY data/ ./data/
