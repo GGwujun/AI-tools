@@ -1063,6 +1063,34 @@ Page({
       this.startVideoDownload(rawInput, { forceProxy: true });
     };
 
+    const showDownloadFallbackModal = (isTimeout) => {
+      const rawUrl = (this.data.resultData && (getPreferredVideoDownloadUrl(this.data.resultData) || this.data.resultData.videourl)) || rawInput;
+      wx.showModal({
+        title: isTimeout ? '原片较大下载超时' : '视频保存未成功',
+        content: '视频体积较大或当前网络波动。您可以一键压缩至 ≤24MB 极速存相册，或复制无水印直链到手机浏览器下载原片。',
+        confirmText: '压缩保存',
+        cancelText: '复制直链',
+        success: (mRes) => {
+          if (mRes.confirm && rawUrl) {
+            wx.navigateTo({
+              url: `/pages/tools/video-tool?tool=compress&quality=wx_25mb&url=${encodeURIComponent(rawUrl)}`
+            });
+          } else if (mRes.cancel && rawUrl) {
+            wx.setClipboardData({
+              data: rawUrl,
+              success: () => {
+                wx.showToast({
+                  title: '已复制直链，请打开手机浏览器粘贴下载',
+                  icon: 'none',
+                  duration: 3500
+                });
+              }
+            });
+          }
+        }
+      });
+    };
+
     const downloadTask = wx.downloadFile({
       url: targetUrl,
       timeout: useDirect ? 60000 : 180000,
@@ -1076,10 +1104,7 @@ Page({
         } else {
           wx.hideLoading();
           trackFail('save_fail', 'video_download', `status ${res.statusCode}`);
-          wx.showToast({
-            title: '视频下载失败',
-            icon: 'none'
-          });
+          showDownloadFallbackModal(false);
           log?.error?.apply(log, ['视频下载失败', res, targetUrl])
         }
       },
@@ -1090,33 +1115,8 @@ Page({
         }
         wx.hideLoading(); // 在失败时也确保隐藏加载动画
         trackFail('save_fail', 'video_download', err);
-        const rawUrl = (this.data.resultData && (getPreferredVideoDownloadUrl(this.data.resultData) || this.data.resultData.videourl)) || rawInput;
         const errText = String((err && err.errMsg) || '');
-        if (/time\s*out/i.test(errText) && rawUrl) {
-          wx.showModal({
-            title: '原片较大下载超时',
-            content: '该视频体积较大或当前网络较慢，可一键压缩至 ≤24MB 极速保存，或复制直链到手机浏览器下载原片。',
-            confirmText: '压缩保存',
-            cancelText: '复制直链',
-            success: (mRes) => {
-              if (mRes.confirm) {
-                wx.navigateTo({
-                  url: `/pages/tools/video-tool?tool=compress&quality=wx_25mb&url=${encodeURIComponent(rawUrl)}`
-                });
-              } else {
-                wx.setClipboardData({
-                  data: rawUrl,
-                  success: () => wx.showToast({ title: '已复制原片直链', icon: 'none' })
-                });
-              }
-            }
-          });
-        } else {
-          wx.showToast({
-            title: '下载失败，请点击左侧复制链接打开浏览器下载',
-            icon: 'none'
-          });
-        }
+        showDownloadFallbackModal(/time\s*out/i.test(errText));
         log?.error?.apply(log, ['视频下载失败，错误信息:', err])
         log?.error?.apply(log, ['视频下载失败,下载失败的 URL:', targetUrl])
       }
