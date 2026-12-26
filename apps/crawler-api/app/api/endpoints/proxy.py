@@ -184,7 +184,8 @@ async def download_video(
         example="https://example.com/video.mp4",
         description="远程视频或音频直链"
     ),
-    tt_id: str = Query(default="", description="TikTok 作品 ID，用于匹配会话 Cookie")
+    tt_id: str = Query(default="", description="TikTok 作品 ID，用于匹配会话 Cookie"),
+    dl: int = Query(default=0, description="置 1 时强制下发 Content-Disposition: attachment 供手机浏览器一键下载")
 ):
     if not url:
         raise HTTPException(status_code=400, detail={"error": "无效的请求，缺少url参数"})
@@ -229,6 +230,8 @@ async def download_video(
             "X-Accel-Buffering": "no",
             "Cache-Control": "no-store",
         }
+        if dl == 1:
+            out_headers["Content-Disposition"] = 'attachment; filename="jiu9_video.mp4"'
         for h in ("Content-Length", "Content-Range", "Accept-Ranges"):
             if resp.headers.get(h):
                 out_headers[h] = resp.headers[h]

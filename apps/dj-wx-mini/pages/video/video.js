@@ -738,14 +738,30 @@ Page({
     });
   },
 
+  buildBrowserDownloadUrl(rawUrl) {
+    const safe = this.ensureSafeDownloadUrl(rawUrl);
+    if (!safe) return '';
+    if (safe.includes('/api/video/download_video')) {
+      return safe.includes('dl=1') ? safe : `${safe}&dl=1`;
+    }
+    return safe;
+  },
+
   onCopyLink: function () {
+    const rawUrl = getPreferredVideoDownloadUrl(this.data.resultData) || (this.data.resultData && this.data.resultData.downurl) || '';
+    const browserUrl = this.buildBrowserDownloadUrl(rawUrl);
+    if (!browserUrl) {
+      wx.showToast({ title: '暂无可复制的视频链接', icon: 'none' });
+      return;
+    }
     wx.setClipboardData({
-      data: this.data.resultData.downurl,
+      data: browserUrl,
       success: () => {
         track('tool_use', { tool: 'result_copy_link', platform: this.data.resultMeta?.platform || '', ok: true });
         wx.showToast({
-          title: '链接已复制',
-          icon: 'success'
+          title: '已复制浏览器下载直链，粘贴到浏览器即可下载',
+          icon: 'none',
+          duration: 3000
         });
       }
     });
@@ -1012,8 +1028,8 @@ Page({
                 });
               } else {
                 wx.setClipboardData({
-                  data: downurl || url,
-                  success: () => wx.showToast({ title: '已复制原片直链', icon: 'none' })
+                  data: this.buildBrowserDownloadUrl(downurl || url),
+                  success: () => wx.showToast({ title: '已复制浏览器下载直链，粘贴到浏览器即可下载', icon: 'none', duration: 3000 })
                 });
               }
             }
@@ -1077,10 +1093,10 @@ Page({
             });
           } else if (mRes.cancel && rawUrl) {
             wx.setClipboardData({
-              data: rawUrl,
+              data: this.buildBrowserDownloadUrl(rawUrl),
               success: () => {
                 wx.showToast({
-                  title: '已复制直链，请打开手机浏览器粘贴下载',
+                  title: '已复制浏览器下载直链，粘贴到浏览器即可下载',
                   icon: 'none',
                   duration: 3500
                 });
