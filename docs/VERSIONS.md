@@ -17,25 +17,15 @@
 
 ## 版本历史记录
 
-### v1.14.0（开发完成待部署与提审 · 2026-12-25）
-- **状态**：前后端开发与自检完成，待推送构建并部署阿里云
-- **继承基线**：`v1.13.0`（2026-12-25 后端已上线阿里云）
-- **核心变更（本地视频手指框选去水印 × 免费 PDF 转 Word/发票拼 A4 × 斗图表情包/朋友圈切片 × 博主爆款自动微信监控 × 油耗与攒金日活账本）**：
-  1. **本地视频手指框选去水印（`delogo`）**：后端新增 `POST /api/tools/delogo`（FFmpeg `delogo` 支持最多 5 处水印/台标精准抹除）；前端新增 `pages/tools/delogo`，选本地视频直接手拖框选水印或一键预设四角水印，彻底解决无原链接视频去水印痛点。
-  2. **免费 PDF 转可编辑 Word & 发票拼 A4 & 旋转**：后端 `tools.py` 新增 `pdf_to_docx`（`PyMuPDF + python-docx` 免费无会员限制转 `.docx`）、`pdf_invoice_a4`（2合1 / 4合1 电子发票自动排版 A4 报销单 PDF）与 `pdf_rotate`（90°/180°/270° 校正）；前端 `pdf-tool` 全面升级 8 大模式。
-  3. **3 秒视频做 `<500KB` 带字斗图表情包 & 长视频切片发朋友圈**：后端新增 `POST /api/tools/meme_gif`（调色板自动压至微信表情 500KB 内 + 顶/底部大字吐槽过 `wx_sec` 检测）与 `POST /api/tools/split_video`（15s/30s/60s 无损分段）；前端新增 `pages/tools/meme-gif`。
-  4. **对标博主爆款自动监控微信推送 & 表格清单导出**：后端 `wx_sec.py` 新增 `POST /api/wx/radar_watch` 并接入 6 小时定时巡检协程，发现新作品或 ≥2x 均赞爆款直接通过 `17406` 模板微信召回；前端 `creator/radar` 支持一键开启监控与一键复制 Excel/飞书表格清单。
-  5. **身份证正反面 A4 复印件 & 两大日活账本**：`privacy-canvas` 新增 0 上传身份证正反面 A4 1:1 复印件自动排版（带防盗水印）；`daily/oil` 新增纯本地「爱车加油油耗账本」；`daily/gold` 新增纯本地「攒金/金豆实时盈亏账本」。
-
-### v1.13.0（后端已上线阿里云 · 2026-12-25）
-- **状态**：前后端开发与自检完成（后端向后兼容，待提审小程序）
+### v1.13.0（后端已上线阿里云 · 待提审小程序 · 2026-12-26）
+- **状态**：后端已部署上线阿里云并验收通过，小程序端待提审发布（版本号统一对齐 `v1.13.0`）
 - **继承基线**：`v1.12.0`（2026-12-22 线上正式版）
-- **核心变更（P0 止血 × 创作者配乐/图文转视频 × 博主雷达/PDF/隐私 Pro × 年终奖与 2027 拼假）**：
-  1. **P0 线上止血与底层稳健**：`app.json` + `video.js` 等下载点 `downloadFile` 超时提升至 `180s` 并补齐超时转「24MB 压缩保存」引导；`ad-quota.js` 统一封装激励广告 `no advertisement (1004)` 每日限 2 次降级放行与邀请好友入口（覆盖 `subtitle-extract` / `dedup` / `storyboard` 及新工坊）；`subtitle-extract` 增加前置 URL/平台校验；修复 `tryRenewSubscribe` 必须在同步 tap 手势内触发的隐蔽缺陷；`track.js` 修正 `time out` / `no_ad_fill` 归类，三端版本号对齐 `v1.13.0`。
-  2. **创作者二创重磅新功能**：后端新增 `POST /api/tools/remix_bgm`（视频换 BGM / 混音配乐）、`POST /api/tools/images_to_video`（2~9 图毛玻璃补边 + 转场 + 配乐合成 MP4）、`POST /api/tools/trim_silence`（口播一键音画同步去气口 + `-16 LUFS` 响度标准化）与 `POST /api/tools/audio_concat`（1~5 段视频/音频抽音淡入淡出拼接 + 精准剪裁导出 MP3/M4A）；前端新增 `remix-bgm`、`images-to-video`、`trim-silence`、`audio-concat` 与纯本地 `cover-maker`（4 套抖音/小红书爆款封面大字模板），并在 `video.js` 结果页打通一键接力。
-  3. **博主雷达 Pro（`creator_radar` v2）**：后端 `/api/hybrid/user_posts` 支持粘贴单条抖音视频自动反查作者 `sec_uid` 并拉取主页作品；前端新增「仅看爆款」筛选与「一键勾选全部 ≥2x 均赞爆款」。
-  4. **办公与隐私急救 Pro**：`pdf-tool` 新增「PDF 瘦身压缩（轻度/均衡/极致）」「PDF 批量防盗水印 & 页码」「PDF AES-256 加密 / 密码解密」；`privacy-canvas` 新增「一键微信聊天头像+昵称打码」与「0上传图片 EXIF 隐私体检与清除」；新增纯本地 `esign`（0上传透明底手写电子签名 + 合同照片签字）、`annotate`（干货教程 2x 局部放大镜 + 序号①②③ + 重点红框）与 `text-card`（文字/清单转 4 套小红书风高清卡片长图）。
-  5. **年底裂变新工具 & 留存召回深化**：新增 `pages/fun/bonus-tax`（年终奖单独/合并计税对比 + 6 大缩水盲区预警）、`pages/fun/salary-tax`（标准财务发票中文大写 + 税后月薪五险一金速算）、`pages/fun/aa-split`（聚会/旅行 AA 分账器，多笔账本本地持久化 + 贪心最少转账次数结账单）、`pages/daily/holiday`（2027 全年放假拼假攻略 + 一键接入 `17406` 微信提醒）；首页新增「年底效率精选 + 一键开启油价/早报提醒」留存条；`tools.js` 动态统计分类数量（工具总数升至 **67+ 款**）；`scripts/ops_report.py` 新增 `--ver` 过滤与报错 `msg` 摘要。
+- **核心变更（P0 止血与下载提速 × 本地去水印/表情包/配乐/去气口 × PDF 转 Word/发票拼 A4/电子签 × 博主爆款微信监控 × 油耗/攒金/年终奖留存引擎）**：
+  1. **P0 线上止血与视频下载提速**：`app.json` + `video.js` 下载超时升至 `180s`，改为「CDN 直连优先 → 失败自动静默降级代理」，下载前暂停 `<video>` 预览释放带宽；失败统一改为持久 `wx.showModal`（一键压缩保存 / 复制浏览器直链）；后端 `proxy.py` 新增 `X-Accel-Buffering: no` + `256KB` 流式转发 + `?dl=1`（自动补齐 `Referer` 绕开 403 并下发 `Content-Disposition: attachment`）；阿里云 Nginx 已配置 `/api/video/download_video` 无缓冲流式转发；`ad-quota.js` 统一封装 `no advertisement (1004)` 每日 2 次降级放行；修复 `tryRenewSubscribe` 同步手势触发；`subtitle-extract` 增加 URL 前置校验；三端版本号对齐 `v1.13.0`。
+  2. **创作者二创核武器工坊**：后端新增 `POST /api/tools/delogo`（本地视频手指框选去水印，支持最多 5 处）、`POST /api/tools/meme_gif`（3 秒视频 `<500KB` 带字微信斗图表情包）、`POST /api/tools/split_video`（15/30/60s 朋友圈长视频切片）、`POST /api/tools/remix_bgm`（视频换 BGM / 混音配乐）、`POST /api/tools/images_to_video`（2~9 图毛玻璃补边转卡点视频）、`POST /api/tools/trim_silence`（口播音画同步去气口 + `-16 LUFS` 响度标准化）与 `POST /api/tools/audio_concat`（1~5 段抽音淡入淡出拼接 + 铃声剪裁）；前端新增对应工坊页及纯本地 `cover-maker`（4 套抖音/小红书爆款封面大字模板），并在 `video.js` 结果页打通一键接力。
+  3. **博主雷达 Pro（`creator_radar` v2）**：后端 `/api/hybrid/user_posts` 支持单条抖音视频自动反查作者 `sec_uid`；后端 `wx_sec.py` 新增 `POST /api/wx/radar_watch` 与 6 小时定时巡检协程，发现新作品或 ≥2x 均赞爆款直接通过 `17406` 模板微信召回；前端新增「仅看爆款」「一键勾选爆款」「开启爆款微信监控」与「复制 Excel/飞书表格清单」。
+  4. **办公与隐私急救 Pro**：`pdf-tool` 升级为 8 大模式（新增免费 `pdf_to_docx` 转可编辑 Word、`pdf_invoice_a4` 2合1/4合1 发票拼 A4、`pdf_rotate` 旋转、`pdf_compress` 瘦身压缩、`pdf_watermark` 水印页码、`pdf_protect` AES-256 加解密）；`privacy-canvas` 新增「一键微信聊天头像+昵称打码」「0上传身份证正反面 A4 1:1 复印件」「0上传图片 EXIF 隐私体检与清除」；新增纯本地 `esign`（0上传透明底手写电子签名 + 合同照片签字）、`annotate`（干货教程 2x 局部放大镜 + 序号①②③ + 重点红框）与 `text-card`（4 套小红书风高清卡片长图）。
+  5. **年底裂变新工具 & 留存日活引擎**：新增 `pages/fun/bonus-tax`（年终奖单独/合并计税对比 + 6 大缩水盲区预警）、`pages/fun/salary-tax`（财务发票中文大写 + 税后月薪五险一金速算）、`pages/fun/aa-split`（聚会/旅行 AA 分账器 + 最少转账方案）、`pages/daily/holiday`（2027 放假拼假攻略 + `17406` 微信提醒）；`daily/oil` 新增「爱车加油油耗账本」，`daily/gold` 新增「攒金/金豆实时盈亏账本」；首页新增「年底效率精选 + 一键开启油价/早报提醒」留存条；`tools.js` 分类动态计数（共 **77** 个入口）；`scripts/ops_report.py` 新增 `--ver` 过滤与报错 `msg` 摘要。
 
 ### v1.12.0（已上线 · 2026-12-22）
 - **状态**：已过审发布上线（Git Tag `v1.12.0`，后端已上线阿里云）
